@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v17</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v18</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -48,7 +48,15 @@ let camX=0,camY=0,zoom=1,tempo=0;
 let mapaTravado=true;
 let profundidade=new Float32Array(240*150); // distância do mar até a terra, pra fundura gradual // no mapa de Angra o terreno não pode ser pintado
 
-function redimensionar(){canvas.width=innerWidth;canvas.height=innerHeight;if(zoom<zoomMinimo())centralizar()}
+function redimensionar(){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);
+  canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
+  objetosChave='';
+  if(zoom<zoomMinimo())centralizar();
+}
+function larguraTela(){return canvas.width/Math.min(2,window.devicePixelRatio||1)}
+function alturaTela(){return canvas.height/Math.min(2,window.devicePixelRatio||1)}
 addEventListener('resize',redimensionar);redimensionar();
 
 function ruido(x,y,semente){
@@ -170,12 +178,12 @@ function garantirPraia(){
   }
 }
 function zoomMinimo(){
-  return Math.max(canvas.width/(LARG*TILE),canvas.height/(ALT*TILE));
+  return Math.max(larguraTela()/(LARG*TILE),alturaTela()/(ALT*TILE));
 }
 function centralizar(){
   zoom=zoomMinimo();
-  camX=(canvas.width-LARG*TILE*zoom)/2;
-  camY=(canvas.height-ALT*TILE*zoom)/2;
+  camX=(larguraTela()-LARG*TILE*zoom)/2;
+  camY=(alturaTela()-ALT*TILE*zoom)/2;
 }
 
 
@@ -301,12 +309,12 @@ function desenharSprite(sprite,centroX,baseY,zoomAtual){
 
 // ===== desenho =====
 const CORES={
-  0:['#0e5078','#0f547e','#0d4c72'],
-  1:['#1d90aa','#1f96b0','#1b8aa4'],
-  2:['#eedaa4','#f1dfab','#ead69d'],
-  3:['#74c44f','#78c853','#70c04b'],
-  4:['#43963f','#469c42','#40923c'],
-  5:['#7d8f72','#849778','#76886c'],
+  0:['#0b4f7c','#0c5484','#0a4a74'],
+  1:['#18a3b8','#1cabbf','#159cb1'],
+  2:['#f2dfa7','#f5e3ae','#eed8a0'],
+  3:['#7ed957','#84de5c','#78d452'],
+  4:['#38b24a','#3cb84e','#34aa46'],
+  5:['#5da85e','#62ae62','#58a25a'],
   6:['#f6f8f8','#fbfcfc','#f1f5f5']
 };
 // terreno pré-desenhado pequeno e ampliado com suavização: a costa perde o quadradão
@@ -385,46 +393,41 @@ function corDoTile(t,v){
   return lista[Math.floor(v*lista.length)%lista.length];
 }
 let ultimoQuadro=performance.now();
+const mostrarFps=new URLSearchParams(location.search).has('fps');
+let msQuadro=0,msMedia=0;
 function desenhar(agora){
+  const inicioQuadro=performance.now();
   const dt=Math.min(0.05,((agora||performance.now())-ultimoQuadro)/1000);
   ultimoQuadro=agora||performance.now();
   tempo+=dt;
-  ctx.fillStyle='#0b2a3f';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.setTransform(Math.min(2,window.devicePixelRatio||1),0,0,Math.min(2,window.devicePixelRatio||1),0,0);
+  ctx.fillStyle='#0b2a3f';ctx.fillRect(0,0,larguraTela(),alturaTela());
   const t=TILE*zoom;
   if(terrenoSujo)redesenharTerreno();
   ctx.imageSmoothingEnabled=true;
   ctx.imageSmoothingQuality='high';
   ctx.drawImage(terrenoCanvas,camX,camY,LARG*t,ALT*t);
-  const x0=Math.max(0,Math.floor(-camX/t)),x1=Math.min(LARG-1,Math.ceil((canvas.width-camX)/t));
-  const y0=Math.max(0,Math.floor(-camY/t)),y1=Math.min(ALT-1,Math.ceil((canvas.height-camY)/t));
+  const x0=Math.max(0,Math.floor(-camX/t)),x1=Math.min(LARG-1,Math.ceil((larguraTela()-camX)/t));
+  const y0=Math.max(0,Math.floor(-camY/t)),y1=Math.min(ALT-1,Math.ceil((alturaTela()-camY)/t));
   const chaveObjetos=[x0,y0,x1,y1,Math.round(zoom*20),Math.round(camX),Math.round(camY),mapaTravado].join(',');
   const objetosEmCache=(chaveObjetos===objetosChave&&!terrenoSujo);
   if(objetosEmCache){
-    ctx.drawImage(objetosCanvas,0,0);
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(objetosCanvas,0,0);ctx.restore();
   }else{
     objetosCanvas.width=canvas.width;objetosCanvas.height=canvas.height;
     ctx=objetosCanvas.getContext('2d');
+    ctx.setTransform(Math.min(2,window.devicePixelRatio||1),0,0,Math.min(2,window.devicePixelRatio||1),0,0);
   }
   if(!objetosEmCache)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const i=y*LARG+x,tipo=mapa[i],v=variacao[i];
     const px=camX+x*t,py=camY+y*t;
     // (espuma e luz do mar vão pra camada suavizada, fora do laço de tiles)
-    // sombra do relevo: terreno alto projeta sombra pra baixo e pra direita (sol de fim de tarde)
-    if(tipo>=4){
-      if(y<ALT-1&&mapa[i+LARG]<tipo){
-        ctx.fillStyle='rgba(20,40,20,0.28)';
-        ctx.fillRect(px,py+t*0.78,t+1,t*0.22);
-      }
-      if(x<LARG-1&&mapa[i+1]<tipo){
-        ctx.fillStyle='rgba(20,40,20,0.20)';
-        ctx.fillRect(px+t*0.80,py,t*0.20,t+1);
-      }
-    }
     // detalhes por terreno quando o zoom permite
     if(t>=9){
 
       // --- área de teste: Centro e Contorno (cidade voxel) ---
-      const noCentro=mapaTravado&&(x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44);
+      const celulaLivre=(Math.floor(ruido(Math.floor(x/2),Math.floor(y/2),31337)*4)===(x%2)+2*(y%2));
+      const noCentro=mapaTravado&&celulaLivre&&(x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44);
       if(noCentro&&(tipo===3||tipo===4)){
         const hCidade=ruido(x,y,4242);
         const pertoDaCosta=profundidade[i]===0;
@@ -464,7 +467,7 @@ function desenhar(agora){
         ctx.fillStyle='#9a7a55';ctx.fillRect(px+t*0.25,py,t*0.5,t+1);
         ctx.fillStyle='#7d6244';ctx.fillRect(px+t*0.25,py,t*0.12,t+1);
       }
-      const naAreaTeste=mapaTravado&&x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44;
+      const naAreaTeste=mapaTravado&&celulaLivre&&x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44;
       if(naAreaTeste&&tipo===4&&v>0.30&&ruido(x,y,4242)<=0.62){
         if(t<8){
           ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.arc(px+t/2,py+t/2,t*0.42,0,6.29);ctx.fill();
@@ -560,7 +563,7 @@ function desenhar(agora){
   if(!objetosEmCache){
     ctx=ctxPrincipal;
     objetosChave=chaveObjetos;
-    ctx.drawImage(objetosCanvas,0,0);
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(objetosCanvas,0,0);ctx.restore();
   }
   // camada do mar e da praia, suavizada: onda vai e vem sem nenhum quadradinho
   {
@@ -591,6 +594,13 @@ function desenhar(agora){
     ctx.imageSmoothingEnabled=true;
     ctx.imageSmoothingQuality='high';
     ctx.drawImage(espumaCanvas,camX,camY,LARG*t,ALT*t);
+  }
+  msQuadro=performance.now()-inicioQuadro;
+  if(mostrarFps){
+    msMedia=msMedia*0.92+msQuadro*0.08;
+    ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(12,alturaTela()-44,190,32);
+    ctx.fillStyle='#7CFC9A';ctx.font='bold 15px monospace';
+    ctx.fillText(msMedia.toFixed(1)+' ms/quadro',20,alturaTela()-23);
   }
   requestAnimationFrame(desenhar);
 }
