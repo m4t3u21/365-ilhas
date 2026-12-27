@@ -108,11 +108,12 @@ function gerarAngra(){
   centralizar();
 }
 function limpar(){
-  mapaTravado=false;atualizarBarra();
+  mapaTravado=false;atualizarBarra();terrenoSujo=true;
   for(let i=0;i<mapa.length;i++){mapa[i]=0;variacao[i]=Math.random()}
   centralizar();
 }
 function garantirPraia(){
+  terrenoSujo=true;
   const copia=new Uint8Array(mapa);
   for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
     const i=y*LARG+x,t=copia[i];
@@ -136,14 +137,27 @@ function centralizar(){
 
 // ===== desenho =====
 const CORES={
-  0:['#0d4d73','#0e527a','#0c476b'],
-  1:['#1b8aa5','#1e93ae','#18809a'],
-  2:['#ecd9a0','#f2e2ac','#e6d194'],
-  3:['#6fbf4a','#79c854','#65b442'],
-  4:['#3e8f3a','#459a40','#378234'],
-  5:['#8a8378','#948d81','#7f786d'],
-  6:['#f4f7f7','#ffffff','#e9f0f0']
+  0:['#0e5078','#0f547e','#0d4c72'],
+  1:['#1d90aa','#1f96b0','#1b8aa4'],
+  2:['#eedaa4','#f1dfab','#ead69d'],
+  3:['#74c44f','#78c853','#70c04b'],
+  4:['#43963f','#469c42','#40923c'],
+  5:['#8d867b','#918a7f','#898277'],
+  6:['#f6f8f8','#fbfcfc','#f1f5f5']
 };
+// terreno pré-desenhado pequeno e ampliado com suavização: a costa perde o quadradão
+const terrenoCanvas=document.createElement('canvas');
+terrenoCanvas.width=LARG;terrenoCanvas.height=ALT;
+let terrenoSujo=true;
+function redesenharTerreno(){
+  const tc=terrenoCanvas.getContext('2d');
+  for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+    const i=y*LARG+x;
+    tc.fillStyle=corDoTile(mapa[i],variacao[i]);
+    tc.fillRect(x,y,1,1);
+  }
+  terrenoSujo=false;
+}
 function corDoTile(t,v){
   const lista=CORES[t];
   return lista[Math.floor(v*lista.length)%lista.length];
@@ -152,19 +166,21 @@ function desenhar(){
   tempo+=0.016;
   ctx.fillStyle='#0b2a3f';ctx.fillRect(0,0,canvas.width,canvas.height);
   const t=TILE*zoom;
+  if(terrenoSujo)redesenharTerreno();
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(terrenoCanvas,camX,camY,LARG*t,ALT*t);
   const x0=Math.max(0,Math.floor(-camX/t)),x1=Math.min(LARG-1,Math.ceil((canvas.width-camX)/t));
   const y0=Math.max(0,Math.floor(-camY/t)),y1=Math.min(ALT-1,Math.ceil((canvas.height-camY)/t));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const i=y*LARG+x,tipo=mapa[i],v=variacao[i];
     const px=camX+x*t,py=camY+y*t;
-    ctx.fillStyle=corDoTile(tipo,v);
-    ctx.fillRect(px,py,t+1,t+1);
     // textura fina: pontinhos de luz/sombra espalhados, diferentes por tile
     if(t>=7){
       const n1=ruido(x*3+1,y*3+2,91),n2=ruido(x*3+7,y*3+4,92);
-      ctx.fillStyle=tipo<=1?'rgba(255,255,255,0.10)':'rgba(0,0,0,0.10)';
+      ctx.fillStyle=tipo<=1?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
       ctx.fillRect(px+n1*t*0.8,py+n2*t*0.8,Math.max(1,t*0.14),Math.max(1,t*0.14));
-      ctx.fillStyle=tipo<=1?'rgba(0,0,0,0.12)':'rgba(255,255,230,0.12)';
+      ctx.fillStyle=tipo<=1?'rgba(0,0,0,0.07)':'rgba(255,255,230,0.07)';
       ctx.fillRect(px+n2*t*0.8,py+n1*t*0.8,Math.max(1,t*0.12),Math.max(1,t*0.12));
     }
     // água viva: a cor ondula e cristas de onda viajam pela superfície
@@ -293,7 +309,8 @@ for(const f of FERRAMENTAS){
   barra.appendChild(b);
 }
 function pintar(px,py){
-  if(mapaTravado)return; // Angra continua sendo Angra
+  if(mapaTravado)return;
+  terrenoSujo=true; // Angra continua sendo Angra
   const t=TILE*zoom;
   const cx=Math.floor((px-camX)/t),cy=Math.floor((py-camY)/t);
   const r=ferramentaAtual.raio;
