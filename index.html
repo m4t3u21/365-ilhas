@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v15</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v16</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -41,6 +41,9 @@ let ctx=canvas.getContext('2d');
 const ctxPrincipal=ctx;
 const objetosCanvas=document.createElement('canvas');
 let objetosChave='';
+// NOTA (auditoria v15): o cache de objetos só ajuda com a câmera parada;
+// arrastando/zoom, a chave muda a cada quadro e o laço roda inteiro.
+// Levar isso em conta na demonstração do visual novo.
 let camX=0,camY=0,zoom=1,tempo=0;
 let mapaTravado=true;
 let profundidade=new Float32Array(240*150); // distância do mar até a terra, pra fundura gradual // no mapa de Angra o terreno não pode ser pintado
@@ -254,6 +257,7 @@ function redesenharTerreno(){
   }
   tc.putImageData(img,0,0);
   terrenoSujo=false;
+  objetosChave=''; // terreno mudou: árvores/casas precisam ser redesenhadas
 }
 function corDoTile(t,v){
   const lista=CORES[t];
@@ -511,10 +515,11 @@ function pintar(px,py){
 const ponteiros=new Map();
 let ultimoPinca=0;
 let gestoPintando=false;
+let gestoTeveSegundoDedo=false;
 canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId);
   ponteiros.set(e.pointerId,{x:e.clientX,y:e.clientY,botao:e.button,inicioX:e.clientX,inicioY:e.clientY});
-  if(ponteiros.size>1)gestoPintando=false; // segundo dedo: gesto vira navegação, sem pintar
+  if(ponteiros.size>1){gestoPintando=false;gestoTeveSegundoDedo=true} // segundo dedo: gesto vira navegação, sem pintar
 });
 canvas.addEventListener('pointermove',e=>{
   const p=ponteiros.get(e.pointerId);if(!p)return;
@@ -536,7 +541,17 @@ canvas.addEventListener('pointermove',e=>{
     if(gestoPintando)pintar(e.clientX,e.clientY);
   }
 });
-function soltar(e){ponteiros.delete(e.pointerId);if(ponteiros.size<2)ultimoPinca=0;if(ponteiros.size===0)gestoPintando=false}
+function soltar(e){
+  const p=ponteiros.get(e.pointerId);
+  // toque simples: um dedo só, quase sem mover -> pinta no ponto do toque
+  if(e.type==='pointerup'&&p&&ponteiros.size===1&&!gestoTeveSegundoDedo&&!mapaTravado
+     &&Math.hypot(e.clientX-p.inicioX,e.clientY-p.inicioY)<6){
+    pintar(e.clientX,e.clientY);
+  }
+  ponteiros.delete(e.pointerId);
+  if(ponteiros.size<2)ultimoPinca=0;
+  if(ponteiros.size===0){gestoPintando=false;gestoTeveSegundoDedo=false}
+}
 canvas.addEventListener('pointerup',soltar);
 canvas.addEventListener('pointercancel',soltar);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
