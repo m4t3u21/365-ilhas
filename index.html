@@ -529,8 +529,8 @@ canvas.addEventListener('pointermove',e=>{
     }
     ultimoPinca=dist;
     camX+=dx/2;camY+=dy/2;
-  }else if(p.botao===2||p.botao===1){
-    camX+=dx;camY+=dy;
+  }else if(p.botao===2||p.botao===1||mapaTravado){
+    camX+=dx;camY+=dy; // mapa travado: arrastar com um dedo move a câmera
   }else{
     if(!gestoPintando&&Math.hypot(e.clientX-p.inicioX,e.clientY-p.inicioY)>6)gestoPintando=true;
     if(gestoPintando)pintar(e.clientX,e.clientY);
