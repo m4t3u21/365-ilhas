@@ -47,7 +47,7 @@
   body:not(.vilas-abertas) #faixa-clas{display:none!important}
   body.painel-aberto .btn-guardado{display:none}
   body.painel-aberto #poderes{display:flex}
-  #poderes{position:fixed;left:12px;bottom:14px;z-index:6;display:none;flex-direction:column;gap:6px;max-height:62vh;overflow-y:auto;padding:8px;background:rgba(8,30,45,.72);border-radius:16px;backdrop-filter:blur(6px)}
+  #poderes{position:fixed;left:12px;bottom:64px;z-index:6;display:none;flex-direction:column;gap:6px;max-height:62vh;overflow-y:auto;padding:8px;background:rgba(8,30,45,.72);border-radius:16px;backdrop-filter:blur(6px)}
   #poderes h3{color:#FFD166;font-size:11px;margin:4px 2px 2px;letter-spacing:1px}
   #poderes button{background:rgba(16,54,78,.95);color:#fff;border:2px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;font-family:inherit;font-size:12px;cursor:pointer;text-align:left;white-space:nowrap}
   #poderes button.ativo{border-color:#FFD166}
@@ -146,7 +146,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v61</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v62</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -172,8 +172,11 @@
 <button data-poder="chuva">🌧 Chuva</button><button data-poder="raio">⚡ Raio</button>
 <button data-poder="meteoro">☄ Meteoro</button><button data-poder="terremoto">🌋 Terremoto</button>
 <button data-poder="bencao">✨ Bênção</button><button data-poder="arvore">🌳 Plantar mata</button>
+<button data-poder="tornado">🌪 Tornado</button><button data-poder="peste">🦠 Doença</button>
+<button data-poder="fogo">🔥 Fogo</button><button data-poder="gelo">❄ Nevasca</button>
+<button data-poder="cura">💚 Cura divina</button><button data-poder="gigante">🦀 Caranguejo gigante</button>
 <button id="btn-som">🔇 Som</button><button id="btn-almanaque">📖 Almanaque</button><button id="btn-historia-2">📜 História</button>
-<button id="btn-foto">📸 Foto do mundo</button><button id="btn-novo-mundo">🆕 Mundo novo</button></div>
+<button id="btn-stats">📊 Estatísticas</button><button id="btn-foto">📸 Foto do mundo</button><button id="btn-novo-mundo">🆕 Mundo novo</button></div>
 <canvas id="minimapa" width="240" height="150" title="Minimapa: toque pra voar até lá"></canvas>
 <div id="faixa-clas"></div>
 <div id="chip-ferramenta"><span id="chip-txt"></span><button id="chip-cancelar" aria-label="Cancelar ferramenta">✕</button></div>
@@ -185,6 +188,7 @@
 <button id="inicio-povoar" class="sec">🌍 Povoar Angra — 4 clãs</button></div>
 <div id="ficha"><button class="fechar" id="ficha-fechar" aria-label="Fechar ficha">✕</button><div id="ficha-corpo"></div><button class="fechar-grande" id="ficha-fechar-2">FECHAR ✕</button></div>
 <div id="historia"><div class="caixa"><h2>HISTÓRIA DAS ILHAS</h2><p class="sub">Tudo que aconteceu, ano a ano — do primeiro clã às estrelas — sem recomeço, a história só anda pra frente.</p><div id="historia-lista"></div><button id="historia-fechar">Fechar</button></div></div>
+<div id="stats" style="display:none;position:fixed;inset:0;z-index:40;background:rgba(4,20,32,.72);align-items:center;justify-content:center"><div class="caixa" style="background:#0d2f45;color:#fff;border-radius:16px;padding:16px;max-width:min(94vw,560px);max-height:88vh;overflow:auto"><h2>📊 ESTATÍSTICAS DAS ILHAS</h2><canvas id="stats-grafico" width="520" height="220" style="width:100%;background:rgba(255,255,255,.06);border-radius:10px"></canvas><div id="stats-corpo"></div><button id="stats-fechar" style="margin-top:10px;padding:10px 18px;border-radius:10px;border:none;background:#FFD166;font-weight:bold">Fechar</button></div></div>
 <div id="almanaque"><div class="caixa"><h2>ALMANAQUE DAS ILHAS</h2><div id="almanaque-corpo"></div>
 <button onclick="document.getElementById('almanaque').style.display='none'">Fechar</button></div></div>
 
@@ -900,6 +904,7 @@ function pintarTerritorio(){
   g.putImageData(img,0,0);territorioSujo=false;
 }let objetivoEtapa=0;let diario=[];let seguindo=null;let horaDia=9,somLigado=false,audioCtx=null;
 let ano=0,eraAtual=0,velocidade=1,tensao=0,guerra=null,poderArmado=null,selecionado=null,miraMundo=null;
+let historicoPop=[],aliancas=[],relogioStats=0; // v62: grafico + diplomacia
 let relogioHud=0;
 let recordes={maiorPop:0,conquistas:0,guerras:0};
 function terraEm(x,y){const tx=Math.floor(x),ty=Math.floor(y);return tx>=0&&ty>=0&&tx<LARG&&ty<ALT&&mapa[ty*LARG+tx]>=2&&mapa[ty*LARG+tx]<=5}
@@ -1032,7 +1037,7 @@ function animaisSelvagens(){
 function reiniciarSim(){
   recordes={maiorPop:0,conquistas:0,guerras:0};
   territorio.fill(-1);territorioForca.fill(0);usoSolo.fill(0);crescimento.fill(0);totalRocas=0;fogos.clear();projeteis=[];veiculos=[];
-  pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;selecionado=null;horaDia=9;diario=[];seguindo=null;poderArmado=null;avisosTensao={};
+  pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;selecionado=null;horaDia=9;diario=[];seguindo=null;poderArmado=null;avisosTensao={};historicoPop=[];aliancas=[];
   barcos=[];
   for(let k=0;k<5;k++){
     let pos=null,guard=0;
@@ -1159,7 +1164,7 @@ function atualizarHud(){
   const chip=document.getElementById('chip-ferramenta');
   if(chip){
     if(poderArmado){chip.style.display='flex';
-      const nomes={humano:'🧍 Humano — toque na terra',cla:'🏕 Clã — toque na terra firme',chuva:'🌧 Chuva — toque onde chover',raio:'⚡ Raio — toque no alvo',meteoro:'☄ Meteoro — toque no alvo',terremoto:'🌋 Terremoto — toque no alvo',bencao:'✨ Bênção — toque no povo',arvore:'🌳 Plantar mata — toque na grama'};
+      const nomes={humano:'🧍 Humano — toque na terra',cla:'🏕 Clã — toque na terra firme',chuva:'🌧 Chuva — toque onde chover',raio:'⚡ Raio — toque no alvo',meteoro:'☄ Meteoro — toque no alvo',terremoto:'🌋 Terremoto — toque no alvo',bencao:'✨ Bênção — toque no povo',arvore:'🌳 Plantar mata — toque na grama',tornado:'🌪 Tornado — toque onde ele nasce',peste:'🦠 Doença — toque no povo',fogo:'🔥 Fogo — toque onde acender',gelo:'❄ Nevasca — toque onde nevar',cura:'💚 Cura divina — toque no povo',gigante:'🦀 Caranguejo gigante — toque na costa'};
       document.getElementById('chip-txt').textContent=nomes[poderArmado]||('Toque no mapa: '+poderArmado);
     }else chip.style.display='none';
   }
@@ -1816,6 +1821,28 @@ function atualizarSim(dt){
     const nivel=nivelCivilizacao(cla);
     if(nivel>(cla.nivel||0)){cla.nivel=nivel;mostrarEvento('🚀 '+cla.nome+' alcançou o Nível '+nivel+' de civilização interestelar! A evolução não para.',7000);lancarBarcos(cla,1);montarAlmanaque()}
   }
+  // v62 diplomacia: aliancas e treguas entre clas (WorldBox tem reinos/diplomacia; aqui e tropical)
+  relogioStats+=passo;
+  if(relogioStats>4){relogioStats=0;
+    historicoPop.push({ano:Math.floor(ano),pops:clas.map(c=>pessoas.filter(p=>p.vivo&&p.cla===c).length)});
+    if(historicoPop.length>220)historicoPop.shift();
+  }
+  if(Math.random()<passo*0.006&&clas.length>=2&&!guerra){
+    const vivosD=clas.filter(c=>pessoas.some(p=>p.cla===c&&p.vivo));
+    if(vivosD.length>=2){
+      const a=vivosD[Math.floor(Math.random()*vivosD.length)];let b=vivosD[Math.floor(Math.random()*vivosD.length)];
+      if(a!==b&&!aliancas.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a))){
+        aliancas.push({a:a,b:b,desde:Math.floor(ano)});tensao=Math.max(0,tensao-18);
+        mostrarEvento('🤝 Aliança! '+a.nome+' e '+b.nome+' selaram paz e comércio. A tensão caiu.',6500);
+        registrarHistoria('🤝 '+a.nome+' e '+b.nome+' formaram uma aliança.');
+      }
+    }
+  }
+  aliancas=aliancas.filter(x=>{
+    const viva=pessoas.some(p=>p.vivo&&p.cla===x.a)&&pessoas.some(p=>p.vivo&&p.cla===x.b);
+    if(viva&&Math.random()<passo*0.0007){mostrarEvento('💔 A aliança entre '+x.a.nome+' e '+x.b.nome+' se rompeu!',6000);registrarHistoria('💔 Aliança rompida entre '+x.a.nome+' e '+x.b.nome+'.');return false}
+    return viva;
+  });
   // tensão visível, com avisos antes de virar guerra
   const vivosCla=clas.filter(c=>pessoas.some(p=>p.cla===c&&p.vivo));
   if(eraAtual>=5&&vivosCla.length>=2&&!guerra){
@@ -1833,11 +1860,15 @@ function atualizarSim(dt){
     }
     if(tensao>100){
       const ordenados=[...vivosCla].sort((a,b)=>b.era-a.era);
+      if(aliancas.some(x=>(x.a===ordenados[0]&&x.b===ordenados[ordenados.length-1])||(x.b===ordenados[0]&&x.a===ordenados[ordenados.length-1]))){
+        tensao=42;avisosTensao={};mostrarEvento('🕊 Diplomacia venceu: aliados não guerreiam entre si. A crise esfriou.',6500);
+      }else{
       recordes.guerras++;guerra={a:ordenados[0],b:ordenados[ordenados.length-1],tempo:0,duracao:34+Math.hypot(ordenados[0].cx-ordenados[ordenados.length-1].cx,ordenados[0].cy-ordenados[ordenados.length-1].cy)*0.55};
       if(guerra.a===guerra.b)guerra.b=ordenados[1];
       avisosTensao={};
       avancarObjetivo(6);mostrarEvento('⚔ GUERRA! '+guerra.a.nome+' ('+ERAS[guerra.a.era].nome+') atacou o '+guerra.b.nome+' ('+ERAS[guerra.b.era].nome+')!',8000,{x:guerra.b.cx,y:guerra.b.cy});
       tocarTom(160,0.8,'sawtooth');
+      }
     }
   }else if(!guerra)tensao=Math.max(0,tensao-passo*0.35);
   if(guerra){
@@ -1991,7 +2022,22 @@ function atualizarSim(dt){
       tocarTom(659,0.4,'triangle');setTimeout(()=>tocarTom(880,0.5,'triangle'),220);
     }
   }
-  for(const e of efeitos)e.tempo+=passo;
+  for(const e of efeitos){e.tempo+=passo;
+    if(e.tipo==='tornado'||e.tipo==='gigante'){
+      e.x+=e.vx*passo;e.y+=e.vy*passo;
+      if(e.x<4||e.x>LARG-4)e.vx*=-1;if(e.y<4||e.y>ALT-4)e.vy*=-1;
+      const r=e.tipo==='tornado'?3.4:2.6;
+      for(const p of pessoas)if(p.vivo&&Math.hypot(p.x-e.x,p.y-e.y)<r&&Math.random()<passo*1.6)ferir(p,e.tipo==='tornado'?24:26,e.tipo==='tornado'?'tornado':'caranguejo gigante');
+      if(e.tipo==='tornado'&&Math.random()<passo*0.35){
+        const c=casas.find(c=>c.pronta&&!c.ruina&&Math.hypot(c.x-e.x,c.y-e.y)<3.4);
+        if(c){c.ruina=true;c.pronta=false;c.progresso=0;mostrarEvento('🌪 O tornado arrancou o telhado de uma casa!',4500)}
+      }
+      if(e.tipo==='gigante'&&Math.random()<passo*0.25){
+        const c=casas.find(c=>c.pronta&&!c.ruina&&Math.hypot(c.x-e.x,c.y-e.y)<3);
+        if(c){c.ruina=true;c.pronta=false;c.progresso=0;mostrarEvento('🦀 O Caranguejo Gigante esmagou uma casa!',4500)}
+      }
+    }
+  }
   efeitos=efeitos.filter(e=>e.tempo<e.dur);
   for(const pt of particulas){pt.tempo+=passo;pt.y+=pt.vy*passo;pt.x+=pt.vx*passo}
   particulas=particulas.filter(pt=>pt.tempo<pt.dur);
@@ -2628,6 +2674,34 @@ function desenharSim(t){
       ctx.fillRect(px-raio*0.22,py-raio*1.15,raio*0.44,raio*1.15);
       ctx.fillStyle='rgba(40,35,30,'+(0.55*(1-f))+')';ctx.beginPath();ctx.arc(px,py,t*15,0,6.29);ctx.fill();
     }else if(e.tipo==='chuva'){desenharNuvemChuva(e,t)}
+    else if(e.tipo==='tornado'){
+      ctx.fillStyle='rgba(200,210,220,0.75)';
+      for(let k=0;k<6;k++){const w=t*(0.7+k*0.55),yy=py-k*t*0.85+Math.sin(tempo*9+k)*2;
+        ctx.beginPath();ctx.ellipse(px+Math.sin(tempo*7+k*1.3)*3,yy,w,w*0.32,0,0,6.29);ctx.fill()}
+      ctx.fillStyle='rgba(120,100,80,0.5)';ctx.beginPath();ctx.ellipse(px,py+t*0.4,t*1.1,t*0.3,0,0,6.29);ctx.fill();
+    }else if(e.tipo==='peste'||e.tipo==='cura'){
+      ctx.fillStyle=e.tipo==='peste'?'rgba(140,220,90,0.20)':'rgba(90,255,170,0.20)';
+      ctx.beginPath();ctx.arc(px,py,t*10*(0.4+f*0.6),0,6.29);ctx.fill();
+      ctx.font=Math.max(14,t*1.1)+'px sans-serif';ctx.textAlign='center';
+      for(let k=0;k<8;k++){const a=k/8*6.283+tempo;
+        ctx.fillText(e.tipo==='peste'?'🦠':'✨',px+Math.cos(a)*t*6,py+Math.sin(a)*t*4-f*t*3)}
+    }else if(e.tipo==='gelo'){
+      ctx.fillStyle='rgba(220,240,255,0.20)';ctx.beginPath();ctx.arc(px,py,t*13,0,6.29);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      for(let k=0;k<46;k++){const fx=px+(((k*97)%1000)/1000-0.5)*t*24,fy=py+(((k*57+Math.floor(tempo*30))%1000)/1000-0.5)*t*13;
+        ctx.fillRect(fx,fy,3,3)}
+    }else if(e.tipo==='gigante'){
+      const s2=Math.max(1.4,t/9),passoPata=Math.sin(tempo*6)*3*s2;
+      ctx.fillStyle='rgba(20,40,25,0.3)';ctx.beginPath();ctx.ellipse(px,py+8*s2,22*s2,5*s2,0,0,6.29);ctx.fill();
+      ctx.strokeStyle='#c0392b';ctx.lineWidth=3*s2;
+      for(const lado of[-1,1])for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(px+lado*13*s2,py+2*s2);
+        ctx.lineTo(px+lado*(22+k*3)*s2,py+(8+(k%2?passoPata:-passoPata))*s2);ctx.stroke()}
+      ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.ellipse(px,py,17*s2,10*s2,0,0,6.29);ctx.fill();
+      ctx.fillStyle='#c0392b';ctx.beginPath();ctx.ellipse(px,py-3*s2,12*s2,6*s2,0,0,6.29);ctx.fill();
+      for(const lado of[-1,1]){ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.arc(px+lado*21*s2,py-9*s2,7*s2,0,6.29);ctx.fill();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px+lado*6*s2,py-11*s2,2.6*s2,0,6.29);ctx.fill();
+        ctx.fillStyle='#111';ctx.beginPath();ctx.arc(px+lado*6*s2,py-11*s2,1.3*s2,0,6.29);ctx.fill()}
+    }
   }
   const estacao=(ano%4)/4;
   if(estacao>0.5&&estacao<0.75){ctx.fillStyle='rgba(255,170,60,0.07)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // outono dourado
@@ -2749,7 +2823,7 @@ function mostrarFichaCasa(c){
 /* mira do poder armado: raio de efeito + qualidade do local de fundacao */
 function desenharMira(t){
   if(!poderArmado||!miraMundo)return;
-  const raios={chuva:14,raio:2.2,meteoro:6,terremoto:8,bencao:15,arvore:3.2,humano:2,cla:4};
+  const raios={chuva:14,raio:2.2,meteoro:6,terremoto:8,bencao:15,arvore:3.2,humano:2,cla:4,tornado:5,peste:10,fogo:3,gelo:13,cura:14,gigante:4};
   const raio=raios[poderArmado]||1.6;
   const px=camX+miraMundo.x*t,py=camY+miraMundo.y*t;
   let cor='#FFD166';
@@ -2938,6 +3012,31 @@ function aplicarPoder(poder,wx,wy){
     }
     if(plantadas){objetosChave='';for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)pintarTileTerreno(Math.floor(wx)+dx,Math.floor(wy)+dy);mostrarEvento('🌳 Mata plantada: comida, madeira e casa pros animais.')}
     else mostrarEvento('Plante em grama ou areia, perto da costa.',3000,null,false);
+  }else if(poder==='tornado'){
+    efeitos.push({tipo:'tornado',x:wx,y:wy,tempo:0,dur:7,vx:(Math.random()-0.5)*1.6,vy:(Math.random()-0.5)*1.6});
+    tocarTom(140,1.2,'sawtooth');mostrarEvento('🌪 Tornado nascendo! Ele anda, levanta gente e arranca telhado por onde passa.');
+    registrarHistoria('🌪 Um tornado divino varreu as ilhas.');
+  }else if(poder==='peste'){
+    let n=0;for(const p of pessoas)if(p.vivo&&Math.hypot(p.x-wx,p.y-wy)<10&&Math.random()<0.65){p.doente=Math.max(p.doente||0,26);n++}
+    efeitos.push({tipo:'peste',x:wx,y:wy,tempo:0,dur:3});tocarTom(220,0.7,'triangle');mostrarEvento(n?'🦠 Doença espalhada: '+n+' pessoas adoeceram. Médicos e hospital ajudam a curar.':'🦠 Ninguém por perto adoeceu — toque sobre o povo.',n?5200:3200,null,false);
+    registrarHistoria('🦠 Uma doença divina atingiu '+n+' pessoas.');
+  }else if(poder==='fogo'){
+    const antes=fogos.size;
+    acenderFogo(wx,wy,2.2);acenderFogo(wx+1.5,wy,1.5);acenderFogo(wx,wy+1.5,1.5);
+    if(fogos.size>antes){tocarTom(180,0.6,'sawtooth');mostrarEvento('🔥 Fogo aceso! Ele se espalha pela mata e pelas casas — chuva e bombeiros apagam.')}
+    else mostrarEvento('🔥 Não pegou: fogo precisa de mata, roça ou casa por perto.',3200,null,false);
+  }else if(poder==='gelo'){
+    efeitos.push({tipo:'gelo',x:wx,y:wy,tempo:0,dur:9});
+    for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<13){p.energia=Math.max(8,p.energia-22);p.fome=Math.max(5,p.fome-10)}
+    tocarTom(880,0.9,'triangle');mostrarEvento('❄ Nevasca tropical?! O povo treme, gasta energia e procura abrigo.');
+    registrarHistoria('❄ Uma nevasca divina caiu sobre as ilhas tropicais.');
+  }else if(poder==='cura'){
+    let n=0;for(const p of pessoas)if(p.vivo&&Math.hypot(p.x-wx,p.y-wy)<14){p.hp=100;p.doente=0;p.sangrando=0;n++}
+    efeitos.push({tipo:'cura',x:wx,y:wy,tempo:0,dur:3});tocarTom(1174,0.7);mostrarEvento(n?'💚 Cura divina: '+n+' pessoas curadas de ferimentos e doença.':'💚 Ninguém por perto pra curar — toque sobre o povo.',n?5200:3200,null,false);
+  }else if(poder==='gigante'){
+    efeitos.push({tipo:'gigante',x:wx,y:wy,tempo:0,dur:26,vx:(Math.random()-0.5)*0.8,vy:(Math.random()-0.5)*0.8});
+    tocarTom(98,1.0,'sawtooth');mostrarEvento('🦀 O CARANGUEJO GIGANTE de Angra despertou! Ele passeia esmagando o que estiver no caminho.');
+    registrarHistoria('🦀 O Caranguejo Gigante despertou nas ilhas.');
   }
 }
 
@@ -2954,7 +3053,7 @@ function salvarMundo(){
     const dados={
       v:1,mapa:mapaParaTexto(),mapaTravado:mapaTravado,
       ano:ano,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,
-      diario:diario,recordes:recordes,camX:camX,camY:camY,zoom:zoom,
+      diario:diario,recordes:recordes,camX:camX,camY:camY,zoom:zoom,historicoPop:historicoPop,aliancas:aliancas.map(x=>({a:clas.indexOf(x.a),b:clas.indexOf(x.b),desde:x.desde})),
       clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1,nivel:c.nivel||0,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]})),
       pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0,embarcado:!!p.embarcado})),
       casas:casas.map(c=>({x:c.x,y:c.y,cla:idxCla(c.cla),era:c.era,progresso:c.progresso,madeira:c.madeira,custo:c.custo,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0})),
@@ -2981,8 +3080,9 @@ function carregarMundo(){
     for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++)variacao[y*LARG+x]=ruido(x,y,57);
     mapaTravado=!!d.mapaTravado;atualizarBarra();
     ano=d.ano||0;tensao=Math.min(d.tensao||0,60); /* save antigo migra: mundo continua, sem reset */horaDia=d.horaDia==null?9:d.horaDia;
-    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0};delete recordes.bombas;
+    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];historicoPop=d.historicoPop||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0};delete recordes.bombas;
     clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx,nivel:c.nivel||0,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]}));
+    aliancas=(d.aliancas||[]).filter(x=>clas[x.a]&&clas[x.b]).map(x=>({a:clas[x.a],b:clas[x.b],desde:x.desde}));
     pessoas=(d.pessoas||[]).filter(p=>clas[p.cla]).map(p=>({
       id:p.id||proximaPessoaId++,nome:p.nome,cla:clas[p.cla],x:p.x,y:p.y,tx:p.x,ty:p.y,idade:p.idade,
       fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,
@@ -3087,6 +3187,31 @@ document.getElementById('btn-vilas').onclick=function(){
 };
 document.getElementById('btn-historia').onclick=abrirHistoria;
 document.getElementById('btn-historia-2').onclick=abrirHistoria;
+function abrirStats(){
+  const el=document.getElementById('stats');el.style.display='flex';
+  const cv=document.getElementById('stats-grafico'),g=cv.getContext('2d');
+  g.clearRect(0,0,cv.width,cv.height);
+  const maxPop=Math.max(10,...historicoPop.flatMap(h=>h.pops));
+  g.strokeStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(34,10);g.lineTo(34,196);g.lineTo(510,196);g.stroke();
+  g.fillStyle='#cfe8ff';g.font='12px sans-serif';g.fillText(maxPop+' pessoas',2,16);
+  if(historicoPop.length)g.fillText('Ano '+historicoPop[0].ano+' → '+historicoPop[historicoPop.length-1].ano,380,214);
+  clas.forEach((c,ci)=>{
+    g.strokeStyle=c.cor;g.lineWidth=2.4;g.beginPath();
+    historicoPop.forEach((h,i)=>{
+      const x=34+i/Math.max(1,historicoPop.length-1)*470;
+      const y=196-((h.pops[ci]||0)/maxPop)*178;
+      i?g.lineTo(x,y):g.moveTo(x,y);
+    });g.stroke();
+  });
+  document.getElementById('stats-corpo').innerHTML=
+    '<p>População total: <b>'+pessoas.filter(p=>p.vivo).length+'</b> · Animais: <b>'+animais.filter(a=>a.vivo).length+'</b> · Casas prontas: <b>'+casas.filter(c=>c.pronta).length+'</b> · Guerras: <b>'+(recordes.guerras||0)+'</b> · Conquistas: <b>'+(recordes.conquistas||0)+'</b></p>'
+    +clas.map(c=>'<p><b style="color:'+c.cor+'">● '+c.nome+'</b> — '+nomeEraCla(c)+' · '+pessoas.filter(p=>p.vivo&&p.cla===c).length+' pessoas · comida '+(c.comida||0)+' · madeira '+(c.madeira||0)
+      +(aliancas.filter(x=>x.a===c||x.b===c).length?' · 🤝 aliado de '+aliancas.filter(x=>x.a===c||x.b===c).map(x=>(x.a===c?x.b:x.a).nome).join(', '):'')+'</p>').join('')
+    +(historicoPop.length<3?'<p>O gráfico ganha forma conforme os anos passam.</p>':'');
+}
+document.getElementById('btn-stats').onclick=abrirStats;
+document.getElementById('stats-fechar').onclick=()=>document.getElementById('stats').style.display='none';
+document.getElementById('stats').addEventListener('click',e=>{if(e.target.id==='stats')e.target.style.display='none'});
 document.getElementById('historia-fechar').onclick=()=>{document.getElementById('historia').style.display='none'};
 document.getElementById('historia').addEventListener('click',e=>{if(e.target.id==='historia')e.target.style.display='none'});
 document.getElementById('btn-painel').onclick=()=>{
