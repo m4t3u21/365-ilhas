@@ -205,7 +205,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v68</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v69</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -2011,9 +2011,13 @@ function garantirCasasFamilias(cla){
       if(candidato){c.donoId=candidato.id;c.familia=candidato.sobrenome||c.familia||null;candidato.casaId=c.id}
     }
   }
+  const contagemMoradores=new Map();
+  for(const p of povo)if(p.casaId!=null)contagemMoradores.set(p.casaId,(contagemMoradores.get(p.casaId)||0)+1);
   for(const p of povo){
+    const atual=casaPorId(p.casaId);
+    if(atual&&(atual.cla!==cla||atual.ruina||!atual.pronta))p.casaId=null; // casa de outro clã/ruína não é lar
     const parceiro=pessoaPorId(p.parceiroId);
-    if(parceiro&&parceiro.vivo&&parceiro.cla===cla&&casaPorId(parceiro.casaId))p.casaId=parceiro.casaId;
+    if(parceiro&&parceiro.vivo&&parceiro.cla===cla&&casaPorId(parceiro.casaId)&&casaPorId(parceiro.casaId).cla===cla)p.casaId=parceiro.casaId;
     if(casaPorId(p.casaId))continue;
     p.casaId=null;
     if(!prontas.length)continue;
@@ -2022,14 +2026,14 @@ function garantirCasasFamilias(cla){
     if(dosPais&&p.idade<18){p.casaId=dosPais.id;continue}
     let melhor=null,bs=-1e9;
     for(const c of prontas){
-      const moradores=moradoresDaCasa(c).length;
+      const moradores=contagemMoradores.get(c.id)||0;
       if(moradores>=capacidadeCasa(c))continue;
       let score=-moradores*3-Math.hypot(c.x-p.x,c.y-p.y)*0.15;
       if(c.familia&&p.sobrenome&&c.familia===p.sobrenome)score+=18; // parentela mora perto/junto
       if(dosPais&&c===dosPais)score+=8;
       if(score>bs){bs=score;melhor=c}
     }
-    if(melhor)p.casaId=melhor.id;
+    if(melhor){p.casaId=melhor.id;contagemMoradores.set(melhor.id,(contagemMoradores.get(melhor.id)||0)+1)}
   }
   return prontas;
 }
@@ -2043,6 +2047,7 @@ function familiaSemCasa(cla){
     const ehDono=casa&&(casa.donoId===p.id||(parceiro&&casa.donoId===parceiro.id));
     if(!casa)return p;
     if(!ehDono&&donoDaCasa&&(donoDaCasa.id===p.paiId||donoDaCasa.id===p.maeId)&&(parceiro||p.idade>=23))return p;
+    if(!ehDono&&(parceiro||p.idade>=25))return p; // morando de favor: quer a própria casa
   }
   return null;
 }
@@ -2484,7 +2489,7 @@ function aoChegar(p,passo){
 function irDormir(p){
   garantirCasasFamilias(p.cla);
   const casa=casaPorId(p.casaId);
-  if(casa&&casa.pronta){p.estado='indo dormir em casa';p.tx=casa.x;p.ty=casa.y+0.8;p._deitado=false;return true}
+  if(casa&&casa.pronta){p.estado='indo dormir em casa';p.tx=casa.x;p.ty=casa.y+0.15;p._deitado=false;return true}
   p.estado='descansando na fogueira';p.tx=p.cla.cx+(Math.random()-0.5)*3;p.ty=p.cla.cy+(Math.random()-0.5)*3;p._deitado=false;return false;
 }
 function chegouNoAlvo(p){
@@ -3130,7 +3135,7 @@ function atualizarSim(dt){
       if(p.vivo&&p.desmaiado<=0){p.desmaiado=0;p.energia=Math.max(p.energia,38);p.estado=p===controlado?'sob seu controle 🎮':'acordando, ainda tonto';
         if(p===controlado)mostrarEvento('😵 '+p.nome+' acordou do desmaio, ainda tonto. Coma e descanse antes de forçar o corpo de novo.',5200,null,false)}
     }else{
-      p.energia=Math.min(100,Math.max(0,p.energia-passo*((p.estado.startsWith('dormindo')||p.estado.startsWith('descansando'))?-10:0.75+p.preguica*0.7+(p.fome<25?0.9:0))));
+      p.energia=Math.min(100,Math.max(0,p.energia-passo*(((p.estado.startsWith('dormindo')||p.estado.startsWith('descansando'))&&Math.hypot(p.tx-p.x,p.ty-p.y)<1.3)?-10:0.75+p.preguica*0.7+(p.fome<25?0.9:0))));
       if(p.energia<=0&&!p.embarcado){p.desmaiado=5+Math.random()*4+(p.fome<25?3:0);p.estado='desmaiado 😵';p.tx=p.x;p.ty=p.y;p._manual=null;p._descansando=false;
         if(p===controlado)mostrarEvento('😵 Energia zero: '+p.nome+' desmaiou. O corpo parou por conta própria — espere acordar.',6000,null,false)}
     }
@@ -3181,11 +3186,6 @@ function atualizarSim(dt){
       }
       else if(terraEm(nx,ny)){p.x=nx;p.y=ny;p.passo+=passo*9;
         const iSolo=Math.floor(ny)*LARG+Math.floor(nx);
-        if(mapa[iSolo]===3&&usoSolo[iSolo]===0&&Math.random()<passo*0.014){
-          const sx=Math.floor(nx),sy=Math.floor(ny);let encosta=false;
-          for(let dy=-1;dy<=1&&!encosta;dy++)for(let dx=-1;dx<=1;dx++)if(usoSolo[(sy+dy)*LARG+sx+dx]===2)encosta=true;
-          if(encosta)usoSolo[iSolo]=2; // caminho pisado só prolonga estrada existente
-        }
         if(p._reembarcar)p._reembarcar=Math.max(0,p._reembarcar-passo*0.25);if(p._reembarcar===0)delete p._reembarcar}
       else if(terraEm(nx,p.y)){p.x=nx;p.passo+=passo*9}
       else if(terraEm(p.x,ny)){p.y=ny;p.passo+=passo*9}
@@ -3932,12 +3932,6 @@ function desenharSim(t){
       ctx.fillStyle='rgba(255,190,60,0.9)';ctx.beginPath();ctx.ellipse(fx,fy-t*0.15,t*0.3*fl,t*0.5*fl,0,0,6.29);ctx.fill();
     }
   }
-  if(t>=8)for(const c of casas){ // trilha pisada da casa até a fogueira
-    if(Math.hypot(c.x-c.cla.cx,c.y-c.cla.cy)>18)continue;
-    ctx.strokeStyle='rgba(196,172,138,0.25)';ctx.lineWidth=Math.max(1.5,t*0.2);ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(camX+c.x*t,camY+c.y*t);
-    ctx.quadraticCurveTo(camX+(c.x+c.cla.cx)/2*t,camY+(c.y+c.cla.cy)/2*t+t*0.6,camX+c.cla.cx*t,camY+c.cla.cy*t);ctx.stroke();
-  }
   for(const cla of clas){desenharMuralha(cla,t);desenharCentro(cla,t);
     if(t>=6&&(cla.era||0)>=1&&cla.zonaAgro&&cla.zonaAgro.w){ // cerca dos talhões de plantação
       const z=cla.zonaAgro,x0=camX+(z.x-z.w/2)*t,y0=camY+(z.y-z.h/2)*t;
@@ -4438,16 +4432,17 @@ function atualizarControlado(p,passo){
   if(teclasControle['w']||teclasControle['arrowup'])iy-=1;
   if(teclasControle['s']||teclasControle['arrowdown'])iy+=1;
   if(joyControle.id!==null&&(Math.abs(joyControle.dx)>0.12||Math.abs(joyControle.dy)>0.12)){ix=joyControle.dx;iy=joyControle.dy}
-  const mag=Math.hypot(ix,iy);
+  let mag=Math.hypot(ix,iy);const inputManual=mag>0.12;
   if(mag<=0.12&&p._indoDormir&&!p._manual){
     const c=casaPorId(p.casaId);
     if(c){const dx=c.x-p.x,dy=(c.y+0.8)-p.y,d=Math.hypot(dx,dy);
       if(d<1.2){p._indoDormir=false;atualizarHudControle()}
       else{ix=dx/d;iy=dy/d}}
     else p._indoDormir=false;
+    mag=Math.hypot(ix,iy); // piloto automático também anda
   }
   if(mag>0.12){
-    p._manual=null;p._descansando=false;p._deitado=false;p._indoDormir=false; // andar cancela a ação em andamento
+    p._manual=null;p._descansando=false;p._deitado=false;if(inputManual)p._indoDormir=false; // andar (você) cancela
     const nx=ix/Math.max(1,mag),ny=iy/Math.max(1,mag);
     const feridoVel=p.hp<55?0.45+0.55*(p.hp/55):1;
     const vel=(2.35-p.preguica*0.8)*(usoSolo[Math.floor(p.y)*LARG+Math.floor(p.x)]===2?1.35:1)
