@@ -141,6 +141,22 @@ function desenhar(){
     const px=camX+x*t,py=camY+y*t;
     ctx.fillStyle=corDoTile(tipo,v);
     ctx.fillRect(px,py,t+1,t+1);
+    // textura fina: pontinhos de luz/sombra espalhados, diferentes por tile
+    if(t>=7){
+      const n1=ruido(x*3+1,y*3+2,91),n2=ruido(x*3+7,y*3+4,92);
+      ctx.fillStyle=tipo<=1?'rgba(255,255,255,0.10)':'rgba(0,0,0,0.10)';
+      ctx.fillRect(px+n1*t*0.8,py+n2*t*0.8,Math.max(1,t*0.14),Math.max(1,t*0.14));
+      ctx.fillStyle=tipo<=1?'rgba(0,0,0,0.12)':'rgba(255,255,230,0.12)';
+      ctx.fillRect(px+n2*t*0.8,py+n1*t*0.8,Math.max(1,t*0.12),Math.max(1,t*0.12));
+    }
+    // brilho animado na água: reflexos que se movem devagar
+    if(tipo<=1&&t>=7){
+      const onda=Math.sin(tempo*1.4+(x+y)*0.55+v*6.28);
+      if(onda>0.82){
+        ctx.fillStyle=`rgba(255,255,255,${(onda-0.82)*1.6})`;
+        ctx.fillRect(px+t*0.15,py+t*0.48,t*0.7,Math.max(1,t*0.09));
+      }
+    }
     // espuma na beira: areia/grama encostando no mar raso ganha brilho; mar raso encostando na areia ganha espuma animada
     if(tipo===1){
       const vizinhoTerra=(x>0&&mapa[i-1]>=2)||(x<LARG-1&&mapa[i+1]>=2)||(y>0&&mapa[i-LARG]>=2)||(y<ALT-1&&mapa[i+LARG]>=2);
@@ -160,15 +176,32 @@ function desenhar(){
     }
     // detalhes por terreno quando o zoom permite
     if(t>=9){
-      if(tipo===4&&v>0.35){ // árvore
-        const cx=px+t*(0.3+v*0.4),cy=py+t*0.62,r=t*(0.30+v*0.12);
+      if(tipo===4&&v>0.30){ // árvore
+        const cx=px+t*(0.3+v*0.4),cy=py+t*0.62,r=t*(0.30+v*0.14);
         ctx.fillStyle='rgba(0,0,0,0.20)';
         ctx.beginPath();ctx.ellipse(cx+r*0.25,cy+r*0.55,r*0.9,r*0.35,0,0,6.29);ctx.fill();
         ctx.fillStyle='#6b4a2b';ctx.fillRect(cx-t*0.05,cy,t*0.1,t*0.22);
-        ctx.fillStyle=v>0.7?'#2e7d32':'#35963c';
-        ctx.beginPath();ctx.arc(cx,cy-r*0.35,r,0,6.29);ctx.fill();
-        ctx.fillStyle='rgba(255,255,200,0.20)';
-        ctx.beginPath();ctx.arc(cx-r*0.35,cy-r*0.65,r*0.45,0,6.29);ctx.fill();
+        if(v>0.86){ // pinheiro da serra
+          ctx.fillStyle='#1f6b3a';
+          for(let k=0;k<3;k++){
+            const larg=r*(1.15-k*0.28),topo=cy-r*0.25-k*r*0.52;
+            ctx.beginPath();ctx.moveTo(cx,topo-r*0.55);ctx.lineTo(cx+larg/2,topo+r*0.3);ctx.lineTo(cx-larg/2,topo+r*0.3);ctx.closePath();ctx.fill();
+          }
+          ctx.fillStyle='rgba(255,255,200,0.16)';
+          ctx.beginPath();ctx.moveTo(cx,cy-r*1.8);ctx.lineTo(cx+r*0.22,cy-r*1.05);ctx.lineTo(cx-r*0.05,cy-r*1.05);ctx.closePath();ctx.fill();
+        }else{ // copa redonda, com camadas
+          ctx.fillStyle=v>0.7?'#2e7d32':'#35963c';
+          ctx.beginPath();ctx.arc(cx,cy-r*0.35,r,0,6.29);ctx.fill();
+          ctx.fillStyle=v>0.7?'#37913c':'#40a848';
+          ctx.beginPath();ctx.arc(cx-r*0.28,cy-r*0.55,r*0.62,0,6.29);ctx.fill();
+          ctx.fillStyle='rgba(255,255,200,0.22)';
+          ctx.beginPath();ctx.arc(cx-r*0.38,cy-r*0.72,r*0.38,0,6.29);ctx.fill();
+          if(v>0.78){ // frutinhas
+            ctx.fillStyle='#ff7043';
+            ctx.fillRect(cx+r*0.3,cy-r*0.5,Math.max(2,t*0.13),Math.max(2,t*0.13));
+            ctx.fillRect(cx-r*0.55,cy-r*0.25,Math.max(2,t*0.13),Math.max(2,t*0.13));
+          }
+        }
       }else if(tipo===3&&v>0.90){ // florzinha / moita
         ctx.fillStyle=v>0.96?'#ffd1e8':'#fff3a0';
         ctx.fillRect(px+t*0.42,py+t*0.42,Math.max(2,t*0.16),Math.max(2,t*0.16));
