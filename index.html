@@ -76,7 +76,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v30</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v31</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -960,7 +960,7 @@ function atualizarSim(dt){
   }else if(!guerra&&!bomba)tensao=Math.max(0,tensao-passo*0.35);
   if(guerra){
     guerra.tempo+=passo;tensao=Math.min(100,tensao+passo*1.2);
-    if(Math.random()<passo*0.7){
+    if(Math.random()<passo*0.35&&pessoas.filter(p=>p.vivo).length>36){
       const vitimas=pessoas.filter(p=>p.vivo&&(p.cla===guerra.a||p.cla===guerra.b)&&p.idade>=16);
       if(vitimas.length)vitimas[Math.floor(Math.random()*vitimas.length)].vivo=false;
     }
@@ -1014,7 +1014,7 @@ function atualizarSim(dt){
     p.fome=Math.max(0,p.fome-passo*(1.5+p.curiosidade));
     p.energia=Math.max(0,p.energia-passo*(p.estado==='descansando'?-6:1.1+p.preguica));
     p.social=Math.max(0,p.social-passo*(1.6-p.sociavel));
-    if(p.idade>p.vidaMax||(p.fome<=0&&Math.random()<passo*0.02)){p.vivo=false;if(p.lider)elegerLider(p.cla);continue}
+    if(p.idade>p.vidaMax||(p.fome<=0&&Math.random()<passo*0.006)){p.vivo=false;if(p.lider)elegerLider(p.cla);continue}
     if(aoChegar(p,passo))continue;
     const dx=p.tx-p.x,dy=p.ty-p.y,dist=Math.hypot(dx,dy);
     if(dist<0.7){
@@ -1049,6 +1049,13 @@ function atualizarSim(dt){
       const pai=adultos[0],mae=adultos[1];
       criarPessoa(cla,pai.x,pai.y,pai,mae);
     }
+  }
+  if(clas.length&&vivos.length<10&&Math.random()<passo*0.02){
+    const cla=clas[Math.floor(Math.random()*clas.length)];
+    const pos=aguaPerto(cla.cx,cla.cy)||{x:cla.cx,y:cla.cy};
+    for(let k=0;k<6;k++)criarPessoa(cla,pos.x+(Math.random()-0.5)*3,pos.y+(Math.random()-0.5)*3);
+    elegerLider(cla);
+    mostrarEvento('🛶 Famílias de canoa chegaram pelo mar e se juntaram ao '+cla.nome+'. As ilhas não ficam vazias.',7000);
   }
   // migração: família de clã grande repovoa clã que está sumindo
   if(Math.random()<passo*0.01&&clas.length>=2){
