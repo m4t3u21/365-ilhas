@@ -76,7 +76,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v29</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v30</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -585,6 +585,7 @@ function desenhar(agora){
     ctx.imageSmoothingQuality='high';
     ctx.drawImage(espumaCanvas,camX,camY,LARG*t,ALT*t);
   }
+  if(seguindo&&seguindo.vivo){camX=larguraTela()/2-seguindo.x*t;camY=alturaTela()/2-seguindo.y*t}
   atualizarSim(dt);desenharSim(t);
   msQuadro=performance.now()-inicioQuadro;
   if(mostrarFps){
@@ -614,7 +615,7 @@ const CLAS_BASE=[
  {nome:'Clã da Ponta Sul',cor:'#f39c12',u:0.19,v:0.26},
  {nome:'Clã da Ponta Leste',cor:'#2980b9',u:0.79,v:0.17}
 ];
-let pessoas=[],clas=[],casas=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];let objetivoEtapa=0;let diario=[];let horaDia=9,somLigado=false,audioCtx=null;
+let pessoas=[],clas=[],casas=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];let objetivoEtapa=0;let diario=[];let seguindo=null;let horaDia=9,somLigado=false,audioCtx=null;
 let ano=0,eraAtual=0,velocidade=1,ciclo=1,tensao=0,guerra=null,bomba=null,poderArmado=null,selecionado=null;
 let relogioHud=0;
 function terraEm(x,y){const tx=Math.floor(x),ty=Math.floor(y);return tx>=0&&ty>=0&&tx<LARG&&ty<ALT&&mapa[ty*LARG+tx]>=2&&mapa[ty*LARG+tx]<=5}
@@ -1338,7 +1339,7 @@ function desenharSim(t){
 }
 function tracoNome(v,baixo,alto){return v<0.33?baixo:(v>0.66?alto:'equilibrado')}
 function fecharFicha(){
-  selecionado=null;
+  selecionado=null;seguindo=null;
   const el=document.getElementById('ficha');if(el)el.style.display='none';
 }
 function mostrarFicha(p){
@@ -1356,6 +1357,7 @@ function mostrarFicha(p){
     +', sociável '+tracoNome(p.sociavel,'pouco','muito')
     +', curiosidade '+tracoNome(p.curiosidade,'baixa','alta')+'<br>'
     +'Inteligência: '+Math.round(p.inteligencia)+'/100<br>'
+    +'<button id="ficha-seguir" style="display:block;width:100%;margin:8px 0;padding:12px;background:#174B35;color:#fff;border:none;border-radius:11px;font-family:inherit;font-size:14px;cursor:pointer">📍 Seguir '+p.nome+'</button>'
     +med('Fome (barriga)',p.fome,'#FFD166')
     +med('Energia',p.energia,'#7CFC9A')
     +med('Vontade de conversar',p.social,'#7fd4ff');
@@ -1652,7 +1654,7 @@ canvas.addEventListener('pointermove',e=>{
     ultimoPinca=dist;
     camX+=dx/2;camY+=dy/2;
   }else if(p.botao===2||p.botao===1||mapaTravado){
-    camX+=dx;camY+=dy; // mapa travado: arrastar com um dedo move a câmera
+    seguindo=null;camX+=dx;camY+=dy; // mapa travado: arrastar com um dedo move a câmera
   }else{
     if(!poderArmado&&!gestoPintando&&Math.hypot(e.clientX-p.inicioX,e.clientY-p.inicioY)>6)gestoPintando=true;
     if(gestoPintando)pintar(e.clientX,e.clientY);
