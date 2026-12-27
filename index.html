@@ -21,18 +21,27 @@
   .acao{background:rgba(8,30,45,.85);color:#fff;border:none;padding:10px 14px;border-radius:12px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
   .acao:active{transform:scale(.95)}
 
-  #carregando{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,#0E6E8C,#083a56 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:opacity .6s}
+  #carregando{position:fixed;inset:0;z-index:50;overflow:hidden;background:#06283d;color:#fff;transition:opacity .6s;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
   #carregando.some{opacity:0;pointer-events:none}
-  #carregando h1{font-size:34px;text-shadow:4px 4px 0 #083a56;letter-spacing:2px}
-  #carregando p{font-size:14px;margin:16px 20px;text-align:center;line-height:1.7;max-width:520px}
-  .ilhas-load{display:flex;gap:14px;margin:22px 0}
-  .ilha-load{width:54px;height:34px;background:#438C45;border-radius:50% 50% 46% 46%;position:relative;animation:bob 1.6s ease-in-out infinite;box-shadow:0 10px 0 rgba(66,185,192,.55)}
-  .ilha-load:before{content:'';position:absolute;left:22px;top:-22px;width:8px;height:24px;background:#805033}
-  .ilha-load:after{content:'';position:absolute;left:8px;top:-34px;width:38px;height:20px;background:#174B35;border-radius:50%}
-  .ilha-load:nth-child(2){animation-delay:.25s}.ilha-load:nth-child(3){animation-delay:.5s}
-  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-  .barra-load{width:min(320px,80vw);height:16px;border:3px solid #fff;border-radius:9px;overflow:hidden}
-  .barra-load i{display:block;height:100%;width:0;background:#FFD166;transition:width .3s}
+  #capa-arte{position:absolute;inset:0;width:100%;height:100%}
+  #capa-conteudo{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:max(22px,env(safe-area-inset-top)) 20px max(34px,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(4,32,49,.08) 42%,rgba(4,32,49,.72) 72%,rgba(3,24,38,.94))}
+  #capa-selo{font-size:11px;font-weight:800;letter-spacing:3.5px;color:#BFEFFF;text-transform:uppercase;margin-bottom:8px}
+  #carregando h1{font-family:'Press Start 2P',monospace;font-size:clamp(28px,8vw,54px);line-height:1.15;letter-spacing:1px;color:#fff;text-shadow:0 4px 0 rgba(6,61,86,.9),0 10px 28px rgba(0,0,0,.45)}
+  #carregando h1 span{color:#FFD166}
+  #capa-sub{font-size:clamp(14px,3.8vw,18px);line-height:1.55;color:#EAF7FF;max-width:560px;margin:14px 0 20px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .barra-load{width:min(360px,84vw);height:12px;border:1px solid rgba(255,255,255,.65);border-radius:999px;overflow:hidden;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 4px rgba(0,0,0,.35)}
+  .barra-load i{display:block;height:100%;width:4%;border-radius:999px;background:linear-gradient(90deg,#42B9C0,#FFD166);transition:width .35s ease}
+  #load-txt{font-size:13px;font-weight:650;color:#D8F3FF;margin-top:10px;letter-spacing:.2px}
+  #capa-rodape{font-size:11px;color:rgba(234,247,255,.78);margin-top:16px;letter-spacing:1.6px;text-transform:uppercase}
+  @keyframes capa-barco{0%,100%{transform:translate(0,0) rotate(-1deg)}50%{transform:translate(8px,-5px) rotate(1.5deg)}}
+  @keyframes capa-onda{0%{transform:translateX(0)}100%{transform:translateX(-46px)}}
+  #capa-barco{animation:capa-barco 3.4s ease-in-out infinite;transform-origin:330px 318px}
+  .capa-ondas{animation:capa-onda 5s linear infinite}
+  #decisao{position:fixed;left:50%;transform:translateX(-50%);bottom:max(76px,calc(env(safe-area-inset-bottom) + 70px));z-index:12;width:min(520px,94vw);background:rgba(7,38,56,.96);color:#fff;border:2px solid #FFD166;border-radius:18px;padding:15px;box-shadow:0 14px 40px rgba(0,0,0,.55);display:none}
+  #decisao h2{font-size:16px;margin-bottom:7px}#decisao p{font-size:13px;line-height:1.55;color:#EAF7FF}
+  #decisao .opcoes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+  #decisao button{min-height:48px;border:none;border-radius:12px;padding:10px;background:#174B35;color:#fff;font-family:inherit;font-weight:750;cursor:pointer}
+  #decisao button:last-child{background:#8A5A33}
   #hud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;background:rgba(8,30,45,.88);color:#fff;padding:9px 12px;border-radius:14px;font-size:13px;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.45)}
   #hud button{background:#174B35;color:#fff;border:2px solid transparent;border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12px;cursor:pointer}
   #hud button.ativo{border-color:#FFD166}
@@ -64,7 +73,7 @@
   #inicio p{font-size:14px;line-height:1.6;margin-bottom:14px}
   #inicio button{display:block;width:100%;padding:15px;margin-top:9px;border:none;border-radius:13px;background:#FFD166;color:#243324;font-family:inherit;font-size:16px;font-weight:bold;cursor:pointer}
   #inicio button.sec{background:#174B35;color:#fff}
-  #evento{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(90,40,10,.9);color:#FFE9B8;padding:6px 13px;border-radius:999px;font-size:12px;text-align:center;width:max-content;max-width:min(88vw,560px);line-height:1.35;display:none;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #evento{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(90,40,10,.9);color:#FFE9B8;padding:6px 13px;border-radius:999px;font-size:12px;text-align:center;width:max-content;max-width:min(88vw,560px);line-height:1.35;display:none;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;white-space:normal;overflow:visible}
   #historia{position:fixed;inset:0;z-index:21;background:rgba(4,20,32,.72);display:none;align-items:center;justify-content:center;padding:14px}
   #historia .caixa{background:#FFF6DE;color:#243324;max-width:620px;width:100%;max-height:88dvh;display:flex;flex-direction:column;border-radius:18px;padding:20px;font-family:Georgia,serif;font-size:15px;line-height:1.55}
   #historia h2{font-family:'Press Start 2P',monospace;font-size:16px;margin-bottom:6px;color:#174B35}
@@ -93,7 +102,7 @@
     #hud span{order:1;white-space:nowrap}
     #hud-era{display:none}
     #hud-pop{overflow:hidden;text-overflow:ellipsis}
-    #hud button{order:2;flex:0 0 auto;padding:4px 7px;font-size:11px;min-height:34px;border-radius:8px}
+    #hud button{order:2;flex:0 0 auto;padding:4px 7px;font-size:11px;min-height:44px;border-radius:8px}
     #hud-tensao{position:absolute;left:0;right:0;bottom:0;height:4px}
     #hud-tensao .barra-t{width:100%;height:4px}
     /* cartoes de cla: faixa rolavel de 1 linha, sem cortar, longe do minimapa */
@@ -112,7 +121,7 @@
     #btn-historia{bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px))}
     #historia{padding:8px}
     #historia .caixa{max-height:92dvh;padding:16px;font-size:14px}
-    #objetivo{display:none!important}
+    #objetivo{top:calc(max(6px,env(safe-area-inset-top)) + 46px);left:8px;right:auto;transform:none;max-width:62vw;font-size:10px;padding:5px 8px;line-height:1.35}
     /* painel fechado por padrao; quando abre, nao cobre a tela toda */
     #poderes{display:none;left:6px;bottom:max(58px,calc(env(safe-area-inset-bottom) + 52px));max-height:min(58dvh,430px);width:min(212px,56vw);padding:6px;gap:5px}
     #poderes h3{font-size:10px;margin:3px 2px 1px}
@@ -128,12 +137,11 @@
     #inicio{bottom:max(70px,calc(env(safe-area-inset-bottom) + 62px));padding:14px}
     #inicio h2{font-size:16px}#inicio p{font-size:13px}
     #inicio button{padding:12px;font-size:14px}
-    #carregando h1{font-size:25px}
   }
   /* deitado (paisagem baixa): HUD numa linha so, tudo ainda menor */
   @media(max-height:500px){
     #hud{flex-wrap:nowrap;gap:6px;padding:5px 8px}
-    #hud button{flex:0 0 auto;padding:4px 10px;min-height:34px}
+    #hud button{flex:0 0 auto;padding:4px 10px;min-height:40px}
     #hud-era{flex:0 1 auto}
     #faixa-clas{top:calc(max(6px,env(safe-area-inset-top)) + 50px)}
     #evento{top:calc(max(6px,env(safe-area-inset-top)) + 50px)}
@@ -146,16 +154,42 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v62</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v63</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
   <button class="acao" id="btn-limpar">Oceano</button>
 </div>
 <div id="barra"></div>
-<div id="carregando"><h1>365 ILHAS</h1><div class="ilhas-load"><div class="ilha-load"></div><div class="ilha-load"></div><div class="ilha-load"></div></div>
-<p>Um simulador de deus em Angra dos Reis: crie povos, veja as eras passarem e decida o destino das ilhas.</p>
-<div class="barra-load"><i id="load-fill"></i></div><p id="load-txt">Gerando a baía...</p></div>
+<div id="carregando" role="status" aria-label="Carregando 365 Ilhas">
+<svg id="capa-arte" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs>
+  <linearGradient id="capa-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD4E8"/><stop offset=".52" stop-color="#CDEFF2"/><stop offset="1" stop-color="#FFF0C2"/></linearGradient>
+  <linearGradient id="capa-mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35B6C4"/><stop offset=".45" stop-color="#1286A8"/><stop offset="1" stop-color="#075A86"/></linearGradient>
+  <linearGradient id="capa-mata" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#69B957"/><stop offset="1" stop-color="#174B35"/></linearGradient>
+ </defs>
+ <rect width="800" height="600" fill="url(#capa-ceu)"/>
+ <circle cx="650" cy="105" r="48" fill="#FFD166"/><circle cx="650" cy="105" r="72" fill="#FFD166" opacity=".22"/>
+ <g fill="#FFFFFF" opacity=".88"><ellipse cx="145" cy="92" rx="82" ry="24"/><ellipse cx="205" cy="78" rx="58" ry="28"/><ellipse cx="505" cy="66" rx="70" ry="20"/></g>
+ <path d="M0 285 L120 190 L245 258 L355 165 L500 262 L625 180 L800 275 L800 600 L0 600Z" fill="#2E7D5B" opacity=".55"/>
+ <rect y="300" width="800" height="300" fill="url(#capa-mar)"/>
+ <path d="M-30 365 Q90 300 245 330 Q390 358 455 420 Q390 485 205 480 Q45 475 -30 430Z" fill="#E9D49A"/>
+ <path d="M-15 360 Q105 302 240 328 Q365 352 430 414 Q365 466 205 462 Q55 458 -15 420Z" fill="url(#capa-mata)"/>
+ <path d="M470 405 Q585 350 720 382 Q815 405 825 462 Q760 525 590 515 Q480 505 455 455Z" fill="#E9D49A"/>
+ <path d="M488 402 Q590 358 710 386 Q790 404 800 452 Q742 502 592 496 Q500 490 475 448Z" fill="url(#capa-mata)"/>
+ <path d="M95 350 L170 285 L245 345 Q170 372 95 350Z" fill="#245C38"/><path d="M560 408 L640 338 L720 402 Q640 430 560 408Z" fill="#1E5C3A"/>
+ <g><rect x="150" y="368" width="48" height="34" rx="3" fill="#EBD9B5"/><path d="M142 370 L174 344 L206 370Z" fill="#B85E42"/><rect x="166" y="382" width="14" height="20" fill="#5A4632"/><rect x="215" y="382" width="36" height="27" rx="3" fill="#FFF3D6"/><path d="M209 384 L233 364 L257 384Z" fill="#A64B35"/></g>
+ <g stroke="#174B35" stroke-width="7" stroke-linecap="round"><path d="M292 405 Q288 365 300 338" fill="none"/><path d="M300 338 Q270 318 244 330 M300 338 Q292 308 268 300 M300 338 Q318 310 344 306 M300 338 Q330 326 352 340" fill="none"/></g>
+ <g id="capa-barco"><path d="M292 342 L374 342 L352 368 L312 368Z" fill="#8A5A33"/><rect x="330" y="282" width="6" height="62" fill="#5A4632"/><path d="M338 286 L338 338 L382 338Z" fill="#FFF8E8"/><path d="M328 296 L328 338 L296 338Z" fill="#FFD166"/></g>
+ <g class="capa-ondas" fill="none" stroke="#DFFBFF" stroke-width="5" stroke-linecap="round" opacity=".72"><path d="M20 520 q24-14 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0"/><path d="M-20 562 q24-14 48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0 t48 0" opacity=".55"/></g>
+</svg>
+<div id="capa-conteudo">
+ <div id="capa-selo">Angra dos Reis · Baía da Ilha Grande</div>
+ <h1><span>365</span> ILHAS</h1>
+ <p id="capa-sub">Um simulador de deus tropical: funde povos, veja vilas virarem cidades e atravesse as eras sem apagar a história.</p>
+ <div class="barra-load"><i id="load-fill"></i></div><p id="load-txt">Gerando a baía...</p>
+ <div id="capa-rodape">Uma ilha para cada dia do ano</div>
+</div></div>
 <div id="hud"><span id="hud-ano">Ano 0</span><span id="hud-era">Era da Caverna</span><span id="hud-pop">Pop. 0</span><span id="hud-tensao" title="Tensão entre clãs"></span>
 <button data-vel="0">⏸ Pausa</button><button data-vel="1" class="ativo">▶ 1x</button><button data-vel="4">⏩ 4x</button><button data-vel="16">🚀 16x</button></div>
 <button id="btn-painel" aria-label="Mostrar ou esconder ferramentas">🛠 Ferramentas</button>
@@ -176,11 +210,15 @@
 <button data-poder="fogo">🔥 Fogo</button><button data-poder="gelo">❄ Nevasca</button>
 <button data-poder="cura">💚 Cura divina</button><button data-poder="gigante">🦀 Caranguejo gigante</button>
 <button id="btn-som">🔇 Som</button><button id="btn-almanaque">📖 Almanaque</button><button id="btn-historia-2">📜 História</button>
-<button id="btn-stats">📊 Estatísticas</button><button id="btn-foto">📸 Foto do mundo</button><button id="btn-novo-mundo">🆕 Mundo novo</button></div>
+<button data-poder="manguezal">🌿 Manguezal</button><button data-poder="restinga">🌾 Restinga</button>
+<button data-poder="coral">🪸 Coral</button>
+<button id="btn-stats">📊 Estatísticas</button><button id="btn-foto">📸 Foto do mundo</button>
+<button id="btn-exportar">↗ Compartilhar mundo</button><button id="btn-importar">↙ Importar mundo</button><button id="btn-novo-mundo">🆕 Mundo novo</button></div>
 <canvas id="minimapa" width="240" height="150" title="Minimapa: toque pra voar até lá"></canvas>
 <div id="faixa-clas"></div>
 <div id="chip-ferramenta"><span id="chip-txt"></span><button id="chip-cancelar" aria-label="Cancelar ferramenta">✕</button></div>
 <div id="evento"></div>
+<div id="decisao" role="dialog" aria-live="polite"><h2 id="decisao-titulo"></h2><p id="decisao-texto"></p><div class="opcoes"><button id="decisao-a"></button><button id="decisao-b"></button></div></div>
 <div id="objetivo" style="display:none"></div>
 <div id="inicio" style="display:none"><h2>As ilhas esperam um povo</h2>
 <p>Você é o deus destas ilhas. Funde um clã e veja o povo cortar madeira, construir casas e atravessar as eras.</p>
@@ -698,7 +736,7 @@ function desenhar(agora){
     }
   }
   relogioSalvar+=dt;
-  if(relogioSalvar>5){relogioSalvar=0;salvarMundo()}
+  if(relogioSalvar>12){relogioSalvar=0;salvarMundo()}
   atualizarSim(dt);desenharSim(t);desenharMira(t);
   msQuadro=performance.now()-inicioQuadro;
   if(mostrarFps){
@@ -736,12 +774,25 @@ const CLAS_BASE=[
 let pessoas=[],clas=[],casas=[],obras=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];
 let territorio=new Int16Array(LARG*ALT).fill(-1),territorioForca=new Float32Array(LARG*ALT);
 let usoSolo=new Uint8Array(LARG*ALT),crescimento=new Uint8Array(LARG*ALT); // 1 roça,2 estrada,3 clareira/quintal,4 queimado
+let bioma=new Uint8Array(LARG*ALT); // v63: 1 manguezal, 2 restinga, 3 coral
+let relogioNarrador=42,decisaoAtual=null;
 let fogos=new Map(),projeteis=[],relogioTerritorio=0,relogioFogo=0,totalRocas=0;
 let veiculos=[],relogioVeiculos=0,voos=[],relogioVoos=0;
 const VEICULO_NOME=['','Carroça','Carro romano','Carroça medieval','Charrete','Carro antigo','Carro moderno','Pod elétrico do futuro','Nave orbital','Transporte interestelar'];
 const VEICULO_VEL=[0,1.6,2.0,2.2,2.6,4.2,5.0,7.0,8.5,10.0];
 
 /* caminho em terra firme (A*): veiculo nunca cruza agua nem serra, contorna a costa */
+let componentesTerra=null;
+function calcularComponentesTerra(){
+  componentesTerra=new Int32Array(LARG*ALT).fill(-1);let comp=0;
+  for(let i=0;i<LARG*ALT;i++){
+    const t=mapa[i];if(t<2||t>4||componentesTerra[i]>=0)continue;
+    const fila=[i];componentesTerra[i]=comp;
+    while(fila.length){const j=fila.pop(),x=j%LARG,y=(j/LARG)|0;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=LARG||ny>=ALT)continue;const n=ny*LARG+nx,tt=mapa[n];if(tt>=2&&tt<=4&&componentesTerra[n]<0){componentesTerra[n]=comp;fila.push(n)}}}
+    comp++;
+  }
+}
 function caminhoTerra(x0,y0,x1,y1){
   const passavel=(x,y)=>{const t=mapa[y*LARG+x];return t>=2&&t<=4};
   const sx=Math.max(0,Math.min(LARG-1,Math.floor(x0))),sy=Math.max(0,Math.min(ALT-1,Math.floor(y0)));
@@ -753,6 +804,8 @@ function caminhoTerra(x0,y0,x1,y1){
     return null};
   const ini2=encaixar(sx,sy),fim2=encaixar(gx,gy);
   if(!ini2||!fim2)return null;
+  if(!componentesTerra)calcularComponentesTerra();
+  if(componentesTerra[ini2[1]*LARG+ini2[0]]!==componentesTerra[fim2[1]*LARG+fim2[0]])return null; // outra ilha: sem varrer o mapa à toa
   const gScore=new Float32Array(LARG*ALT).fill(1e9),veio=new Int32Array(LARG*ALT).fill(-1),fechado=new Uint8Array(LARG*ALT);
   const ini=ini2[1]*LARG+ini2[0],fim=fim2[1]*LARG+fim2[0];
   const heur=i=>Math.hypot((i%LARG)-gx,((i/LARG)|0)-gy);
@@ -929,7 +982,7 @@ function criarPessoa(cla,x,y,pai,mae){
     curiosidade:pai?mistura(pai.curiosidade,mae.curiosidade):Math.random(),
     inteligencia:Math.min(100,20+(cla.era||0)*11+Math.random()*18+(pai?6:0)),vidaMax:72+Math.random()*34,
     pele:['#8d5524','#a9713f','#c68642','#e0ac69','#f1c27d'][Math.floor(Math.random()*5)],
-    estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,lider:false,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:100,profissao:'coletor',embarcado:false,dir:1,sangrando:0
+    estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,lider:false,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:100,profissao:'coletor',embarcado:false,dir:1,sangrando:0,talento:talentoNovo(pai,mae),feitos:0
   };
   if(!terraEm(p.x,p.y)){const t=tilePerto(p.x/LARG,p.y/ALT,20);p.x=t.x;p.y=t.y;p.tx=t.x;p.ty=t.y}
   pessoas.push(p);return p;
@@ -943,6 +996,40 @@ function regiaoNome(x,y){
   return'Clã das Ilhas';
 }
 const RITMOS=[1.7,0.8,1.15,0.9,1.45,0.85,1.0,1.3];
+const CULTURAS=[
+ {nome:'Cultura da Maré',lingua:'língua da maré',fe:'fé nas águas',valor:'pesca e partilha'},
+ {nome:'Cultura da Mata',lingua:'língua da mata',fe:'respeito aos espíritos da floresta',valor:'cuidado com a terra'},
+ {nome:'Cultura do Porto',lingua:'língua do porto',fe:'festa dos navegantes',valor:'comércio e viagem'},
+ {nome:'Cultura da Serra',lingua:'língua da serra',fe:'culto às montanhas',valor:'trabalho e resistência'},
+ {nome:'Cultura do Sol',lingua:'língua do sol',fe:'celebração da luz',valor:'arte e conhecimento'},
+ {nome:'Cultura das Canoas',lingua:'língua das canoas',fe:'memória dos ancestrais remadores',valor:'família e coragem'}];
+let culturaSeq=Math.floor(Math.random()*CULTURAS.length);
+function culturaNova(){return {...CULTURAS[culturaSeq++%CULTURAS.length],prestigio:Math.floor(Math.random()*40)}}
+function garantirCultura(cla){if(!cla.cultura||!cla.cultura.nome)cla.cultura=culturaNova();return cla.cultura}
+const TALENTOS=['pescador nato','forte','sábio','carismático','artesão','explorador'];
+function talentoNovo(pai,mae){
+  if(pai&&mae&&Math.random()<0.72)return Math.random()<0.5?pai.talento:mae.talento;
+  return Math.random()<0.58?TALENTOS[Math.floor(Math.random()*TALENTOS.length)]:null;
+}
+function gerarBiomasNaturais(){
+  // Manguezal real: lama costeira abrigada, onde rio/mar raso encontra terra; restinga: areia/grama costeira; coral: mar raso.
+  for(let y=1;y<ALT-1;y++)for(let x=1;x<LARG-1;x++){
+    const i=y*LARG+x,t=mapa[i];
+    let terra=0,agua=0,mata=0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=mapa[(y+dy)*LARG+x+dx];if(n>=2)terra++;else agua++}
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&mapa[ny*LARG+nx]===4)mata++}
+    const n=ruidoSuave(x/13,y/13,731);
+    if(t===2&&agua>0&&ruidoSuave(x/17,y/17,733)>0.58)bioma[i]=1; // enseada abrigada: lama de mangue onde a costa é calma
+    else if((t===2||t===3)&&agua>0&&n>0.58)bioma[i]=2;
+    else if(t===1&&terra>0&&n>0.62)bioma[i]=3;
+  }
+}
+function contarBioma(tipo){let n=0;for(const b of bioma)if(b===tipo)n++;return n}
+function bonusBiomaPerto(x,y,tipo,raio){
+  let n=0;const r=raio||8;
+  for(let yy=Math.max(0,Math.floor(y-r));yy<=Math.min(ALT-1,y+r);yy++)for(let xx=Math.max(0,Math.floor(x-r));xx<=Math.min(LARG-1,x+r);xx++)if(bioma[yy*LARG+xx]===tipo)n++;
+  return n;
+}
 function novoCla(nome,cor,x,y){
   // centro encaixa no chao habitavel mais perto (grama/mata), nunca no topo da serra
   if(mapa[Math.floor(y)*LARG+Math.floor(x)]!==3&&mapa[Math.floor(y)*LARG+Math.floor(x)]!==4){
@@ -956,7 +1043,7 @@ function novoCla(nome,cor,x,y){
     if(melhor){x=melhor[0];y=melhor[1]}
   }
   const ritmo=RITMOS[Math.floor(Math.random()*RITMOS.length)]*(0.85+Math.random()*0.3);
-  const cla={nome:nome,cor:cor,cx:x,cy:y,lider:null,ritmo:ritmo,progresso:0,era:0,madeira:0,comida:0,fogueira:false};
+  const cla={nome:nome,cor:cor,cx:x,cy:y,lider:null,ritmo:ritmo,progresso:0,era:0,madeira:0,comida:0,fogueira:false,cultura:culturaNova()};
   lancarBarcos(cla,2);
   return cla;
 }
@@ -1037,7 +1124,7 @@ function animaisSelvagens(){
 function reiniciarSim(){
   recordes={maiorPop:0,conquistas:0,guerras:0};
   territorio.fill(-1);territorioForca.fill(0);usoSolo.fill(0);crescimento.fill(0);totalRocas=0;fogos.clear();projeteis=[];veiculos=[];
-  pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;selecionado=null;horaDia=9;diario=[];seguindo=null;poderArmado=null;avisosTensao={};historicoPop=[];aliancas=[];
+  pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];bioma.fill(0);gerarBiomasNaturais();relogioNarrador=42;decisaoAtual=null;const _dec=document.getElementById('decisao');if(_dec)_dec.style.display='none';objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;selecionado=null;horaDia=9;diario=[];seguindo=null;poderArmado=null;avisosTensao={};historicoPop=[];aliancas=[];
   barcos=[];
   for(let k=0;k<5;k++){
     let pos=null,guard=0;
@@ -1104,7 +1191,8 @@ let eventoAlvo=null;
 function registrarHistoria(txt){
   const a=Math.floor(ano);
   if(diario.length&&diario[0].ano===a&&diario[0].txt===txt)return;
-  diario.unshift({ano:a,txt:txt});diario=diario.slice(0,500);
+  if(diario.length>300&&/Festa da fogueira|Voo decolando|Chegou o voo|Caravana/.test(txt))return; // rotina não expulsa marco
+  diario.unshift({ano:a,txt:txt});diario=diario.slice(0,1200);
 }
 function mostrarEvento(txt,ms,alvo,gravar){
   if(gravar!==false)registrarHistoria(txt);
@@ -1164,7 +1252,7 @@ function atualizarHud(){
   const chip=document.getElementById('chip-ferramenta');
   if(chip){
     if(poderArmado){chip.style.display='flex';
-      const nomes={humano:'🧍 Humano — toque na terra',cla:'🏕 Clã — toque na terra firme',chuva:'🌧 Chuva — toque onde chover',raio:'⚡ Raio — toque no alvo',meteoro:'☄ Meteoro — toque no alvo',terremoto:'🌋 Terremoto — toque no alvo',bencao:'✨ Bênção — toque no povo',arvore:'🌳 Plantar mata — toque na grama',tornado:'🌪 Tornado — toque onde ele nasce',peste:'🦠 Doença — toque no povo',fogo:'🔥 Fogo — toque onde acender',gelo:'❄ Nevasca — toque onde nevar',cura:'💚 Cura divina — toque no povo',gigante:'🦀 Caranguejo gigante — toque na costa'};
+      const nomes={humano:'🧍 Humano — toque na terra',cla:'🏕 Clã — toque na terra firme',chuva:'🌧 Chuva — toque onde chover',raio:'⚡ Raio — toque no alvo',meteoro:'☄ Meteoro — toque no alvo',terremoto:'🌋 Terremoto — toque no alvo',bencao:'✨ Bênção — toque no povo',arvore:'🌳 Plantar mata — toque na grama',manguezal:'🌿 Manguezal — toque na costa',restinga:'🌾 Restinga — toque na costa',coral:'🪸 Coral — toque no mar raso',tornado:'🌪 Tornado — toque onde ele nasce',peste:'🦠 Doença — toque no povo',fogo:'🔥 Fogo — toque onde acender',gelo:'❄ Nevasca — toque onde nevar',cura:'💚 Cura divina — toque no povo',gigante:'🦀 Caranguejo gigante — toque na costa'};
       document.getElementById('chip-txt').textContent=nomes[poderArmado]||('Toque no mapa: '+poderArmado);
     }else chip.style.display='none';
   }
@@ -1184,7 +1272,7 @@ function alvoComida(p){
 const CUSTO_CASA=[5,6,9,15,11,13,18,18,22,26]; // troncos por era
 const ESCALA_CASA=[1.3,1.45,1.55,2.3,1.6,1.95,2.7,2.3,2.6,3.0]; // castelo e prédio ENORMES
 function casasDoCla(cla){return casas.filter(c=>c.cla===cla)}
-function capacidadeCla(cla){return casasDoCla(cla).filter(c=>c.pronta).reduce((s,c)=>s+6+(c.era>=3?5:0)+(c.era>=6?12:0),0)}
+function capacidadeCla(cla){return casasDoCla(cla).filter(c=>c.pronta).reduce((s,c)=>s+5+(c.era>=3?3:0)+(c.era>=6?7:0),0)}
 function loteLivre(cla){
   const popL=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   const centros=[{x:cla.cx,y:cla.cy},...bairrosDoCla(cla)];
@@ -1226,7 +1314,10 @@ function zonaAgricola(cla){
     const score=grama*2+Math.min(agua,22)-Math.abs(raio-29);
     if(score>bs){bs=score;melhor={x:x,y:y,w:W,h:H}}
   }
-  cla.zonaAgro=melhor||{x:cla.cx+26,y:cla.cy,w:W,h:H};
+  if(!melhor){ // sem talhão válido: procura terra firme perto e marca zona pequena honesta
+    const t=tilePerto(cla.cx/LARG,cla.cy/ALT,30);melhor={x:t.x,y:t.y,w:9,h:7};
+  }
+  cla.zonaAgro=melhor;
   cla._viaPlantacao=false;
   return cla.zonaAgro;
 }
@@ -1260,6 +1351,7 @@ function sanearPlantacoesEstradas(){
     }
   }
   totalRocas=0;for(const u of usoSolo)if(u===1)totalRocas++;
+  for(const c of clas){let n=0;const z=c.zonaAgro;if(z&&z.w)for(let y=Math.max(0,Math.floor(z.y-z.h/2));y<Math.min(ALT,z.y+z.h/2);y++)for(let x=Math.max(0,Math.floor(z.x-z.w/2));x<Math.min(LARG,z.x+z.w/2);x++)if(usoSolo[y*LARG+x]===1)n++;c._rocas=n}
 }
 function bairrosDoCla(cla){
   if(!cla.bairros)cla.bairros=[];
@@ -1295,8 +1387,8 @@ function abrirEstrada(cla,x0,y0,x1,y1){
       const ty=Math.floor(rota[k-1][1]+(rota[k][1]-rota[k-1][1])*j/passos);
       if(tx<0||ty<0||tx>=LARG||ty>=ALT)continue;
       const i=ty*LARG+tx;
-      if(mapa[i]===4){mapa[i]=3;pintarTileTerreno(tx,ty);objetosChave=''}
-      if(mapa[i]>=2&&mapa[i]<=3&&usoSolo[i]!==2){if(--orcamento<0)return true;if(usoSolo[i]===1)totalRocas--;usoSolo[i]=2}
+      if(mapa[i]===4){mapa[i]=3;componentesTerra=null;pintarTileTerreno(tx,ty);objetosChave=''}
+      if(mapa[i]>=2&&mapa[i]<=3&&usoSolo[i]!==2){if(--orcamento<0)return false;if(usoSolo[i]===1)totalRocas--;usoSolo[i]=2}
     }
   }
   return true;
@@ -1353,7 +1445,7 @@ function nomeObra(tipo,era){
   return (N[tipo]&&N[tipo][era])||tipo;
 }
 function obraDoCla(cla,tipo){return obras.find(o=>o.cla===cla&&o.tipo===tipo)}
-function obraPronta(cla,tipo){const o=obraDoCla(cla,tipo);return !!(o&&o.pronta&&!o.ruina)}
+function obraPronta(cla,tipo){const o=obraDoCla(cla,tipo);return !!(o&&!o.ruina&&(o.pronta||o.progresso>=45))} // reforma não desliga a cidade
 function costaPerto(cla){
   let melhor=null,md=1e9;
   for(let y=Math.max(1,Math.floor(cla.cy-26));y<Math.min(ALT-1,cla.cy+26);y++)
@@ -1576,7 +1668,7 @@ function decidir(p){
       if(mapa[y*LARG+x+1]<=1||mapa[y*LARG+x-1]<=1||mapa[(y+1)*LARG+x]<=1||mapa[(y-1)*LARG+x]<=1){
         const d=Math.hypot(x-p.x,y-p.y);if(d<mdC){mdC=d;costa={x:x+0.5,y:y+0.5}}}
     }
-    if(costa){p.estado='indo pescar 🎣';p.tx=costa.x;p.ty=costa.y;return}
+    if(costa){p.estado='indo pescar 🎣';p.tx=costa.x;p.ty=costa.y;p._pescaBoa=bonusBiomaPerto(costa.x,costa.y,1,7)+bonusBiomaPerto(costa.x,costa.y,3,9);return}
   }
   if(p.fome<55){
     if((p.cla.comida||0)>=14&&Math.hypot(p.x-p.cla.cx,p.y-p.cla.cy)<26){
@@ -1595,7 +1687,7 @@ function decidir(p){
       if(x<0||y<0||x>=LARG||y>=ALT)continue;
       const i=y*LARG+x;
       if(usoSolo[i]===1&&crescimento[i]>=70)roca={x:x+0.5,y:y+0.5};
-      else if((usoSolo[i]===3||usoSolo[i]===0)&&mapa[i]===3&&totalRocas<460&&naZonaAgro(p.cla,x,y)){usoSolo[i]=1;crescimento[i]=8;totalRocas++} // plantação só na zona agrícola
+      else if((usoSolo[i]===3||usoSolo[i]===0)&&mapa[i]===3&&naZonaAgro(p.cla,x,y)&&(p.cla._rocas||0)<135){usoSolo[i]=1;crescimento[i]=8;totalRocas++} // plantação só na zona agrícola
     }
     if(roca){p.estado='colhendo na roça';p.tx=roca.x;p.ty=roca.y;p.acaoTempo=2.6;return}
   }
@@ -1670,7 +1762,7 @@ function combater(p,passo){
       tocarTom(era>=6?1400:300,0.09,'square');
       particulas.push({x:p.x+p.dir*0.7,y:p.y-0.6,vy:-0.4,vx:p.dir*0.6,tempo:0,dur:0.5,tipo:'fumaca'});
     }else{ // faca/clava/espada: golpe corpo a corpo
-      const dano=(era===3?20:era===2?16:era===1?12:10)*(0.7+p.coragem*0.7);
+      const dano=(era===3?20:era===2?16:era===1?12:10)*(0.7+p.coragem*0.7)*(p.talento==='forte'?1.35:1);p.feitos=(p.feitos||0)+1;
       ferir(alvo,dano,'golpe de '+armaDaEra(era));
       alvo.estado='ferido, recuando';alvo.tx=alvo.x+(alvo.x-p.x)*2.4;alvo.ty=alvo.y+(alvo.y-p.y)*2.4;
       tocarTom(200+era*60,0.08,'triangle');
@@ -1766,6 +1858,59 @@ function conquistarVila(vencedor,perdedor){
   registrarHistoria('🏴 '+vencedor.nome+' conquistou e assimilou o '+perdedor.nome+'.');
   tocarTom(523,0.5,'triangle');setTimeout(()=>tocarTom(784,0.6,'triangle'),260);
 }
+function fecharDecisao(){decisaoAtual=null;const el=document.getElementById('decisao');if(el)el.style.display='none'}
+function abrirDecisao(titulo,texto,opcaoA,opcaoB,efeitoA,efeitoB){
+  if(decisaoAtual)return false;
+  decisaoAtual={efeitoA:efeitoA,efeitoB:efeitoB};
+  const el=document.getElementById('decisao');if(!el)return false;
+  document.getElementById('decisao-titulo').textContent=titulo;
+  document.getElementById('decisao-texto').textContent=texto;
+  document.getElementById('decisao-a').textContent=opcaoA;
+  document.getElementById('decisao-b').textContent=opcaoB;
+  el.style.display='block';tocarTom(659,0.35,'triangle');
+  return true;
+}
+function resolverDecisao(qual){
+  if(!decisaoAtual)return;
+  const efeito=qual==='a'?decisaoAtual.efeitoA:decisaoAtual.efeitoB;
+  fecharDecisao();if(efeito)efeito();
+}
+function narradorDasMares(passo){
+  relogioNarrador-=passo;
+  if(relogioNarrador>0||decisaoAtual||guerra)return;
+  relogioNarrador=95+Math.random()*95;
+  const vivos=clas.filter(c=>pessoas.some(p=>p.vivo&&p.cla===c));
+  if(!vivos.length)return;
+  const cla=vivos[Math.floor(Math.random()*vivos.length)];garantirCultura(cla);
+  const pop=pessoas.filter(p=>p.vivo&&p.cla===cla).length;
+  const sorte=Math.random();
+  if(sorte<0.24){
+    abrirDecisao('🛶 Canoas no horizonte','Famílias de fora da baía pedem abrigo ao '+cla.nome+'. Elas trazem redes, sementes e histórias de outras ilhas.',
+      'Acolher as famílias','Mandar seguir viagem',
+      ()=>{const pos=tilePerto(cla.cx/LARG,cla.cy/ALT,14);for(let k=0;k<5;k++)criarPessoa(cla,pos.x+(Math.random()-0.5)*3,pos.y+(Math.random()-0.5)*3);cla.comida=Math.min(320,(cla.comida||0)+18);mostrarEvento('🛶 O '+cla.nome+' acolheu as famílias. A vila cresceu e aprendeu novas histórias.');},
+      ()=>{cla.cultura.prestigio=Math.max(0,(cla.cultura.prestigio||0)-4);tensao=Math.min(100,tensao+5);mostrarEvento('🛶 As canoas seguiram viagem. O '+cla.nome+' ficou com a consciência pesada.');});
+  }else if(sorte<0.46){
+    abrirDecisao('🐟 Cardume na baía','Um cardume enorme entrou na enseada perto do '+cla.nome+'. Pescadores querem sair agora, mas a maré está virando.',
+      'Pescar com rede','Esperar a maré segura',
+      ()=>{const ganho=34+Math.floor(Math.random()*30)+(bonusBiomaPerto(cla.cx,cla.cy,1,18)>8?16:0);cla.comida=Math.min(340,(cla.comida||0)+ganho);mostrarEvento('🐟 Rede cheia! O '+cla.nome+' guardou '+ganho+' de comida do cardume.');},
+      ()=>{cla.comida=Math.min(340,(cla.comida||0)+14);mostrarEvento('🐟 Pesca calma e segura: menos peixe, ninguém se machucou.');});
+  }else if(sorte<0.66){
+    abrirDecisao('☀ Seca na serra','Sem chuva há semanas, a roça do '+cla.nome+' sofre. O líder pode racionar o estoque ou mandar buscar água e comida longe.',
+      'Racionar o estoque','Expedição de suprimentos',
+      ()=>{cla.comida=Math.max(0,(cla.comida||0)-8);for(const p of pessoas)if(p.vivo&&p.cla===cla)p.social=Math.max(0,p.social-12);mostrarEvento('☀ Racionamento no '+cla.nome+': a vila aguenta, mas o humor caiu.');},
+      ()=>{cla.progresso+=7;cla.comida=Math.min(340,(cla.comida||0)+26);mostrarEvento('🧭 A expedição voltou com comida e conhecimento novo pro '+cla.nome+'.');});
+  }else if(sorte<0.84){
+    abrirDecisao('🎉 Festa da '+cla.cultura.nome,'O povo do '+cla.nome+' quer celebrar a '+cla.cultura.fe+'. Uma festa grande custa comida, mas une a vila e impressiona os vizinhos.',
+      'Fazer festa grande','Celebrar simples',
+      ()=>{cla.comida=Math.max(0,(cla.comida||0)-24);cla.cultura.prestigio=(cla.cultura.prestigio||0)+12;tensao=Math.max(0,tensao-10);for(const p of pessoas)if(p.vivo&&p.cla===cla){p.social=100;p.energia=Math.min(100,p.energia+24)}mostrarEvento('🎉 Festa inesquecível no '+cla.nome+'! Prestígio cultural subiu e a tensão caiu.');},
+      ()=>{for(const p of pessoas)if(p.vivo&&p.cla===cla)p.social=Math.min(100,p.social+30);mostrarEvento('🎉 Celebração simples e bonita no '+cla.nome+'.');});
+  }else{
+    abrirDecisao('⚓ Naufrágio na costa','Destroços de um navio apareceram perto do '+cla.nome+'. Pode haver ferramentas e madeira boa — ou doença vinda de fora.',
+      'Recolher os destroços','Queimar por segurança',
+      ()=>{cla.madeira=(cla.madeira||0)+18;cla.progresso+=5;if(Math.random()<0.28){const p=pessoas.find(x=>x.vivo&&x.cla===cla);if(p)p.doente=24;mostrarEvento('⚓ Madeira e ferramentas recuperadas, mas alguém adoeceu depois do naufrágio.')}else mostrarEvento('⚓ O '+cla.nome+' recuperou madeira e ferramentas do naufrágio.');},
+      ()=>{tensao=Math.max(0,tensao-4);mostrarEvento('🔥 Destroços queimados na praia. Segurança primeiro.');});
+  }
+}
 function atualizarSim(dt){
   // efeitos avançam mesmo pausado (nuvem não congela na tela)
   if(velocidade===0){
@@ -1776,7 +1921,7 @@ function atualizarSim(dt){
   const passo=dt*velocidade;
   relogioTerritorio+=passo;
   if(relogioTerritorio>2.2){relogioTerritorio=0;recalcularTerritorio();totalRocas=0;for(const u of usoSolo)if(u===1)totalRocas++}
-  atualizarFogo(passo);atualizarProjeteis(passo);atualizarVeiculos(passo);manterRedeViaria(passo);
+  atualizarFogo(passo);atualizarProjeteis(passo);atualizarVeiculos(passo);manterRedeViaria(passo);narradorDasMares(passo);
   ano+=passo*0.25;horaDia=(horaDia+passo*0.35)%24;
   if(Math.random()<passo*0.0011&&pessoas.length){ // raio natural raro: pode pegar fogo na mata
     const x=10+Math.random()*(LARG-20),y=10+Math.random()*(ALT-20);
@@ -1791,7 +1936,7 @@ function atualizarSim(dt){
   eraAtual=0;
   for(const cla of clas){
     const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
-    if(pop>0)cla.progresso+=passo*0.25*cla.ritmo*(0.75+Math.min(30,pop)/60)*(obraPronta(cla,'escola')?1.16:1);
+    garantirCultura(cla);if(pop>0)cla.progresso+=passo*0.25*cla.ritmo*(0.75+Math.min(30,pop)/60)*(obraPronta(cla,'escola')?1.16:1)*(1+Math.min(0.12,(cla.cultura.prestigio||0)/900));
     if(pop>0&&obraPronta(cla,'porto')&&(cla.era||0)>=4)cla.comida=Math.min(260,(cla.comida||0)+passo*0.05); // porto traz peixe e mercadoria
     let nova=cla.era;
     while(nova<ERAS.length-1&&cla.progresso>=ERAS[nova+1].ano)nova++;
@@ -1845,10 +1990,10 @@ function atualizarSim(dt){
   });
   // tensão visível, com avisos antes de virar guerra
   const vivosCla=clas.filter(c=>pessoas.some(p=>p.cla===c&&p.vivo));
-  if(eraAtual>=5&&vivosCla.length>=2&&!guerra){
+  if(eraAtual>=2&&vivosCla.length>=2&&!guerra){
     const eras=vivosCla.map(c=>c.era);
     const diferenca=Math.max(...eras)-Math.min(...eras);
-    tensao+=passo*(0.055+eraAtual*0.02+diferenca*0.032);
+    tensao+=passo*((eraAtual>=5?0.055:0.018)+eraAtual*0.014+diferenca*0.028);
     for(const marca of [50,75,90]){
       if(tensao>=marca&&!avisosTensao[marca]){
         avisosTensao[marca]=true;
@@ -2018,7 +2163,7 @@ function atualizarSim(dt){
     const cla=clas[Math.floor(Math.random()*clas.length)];
     if(cla&&pessoas.some(p=>p.cla===cla&&p.vivo)){
       for(const p of pessoas)if(p.vivo&&p.cla===cla){p.social=Math.min(100,p.social+38);p.tx=cla.cx+(Math.random()-0.5)*6;p.ty=cla.cy+(Math.random()-0.5)*5;p.estado='festa da fogueira 🎉'}
-      mostrarEvento('🎉 Festa da fogueira no '+cla.nome+': música, história e comida compartilhada.',5500);
+      garantirCultura(cla);cla.cultura.prestigio=(cla.cultura.prestigio||0)+1;mostrarEvento('🎉 Festa da fogueira no '+cla.nome+': '+cla.cultura.fe+', música na '+cla.cultura.lingua+' e comida compartilhada.',5500);
       tocarTom(659,0.4,'triangle');setTimeout(()=>tocarTom(880,0.5,'triangle'),220);
     }
   }
@@ -2135,7 +2280,7 @@ function atualizarSim(dt){
     else b.ang+=1.9+Math.random();
     if(Math.random()<passo*0.02)b.ang+=(Math.random()-0.5)*0.8;
   }
-  relogioHud+=dt;recordes.maiorPop=Math.max(recordes.maiorPop,pessoas.filter(p=>p.vivo).length);relogioMinimapa+=dt;if(relogioMinimapa>0.8){relogioMinimapa=0;desenharMinimapa()}
+  relogioHud+=dt;recordes.maiorPop=Math.max(recordes.maiorPop,pessoas.filter(p=>p.vivo).length);relogioMinimapa+=dt;if(relogioMinimapa>0.8){relogioMinimapa=0;if(innerWidth>700&&innerHeight>500||document.body.classList.contains('vilas-abertas'))desenharMinimapa()}
   if(relogioHud>0.25){relogioHud=0;atualizarHud();if(selecionado&&!selecionado.vivo){mostrarEvento('🕯 '+selecionado.nome+' morreu. A ficha foi fechada.',4000);fecharFicha()}else if(selecionado)mostrarFicha(selecionado)}
 }
 function desenharCasa(casa,t){
@@ -2520,6 +2665,11 @@ function desenharSim(t){
     if(territorioSujo)pintarTerritorio();
     ctx.imageSmoothingEnabled=true;ctx.drawImage(territorioCanvas,camX,camY,LARG*t,ALT*t);
     for(const f of fogos.values()){ctx.fillStyle='#ff7043';ctx.fillRect(camX+f.x*t-2,camY+f.y*t-2,4,4)}
+    {const vx0=Math.max(0,Math.floor(-camX/t)),vx1=Math.min(LARG-1,Math.ceil((larguraTela()-camX)/t)),vy0=Math.max(0,Math.floor(-camY/t)),vy1=Math.min(ALT-1,Math.ceil((alturaTela()-camY)/t));
+     for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){const i=y*LARG+x;
+       if(bioma[i]){ctx.fillStyle=bioma[i]===1?'rgba(46,125,72,.8)':bioma[i]===2?'rgba(190,200,130,.8)':'rgba(255,150,170,.75)';ctx.fillRect(camX+x*t,camY+y*t,Math.max(2,t),Math.max(2,t))}
+       if(usoSolo[i]===1){ctx.fillStyle='rgba(150,110,60,.9)';ctx.fillRect(camX+x*t,camY+y*t,Math.max(2,t),Math.max(2,t))}
+       else if(usoSolo[i]===2){ctx.fillStyle='rgba(80,88,98,.95)';ctx.fillRect(camX+x*t,camY+y*t,Math.max(2,t),Math.max(2,t))}}}
     for(const c of casas){ctx.fillStyle=c.ruina?'#777B70':(c.pronta?'#B85E42':'#cbb98f');ctx.fillRect(camX+c.x*t-2.5,camY+c.y*t-2.5,5,5)}
     for(const o of obras){ctx.fillStyle=o.pronta?'#54b9d9':'#cbb98f';ctx.fillRect(camX+o.x*t-3,camY+o.y*t-3,6,6)}
     for(const b of barcos){ctx.fillStyle='#f5f0e1';ctx.fillRect(camX+b.x*t-2,camY+b.y*t-1,4,2)}
@@ -2535,6 +2685,20 @@ function desenharSim(t){
     for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){
       const i=y*LARG+x;
       const uso=usoSolo[i];
+      if(bioma[i]===1){ // manguezal: lama, raízes e copa baixa — berçário de peixe e caranguejo
+        ctx.fillStyle='rgba(74,88,52,0.72)';ctx.fillRect(camX+x*t+t*0.05,camY+y*t+t*0.12,t*0.9,t*0.82);
+        ctx.strokeStyle='rgba(62,42,28,0.85)';ctx.lineWidth=Math.max(1,t*0.06);
+        for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(camX+x*t+t*(0.22+k*0.27),camY+y*t+t*0.92);ctx.lineTo(camX+x*t+t*(0.34+k*0.24),camY+y*t+t*0.48);ctx.stroke()}
+        ctx.fillStyle='rgba(46,125,72,0.92)';ctx.beginPath();ctx.ellipse(camX+(x+0.5)*t,camY+(y+0.38)*t,t*0.42,t*0.27,0,0,6.29);ctx.fill();
+      }else if(bioma[i]===2){ // restinga: areia com moitas baixas que seguram a costa
+        ctx.fillStyle='rgba(233,212,154,0.55)';ctx.fillRect(camX+x*t,camY+y*t+t*0.18,t,t*0.72);
+        ctx.fillStyle='rgba(112,160,74,0.9)';
+        for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(camX+x*t+t*(0.18+k*0.21),camY+y*t+t*(0.48+((x+k)%3)*0.13),t*0.16,t*0.1,0,0,6.29);ctx.fill()}
+      }else if(bioma[i]===3){ // coral em mar raso: recife colorido sob a superfície
+        ctx.fillStyle='rgba(255,127,150,0.78)';ctx.beginPath();ctx.ellipse(camX+(x+0.38)*t,camY+(y+0.58)*t,t*0.25,t*0.16,0,0,6.29);ctx.fill();
+        ctx.fillStyle='rgba(255,176,102,0.82)';ctx.beginPath();ctx.ellipse(camX+(x+0.66)*t,camY+(y+0.42)*t,t*0.2,t*0.13,0,0,6.29);ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=Math.max(1,t*0.05);ctx.beginPath();ctx.moveTo(camX+x*t+t*0.12,camY+y*t+t*0.24);ctx.quadraticCurveTo(camX+(x+0.5)*t,camY+y*t+t*0.12,camX+x*t+t*0.88,camY+y*t+t*0.24);ctx.stroke();
+      }
       const donoEra=territorio[i]>=0&&clas[territorio[i]]?(clas[territorio[i]].era||0):0;
       if(uso===1){const g=crescimento[i]/100;
         const h1=ruido(x,y,991),h2=ruido(x,y,992);
@@ -2666,13 +2830,11 @@ function desenharSim(t){
       ctx.fillStyle='#ff7043';ctx.beginPath();ctx.arc(px,my,13,0,6.29);ctx.fill();
       ctx.fillStyle='rgba(255,160,60,0.65)';ctx.beginPath();ctx.arc(px+16,my-34,8,0,6.29);ctx.fill();
     }else if(e.tipo==='explosao'){
-      const raio=t*(4+f*22);
-      ctx.fillStyle='rgba(255,255,255,'+(0.85*(1-f))+')';ctx.fillRect(0,0,larguraTela(),alturaTela());
-      ctx.fillStyle='rgba(255,120,40,'+(0.8*(1-f*0.6))+')';ctx.beginPath();ctx.arc(px,py,raio,0,6.29);ctx.fill();
-      ctx.fillStyle='rgba(90,80,75,'+(0.85*(1-f*0.5))+')';
-      ctx.beginPath();ctx.arc(px,py-raio*1.15,raio*0.62,0,6.29);ctx.fill();
-      ctx.fillRect(px-raio*0.22,py-raio*1.15,raio*0.44,raio*1.15);
-      ctx.fillStyle='rgba(40,35,30,'+(0.55*(1-f))+')';ctx.beginPath();ctx.arc(px,py,t*15,0,6.29);ctx.fill();
+      const raio=t*(3+f*10);
+      ctx.fillStyle='rgba(255,140,50,'+(0.75*(1-f))+')';ctx.beginPath();ctx.ellipse(px,py,raio,raio*0.55,0,0,6.29);ctx.fill();
+      ctx.fillStyle='rgba(120,95,70,'+(0.6*(1-f))+')';
+      for(let k=0;k<7;k++){const a=k/7*6.283;ctx.beginPath();ctx.ellipse(px+Math.cos(a)*raio*0.75,py+Math.sin(a)*raio*0.38-f*t*2,raio*0.28,raio*0.17,0,0,6.29);ctx.fill()}
+      ctx.strokeStyle='rgba(255,220,170,'+(0.7*(1-f))+')';ctx.lineWidth=Math.max(2,t*0.22);ctx.beginPath();ctx.ellipse(px,py,raio*1.25,raio*0.68,0,0,6.29);ctx.stroke();
     }else if(e.tipo==='chuva'){desenharNuvemChuva(e,t)}
     else if(e.tipo==='tornado'){
       ctx.fillStyle='rgba(200,210,220,0.75)';
@@ -2746,7 +2908,7 @@ function mostrarFicha(p){
       +'Era do clã: <b id="f-era"></b><br>'
       +'Profissão: <b id="f-profissao"></b> · Vida: <b id="f-hp"></b>/100<br>'
       +'Agora: <b id="f-estado"></b><br>'
-      +'<span id="f-personalidade"></span><br>'
+      +'<span id="f-personalidade"></span><br><span id="f-cultura"></span><br>'
       +'Inteligência: <span id="f-inteligencia"></span>/100<br>'
       +'<button id="ficha-seguir" style="display:block;width:100%;margin:8px 0;padding:12px;background:#174B35;color:#fff;border:none;border-radius:11px;font-family:inherit;font-size:14px;cursor:pointer"></button>'
       +'Fome (barriga)<div class="medidor"><i id="f-fome" style="background:#FFD166"></i></div>'
@@ -2757,6 +2919,7 @@ function mostrarFicha(p){
       +', sociável '+tracoNome(p.sociavel,'pouco','muito')
       +', curiosidade '+tracoNome(p.curiosidade,'baixa','alta');
     document.getElementById('ficha-seguir').textContent='📍 Seguir '+p.nome;
+    const _cul=garantirCultura(p.cla);document.getElementById('f-cultura').textContent='Cultura: '+_cul.nome+' · '+_cul.lingua+' · valoriza '+_cul.valor+(p.talento?' · Talento: '+p.talento:'')+((p.feitos||0)>=8?' · ⭐ lenda viva ('+p.feitos+' feitos)':'');
   }
   const poe=(id,txt)=>{const n=document.getElementById(id);if(n&&n.textContent!==txt)n.textContent=txt};
   poe('f-nome',(p.lider?'👑 ':'')+p.nome);
@@ -2814,7 +2977,7 @@ function mostrarFichaCasa(c){
     +cla.nome+' · '+pop+' pessoas · '+ritmoNome(cla.ritmo)+'<br>'
     +(c.ruina?'Escombros de uma era passada. O povo pode reconstruir aqui por metade da madeira.':(c.pronta?'Pronta, abrigando o povo.':'Progresso: '+Math.floor(c.progresso)+'% · madeira entregue: '+Math.min(c.madeira,c.custo)+'/'+c.custo+' troncos'))+'<br>'
     +'Líder: '+(cla.lider?ERAS[cla.era].titulo+' '+cla.lider.nome:'—')+'<br>'
-    +(prox?'Próxima era: '+prox.nome+' (progresso '+Math.floor(cla.progresso)+'/'+prox.ano+')':'Era final alcançada!')
+    +(prox?'Próxima era: '+prox.nome+' (progresso '+Math.floor(cla.progresso)+'/'+prox.ano+')':'Nível de civilização '+(nivelCivilizacao(cla)||1)+' — evolução sem fim')
     +'<br>Madeira cortada pelo clã: '+cla.madeira+' troncos';
   el.style.display='block';
 }
@@ -2823,7 +2986,7 @@ function mostrarFichaCasa(c){
 /* mira do poder armado: raio de efeito + qualidade do local de fundacao */
 function desenharMira(t){
   if(!poderArmado||!miraMundo)return;
-  const raios={chuva:14,raio:2.2,meteoro:6,terremoto:8,bencao:15,arvore:3.2,humano:2,cla:4,tornado:5,peste:10,fogo:3,gelo:13,cura:14,gigante:4};
+  const raios={chuva:14,raio:2.2,meteoro:6,terremoto:8,bencao:15,arvore:3.2,manguezal:4.2,restinga:4.2,coral:4.2,humano:2,cla:4,tornado:5,peste:10,fogo:3,gelo:13,cura:14,gigante:4};
   const raio=raios[poderArmado]||1.6;
   const px=camX+miraMundo.x*t,py=camY+miraMundo.y*t;
   let cor='#FFD166';
@@ -2855,7 +3018,7 @@ function toqueNoMundo(sx,sy){
   const wx=(sx-camX)/t,wy=(sy-camY)/t;
   if(poderArmado){
     aplicarPoder(poderArmado,wx,wy);
-    const continua=['humano','capivara','tartaruga','peixe','robalo','sardinha','tainha','baiacu','passaro','garca','macaco','preguica','jacare','cachorro','arvore'].includes(poderArmado);
+    const continua=['humano','capivara','tartaruga','peixe','robalo','sardinha','tainha','baiacu','passaro','garca','macaco','preguica','jacare','cachorro','arvore','manguezal','restinga','coral'].includes(poderArmado);
     if(!continua){
       poderArmado=null;atualizarHud();
       document.querySelectorAll('#poderes button').forEach(b=>b.classList.remove('ativo'));
@@ -2948,6 +3111,7 @@ function iniciarMusica(){
 function pararMusica(){if(musicaTimer){clearInterval(musicaTimer);musicaTimer=null}}
 function aplicarPoder(poder,wx,wy){
   if(poder==='humano'||poder==='cla'){
+    if(pessoas.filter(p=>p.vivo).length>=180){mostrarEvento('As ilhas estão cheias (180 pessoas): cuide de quem já vive aqui.',3600,null,false);return}
     if(!terraEm(wx,wy)){mostrarEvento('Coloque na terra firme — humano não nasce no mar. 🌊',3000,null,false);return}
     const cla=claPertoOuNovo(wx,wy);
     const qtd=poder==='cla'?9:1;
@@ -2962,6 +3126,7 @@ function aplicarPoder(poder,wx,wy){
     return;
   }
   if(ESPECIES[poder]){
+    if(animais.filter(a=>a.vivo).length>=220){mostrarEvento('A natureza está cheia de bicho (220 animais).',3200,null,false);return}
     const hab=ESPECIES[poder].habitat,tipo=(wx>=0&&wy>=0&&wx<LARG&&wy<ALT)?mapa[Math.floor(wy)*LARG+Math.floor(wx)]:9;
     const ok=hab==='agua'?tipo<=1:hab==='mata'?(tipo===4||tipo===3):hab==='ceu'?true:(tipo>=2&&tipo<=5);
     if(!ok){mostrarEvento(ESPECIES[poder].nome+' não vive aí — escolha '+(hab==='agua'?'o mar':hab==='mata'?'a mata':'a terra')+'.',3000,null,false);return}
@@ -3012,6 +3177,18 @@ function aplicarPoder(poder,wx,wy){
     }
     if(plantadas){objetosChave='';for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)pintarTileTerreno(Math.floor(wx)+dx,Math.floor(wy)+dy);mostrarEvento('🌳 Mata plantada: comida, madeira e casa pros animais.')}
     else mostrarEvento('Plante em grama ou areia, perto da costa.',3000,null,false);
+  }else if(poder==='manguezal'||poder==='restinga'||poder==='coral'){
+    const tipoBioma=poder==='manguezal'?1:(poder==='restinga'?2:3);let pintados=0;
+    for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+      const x=Math.floor(wx)+dx,y=Math.floor(wy)+dy;
+      if(x<1||y<1||x>=LARG-1||y>=ALT-1||Math.hypot(dx,dy)>4.2)continue;
+      const i=y*LARG+x,t=mapa[i];
+      let agua=0,terra=0;for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=mapa[(y+oy)*LARG+x+ox];if(n<=1)agua++;else terra++}
+      const ok=tipoBioma===1?(t===2&&agua>0):tipoBioma===2?((t===2||t===3)&&agua>0):(t===1&&terra>0);
+      if(ok&&bioma[i]!==tipoBioma){bioma[i]=tipoBioma;pintados++}
+    }
+    if(pintados){tocarTom(740,0.35,'triangle');mostrarEvento(poder==='manguezal'?'🌿 Manguezal plantado: berçário de peixe, caranguejo e proteção da costa.':poder==='restinga'?'🌾 Restinga plantada: moitas seguram a areia e abrigam animais.':'🪸 Coral plantado: recife vivo atrai peixes pra baía.',5200,null,false)}
+    else mostrarEvento(poder==='coral'?'Coral só nasce em mar raso encostado na costa.':'Esse bioma precisa de costa: areia/grama encostada no mar.',3400,null,false);
   }else if(poder==='tornado'){
     efeitos.push({tipo:'tornado',x:wx,y:wy,tempo:0,dur:7,vx:(Math.random()-0.5)*1.6,vy:(Math.random()-0.5)*1.6});
     tocarTom(140,1.2,'sawtooth');mostrarEvento('🌪 Tornado nascendo! Ele anda, levanta gente e arranca telhado por onde passa.');
@@ -3052,10 +3229,10 @@ function salvarMundo(){
     const idxCla=c=>clas.indexOf(c);
     const dados={
       v:1,mapa:mapaParaTexto(),mapaTravado:mapaTravado,
-      ano:ano,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,
+      ano:ano,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,objetivosFeitos:[...objetivosFeitos],
       diario:diario,recordes:recordes,camX:camX,camY:camY,zoom:zoom,historicoPop:historicoPop,aliancas:aliancas.map(x=>({a:clas.indexOf(x.a),b:clas.indexOf(x.b),desde:x.desde})),
-      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1,nivel:c.nivel||0,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]})),
-      pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0,embarcado:!!p.embarcado})),
+      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1,nivel:c.nivel||0,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[],cultura:garantirCultura(c)})),
+      pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome==null?80:p.fome,energia:p.energia==null?80:p.energia,social:p.social==null?60:p.social,coragem:p.coragem||0.5,preguica:p.preguica||0.5,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0,embarcado:!!p.embarcado,talento:p.talento||null,feitos:p.feitos||0})),
       casas:casas.map(c=>({x:c.x,y:c.y,cla:idxCla(c.cla),era:c.era,progresso:c.progresso,madeira:c.madeira,custo:c.custo,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0})),
       obras:obras.map(o=>({tipo:o.tipo,x:o.x,y:o.y,dirx:o.dirx||1,diry:o.diry||0,cla:idxCla(o.cla),era:o.era,progresso:o.progresso,madeira:o.madeira,custo:o.custo,pronta:!!o.pronta,ruina:!!o.ruina,eraAlvo:o.eraAlvo,semente:o.semente||0})),
       animais:animais.filter(a=>a.vivo).map(a=>({especie:a.especie,x:a.x,y:a.y,idade:a.idade,vidaMax:a.vidaMax,femea:!!a.femea})),
@@ -3065,14 +3242,19 @@ function salvarMundo(){
     };
     dados.usoSolo=(()=>{let b='';for(let i=0;i<usoSolo.length;i+=8192)b+=String.fromCharCode.apply(null,usoSolo.subarray(i,i+8192));return btoa(b)})();
     dados.crescimento=(()=>{let b='';for(let i=0;i<crescimento.length;i+=8192)b+=String.fromCharCode.apply(null,crescimento.subarray(i,i+8192));return btoa(b)})();
-    localStorage.setItem(CHAVE_SAVE,JSON.stringify(dados));
+    dados.bioma=(()=>{let b='';for(let i=0;i<bioma.length;i+=8192)b+=String.fromCharCode.apply(null,bioma.subarray(i,i+8192));return btoa(b)})();dados.relogioNarrador=relogioNarrador;
+    const texto=JSON.stringify(dados);
+    if(texto===salvarMundo._ultimo)return;
+    const anterior=localStorage.getItem(CHAVE_SAVE);
+    if(anterior&&anterior!==texto)localStorage.setItem(CHAVE_SAVE+'-backup',anterior);
+    localStorage.setItem(CHAVE_SAVE,texto);salvarMundo._ultimo=texto;
   }catch(e){/* navegador sem espaço/permissão: jogo segue sem salvar */}
 }
 function carregarMundo(){
   try{
-    const bruto=localStorage.getItem(CHAVE_SAVE);
+    let bruto=localStorage.getItem(CHAVE_SAVE);
     if(!bruto)return false;
-    const d=JSON.parse(bruto);
+    let d;try{d=JSON.parse(bruto)}catch(e){bruto=localStorage.getItem(CHAVE_SAVE+'-backup');if(!bruto)return false;d=JSON.parse(bruto)}
     if(!d||d.v!==1||typeof d.mapa!=='string')return false;
     const bin=atob(d.mapa);
     if(bin.length!==LARG*ALT)return false;
@@ -3080,15 +3262,15 @@ function carregarMundo(){
     for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++)variacao[y*LARG+x]=ruido(x,y,57);
     mapaTravado=!!d.mapaTravado;atualizarBarra();
     ano=d.ano||0;tensao=Math.min(d.tensao||0,60); /* save antigo migra: mundo continua, sem reset */horaDia=d.horaDia==null?9:d.horaDia;
-    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];historicoPop=d.historicoPop||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0};delete recordes.bombas;
-    clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx,nivel:c.nivel||0,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]}));
+    objetivoEtapa=d.objetivoEtapa||0;objetivosFeitos=new Set(d.objetivosFeitos||[]);diario=d.diario||[];historicoPop=d.historicoPop||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0};delete recordes.bombas;
+    clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx,nivel:c.nivel||0,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[],cultura:c.cultura||culturaNova()}));
     aliancas=(d.aliancas||[]).filter(x=>clas[x.a]&&clas[x.b]).map(x=>({a:clas[x.a],b:clas[x.b],desde:x.desde}));
     pessoas=(d.pessoas||[]).filter(p=>clas[p.cla]).map(p=>({
       id:p.id||proximaPessoaId++,nome:p.nome,cla:clas[p.cla],x:p.x,y:p.y,tx:p.x,ty:p.y,idade:p.idade,
       fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,
       sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,
       pele:p.pele,estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,
-      lider:!!p.lider,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:p.hp==null?100:p.hp,doente:p.doente||0,profissao:'coletor',embarcado:!!p.embarcado,dir:1,sangrando:0}));
+      lider:!!p.lider,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:p.hp==null?100:p.hp,doente:p.doente||0,profissao:'coletor',embarcado:!!p.embarcado,dir:1,sangrando:0,talento:p.talento||null,feitos:p.feitos||0}));
     proximaPessoaId=pessoas.reduce((m,p)=>Math.max(m,(p.id||0)+1),proximaPessoaId);
     for(const c of clas){
       const lider=pessoas[c._liderIdx];
@@ -3102,7 +3284,9 @@ function carregarMundo(){
     barcos=(d.barcos||[]).map(b=>({x:b.x,y:b.y,ang:b.ang||0,vel:b.vel||0.8,cor:b.cor,cla:b.cla>=0?clas[b.cla]:null,era:b.cla>=0?(clas[b.cla].era||0):0}));
     tocos=d.tocos||[];
     try{if(d.usoSolo){const b=atob(d.usoSolo);for(let i=0;i<Math.min(b.length,usoSolo.length);i++)usoSolo[i]=b.charCodeAt(i)}
-        if(d.crescimento){const b=atob(d.crescimento);for(let i=0;i<Math.min(b.length,crescimento.length);i++)crescimento[i]=b.charCodeAt(i)}}catch(e){}
+        if(d.crescimento){const b=atob(d.crescimento);for(let i=0;i<Math.min(b.length,crescimento.length);i++)crescimento[i]=b.charCodeAt(i)}
+        if(d.bioma){const b=atob(d.bioma);for(let i=0;i<Math.min(b.length,bioma.length);i++)bioma[i]=b.charCodeAt(i)}else gerarBiomasNaturais();
+        relogioNarrador=typeof d.relogioNarrador==='number'?d.relogioNarrador:42}catch(e){gerarBiomasNaturais()}
     fogos.clear();projeteis=[];veiculos=[];sanearPlantacoesEstradas();recalcularTerritorio();
     efeitos=[];particulas=[];guerra=null;selecionado=null;seguindo=null;poderArmado=null;avisosTensao={};
     eraAtual=clas.reduce((m,c)=>Math.max(m,c.era||0),0);
@@ -3145,6 +3329,8 @@ function montarAlmanaque(){
     +'<h3>Território e conquista</h3><p>Cada clã tem território colorido no mapa, com fronteira visível. Conforme o povo e as casas crescem, a vila propaga pelo terreno: desmata pra abrir clareira, quintal e roça, e os caminhos pisados viram estrada. Na guerra, quem vence de verdade conquista: toma as construções e assimila parte do povo vencido — a fronteira muda.</p>'
     +'<h3>Combate, vida e profissões</h3><p>Todo mundo tem vida (HP) e pode se ferir: clava e lança nas eras antigas, gládio em Roma, espada medieval, mosquete, fuzil e arma de energia depois — com tiro visível. Ferido anda devagar e sangra; médico cura. Na era moderna há forças armadas, médicos e bombeiros profissionais. Raio pode pegar fogo na mata: o incêndio se espalha, chuva e bombeiros apagam.</p>'
     +'<h3>Economia e cultura</h3><p>Roça plantada na clareira cresce e é colhida pra encher o estoque de comida da vila. Clã com sobra manda caravana pro vizinho faminto. Doença se espalha por contato e médico ajuda. À noite, a festa da fogueira reúne o clã.</p>'
+    +'<h3>Cultura viva e Narrador das Marés</h3><p>Cada clã nasce com uma cultura própria: língua, fé e valor. Festa e prestígio cultural aceleram o progresso e baixam a tensão. De tempos em tempos o Narrador das Marés traz um acontecimento com escolha: canoas pedindo abrigo, cardume, seca, festa ou naufrágio — sua decisão muda comida, população, prestígio e a História.</p>'
+    +'<h3>Biomas de Angra</h3><p>Manguezal é berçário: peixe e caranguejo nascem na lama protegida pelas raízes, e a costa fica mais segura. Restinga segura a areia com moitas baixas. Coral em mar raso vira recife e atrai peixes. Pinte os três em Ferramentas, sempre na costa certa — bioma fora do lugar não pega, igual na vida real.</p>'
     +'<h3>Guerra e evolução sem fim</h3><p>Da Era Industrial em diante a tensão entre clãs cresce e pode virar guerra e conquista — mas nada apaga o mundo. Depois da Era do Futuro vêm a Era Espacial e a Era Interestelar, e depois dela níveis de civilização sem limite: a história das ilhas só anda pra frente.</p>';
 }
 document.querySelectorAll('#hud button').forEach(b=>{
@@ -3205,8 +3391,8 @@ function abrirStats(){
   });
   document.getElementById('stats-corpo').innerHTML=
     '<p>População total: <b>'+pessoas.filter(p=>p.vivo).length+'</b> · Animais: <b>'+animais.filter(a=>a.vivo).length+'</b> · Casas prontas: <b>'+casas.filter(c=>c.pronta).length+'</b> · Guerras: <b>'+(recordes.guerras||0)+'</b> · Conquistas: <b>'+(recordes.conquistas||0)+'</b></p>'
-    +clas.map(c=>'<p><b style="color:'+c.cor+'">● '+c.nome+'</b> — '+nomeEraCla(c)+' · '+pessoas.filter(p=>p.vivo&&p.cla===c).length+' pessoas · comida '+(c.comida||0)+' · madeira '+(c.madeira||0)
-      +(aliancas.filter(x=>x.a===c||x.b===c).length?' · 🤝 aliado de '+aliancas.filter(x=>x.a===c||x.b===c).map(x=>(x.a===c?x.b:x.a).nome).join(', '):'')+'</p>').join('')
+    +clas.map(c=>'<p><b style="color:'+c.cor+'">● '+c.nome+'</b> — '+nomeEraCla(c)+' · '+pessoas.filter(p=>p.vivo&&p.cla===c).length+' pessoas · comida '+Math.floor(c.comida||0)+' · madeira '+Math.floor(c.madeira||0)
+      +(aliancas.filter(x=>x.a===c||x.b===c).length?' · 🤝 aliado de '+aliancas.filter(x=>x.a===c||x.b===c).map(x=>(x.a===c?x.b:x.a).nome).join(', '):'')+'<br>'+garantirCultura(c).nome+' · '+garantirCultura(c).lingua+' · prestígio '+(garantirCultura(c).prestigio||0)+'</p>').join('')+'<p>Biomas costeiros: 🌿 manguezal '+contarBioma(1)+' · 🌾 restinga '+contarBioma(2)+' · 🪸 coral '+contarBioma(3)+' trechos</p>'
     +(historicoPop.length<3?'<p>O gráfico ganha forma conforme os anos passam.</p>':'');
 }
 document.getElementById('btn-stats').onclick=abrirStats;
@@ -3262,6 +3448,26 @@ document.getElementById('btn-foto').onclick=()=>{
     }catch(e){}
   });
 };
+document.getElementById('decisao-a').onclick=()=>resolverDecisao('a');
+document.getElementById('decisao-b').onclick=()=>resolverDecisao('b');
+document.getElementById('btn-exportar').onclick=async()=>{
+  salvarMundo();
+  const codigo=localStorage.getItem(CHAVE_SAVE)||'';
+  try{await navigator.clipboard.writeText(codigo);mostrarEvento('↗ Mundo copiado! Cole o código pra compartilhar suas ilhas.',5200,null,false)}
+  catch(e){prompt('Copie o código do seu mundo:',codigo)}
+};
+document.getElementById('btn-importar').onclick=()=>{
+  const codigo=prompt('Cole o código de um mundo 365 Ilhas:');
+  if(!codigo)return;
+  try{
+    const d=JSON.parse(codigo);
+    if(!d||d.v!==1||typeof d.mapa!=='string')throw new Error('codigo invalido');
+    if(!confirm('Importar substitui o mundo salvo atual. Continuar?'))return;
+    localStorage.setItem(CHAVE_SAVE,codigo);
+    if(carregarMundo())mostrarEvento('↙ Mundo importado! Bem-vindo às ilhas de outro deus.',6000,null,false);
+    else mostrarEvento('Código inválido ou mundo corrompido.',4200,null,false);
+  }catch(e){mostrarEvento('Código inválido ou mundo corrompido.',4200,null,false)}
+};
 document.getElementById('btn-novo-mundo').onclick=()=>{
   const pop=pessoas.filter(p=>p.vivo).length;
   if(!confirm('Começar um mundo novo apaga o mundo salvo'+(pop?' ('+pop+' pessoas, '+clas.length+' clãs)':'')+'. Continuar?'))return;
@@ -3288,7 +3494,7 @@ function carregamento(){
       }else document.getElementById('inicio').style.display='block';
       mostrarObjetivo();
     }
-  },520);
+  },mundoCarregado?170:520);
 }
 
 // ===== ferramentas de pintar =====
@@ -3317,7 +3523,7 @@ for(const f of FERRAMENTAS){
   b.onclick=()=>{ferramentaAtual=f;document.querySelectorAll('.ferramenta').forEach(e=>e.classList.remove('ativa'));b.classList.add('ativa')};
   barra.appendChild(b);
 }
-function pintar(px,py){
+function pintar(px,py){componentesTerra=null;
   if(mapaTravado)return;
   // só os tiles pintados são redesenhados (nada de redesenhar o mapa todo a cada movimento)
   const t=TILE*zoom;
