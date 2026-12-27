@@ -69,40 +69,60 @@
   #almanaque h2{font-family:'Press Start 2P',monospace;font-size:18px;margin-bottom:14px;color:#174B35}
   #almanaque h3{margin:16px 0 6px;color:#8a4b1f}
   #almanaque button{background:#174B35;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-family:inherit;cursor:pointer;margin-top:16px}
-  @media(max-width:700px){
+  /* ===== MOBILE de verdade: em pe (<=700px) E deitado (altura <=500px) ===== */
+  @media(max-width:700px),(max-height:500px){
     #titulo{display:none}
-    #hud{top:8px;left:8px;right:8px;transform:none;flex-wrap:wrap;gap:6px;font-size:11px;padding:7px 8px;max-width:none;white-space:normal}
-    #hud span{order:1;white-space:nowrap}
-    #hud-era{flex:1;text-align:center}
-    #hud button{order:2;flex:1 1 20%;padding:8px 0;font-size:11px;min-height:44px}
-    #hud-tensao{position:absolute;left:0;right:0;bottom:-7px;height:5px}
-    #hud-tensao .barra-t{width:100%;height:5px}
-    #faixa-clas{top:84px;left:8px;right:104px;transform:none;scrollbar-width:none}
-    .chip-cla{width:104px;font-size:10px;padding:5px 7px}
-    .chip-cla .prog{width:auto}
-    #minimapa{top:84px;right:8px;width:88px;height:55px}
     #acoes{display:none}
-    #poderes #acoes{display:flex;position:static;flex-direction:row;width:auto;gap:6px}
-    #poderes #acoes .acao{flex:1;font-size:10px;padding:8px 2px}
-    .acao{width:100%;padding:8px 4px;font-size:10px;min-height:44px}
-    #chip-ferramenta button{width:44px;height:44px}
-    .chip-cla{min-height:44px}
-    #hud{top:max(8px,env(safe-area-inset-top))}
-    #objetivo{top:142px;left:8px;right:104px;bottom:auto;transform:none;border-radius:12px;font-size:12px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-    #evento{top:auto;bottom:150px}
-    #poderes{bottom:70px;max-height:52vh;max-width:52vw;display:none}
-    #poderes button{font-size:11px;padding:8px 9px;min-height:44px}
-    #ficha{max-height:calc(100dvh - 96px);overflow:auto;bottom:max(14px,env(safe-area-inset-bottom))}
-    #btn-painel{bottom:max(14px,env(safe-area-inset-bottom))}
-    #barra{bottom:max(14px,env(safe-area-inset-bottom))}
-    #chip-ferramenta{bottom:max(82px,calc(env(safe-area-inset-bottom) + 68px))}
+    /* HUD compacto: 1 linha de info + 1 linha de velocidades pequenas */
+    #hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;transform:none;flex-wrap:wrap;gap:4px 8px;font-size:11px;padding:6px 8px;max-width:none;white-space:normal;border-radius:12px}
+    #hud span{order:1;white-space:nowrap}
+    #hud-era{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}
+    #hud button{order:2;flex:1 1 20%;padding:4px 0;font-size:11px;min-height:36px;border-radius:8px}
+    #hud-tensao{position:absolute;left:0;right:0;bottom:-5px;height:4px}
+    #hud-tensao .barra-t{width:100%;height:4px}
+    /* cartoes de cla: faixa rolavel de 1 linha, sem cortar, longe do minimapa */
+    #faixa-clas{top:calc(max(6px,env(safe-area-inset-top)) + 82px);left:6px;right:6px;transform:none;scrollbar-width:none;overflow-x:auto;overflow-y:hidden;padding:2px}
+    #faixa-clas::-webkit-scrollbar{display:none}
+    .chip-cla{width:auto;min-width:118px;max-width:150px;font-size:10px;padding:4px 7px;min-height:38px;line-height:1.3;white-space:nowrap;overflow:hidden}
+    .chip-cla .prog{width:auto;margin-top:2px}
+    /* minimapa pequeno no canto inferior direito, sem flutuar sobre cartoes */
+    #minimapa{top:auto;right:8px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px));width:84px;height:52px}
+    /* aviso pequeno no topo, abaixo dos cartoes, some sozinho */
+    #evento{top:calc(max(6px,env(safe-area-inset-top)) + 128px);bottom:auto;left:50%;transform:translateX(-50%);width:min(92vw,430px);max-width:92vw;padding:7px 11px;border-radius:11px;font-size:12px;line-height:1.4}
+    #objetivo{display:none!important}
+    /* painel fechado por padrao; quando abre, nao cobre a tela toda */
+    #poderes{display:none;left:6px;bottom:max(58px,calc(env(safe-area-inset-bottom) + 52px));max-height:min(58dvh,430px);width:min(212px,56vw);padding:6px;gap:5px}
+    #poderes h3{font-size:10px;margin:3px 2px 1px}
+    #poderes button{font-size:11px;padding:7px 9px;min-height:40px;border-radius:9px}
+    #poderes #acoes{display:flex;position:static;flex-direction:row;width:auto;gap:5px}
+    #poderes #acoes .acao{flex:1;font-size:10px;padding:7px 2px;min-height:40px}
+    #btn-painel{left:8px;bottom:max(10px,env(safe-area-inset-bottom));padding:10px 14px;font-size:13px}
+    #barra{bottom:max(10px,env(safe-area-inset-bottom));left:auto;right:6px;transform:none;max-width:calc(100vw - 150px);padding:6px}
+    .ferramenta{min-width:48px;min-height:48px;font-size:11px;padding:4px 6px}
+    #chip-ferramenta{bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px));font-size:12px;padding:7px 11px;max-width:94vw}
+    #chip-ferramenta button{width:40px;height:40px;flex:0 0 auto}
+    #ficha{right:6px;left:6px;width:auto;bottom:max(58px,calc(env(safe-area-inset-bottom) + 52px));max-height:56dvh;overflow:auto;padding:12px;font-size:12px}
+    #inicio{bottom:max(70px,calc(env(safe-area-inset-bottom) + 62px));padding:14px}
+    #inicio h2{font-size:16px}#inicio p{font-size:13px}
+    #inicio button{padding:12px;font-size:14px}
     #carregando h1{font-size:25px}
+  }
+  /* deitado (paisagem baixa): HUD numa linha so, tudo ainda menor */
+  @media(max-height:500px){
+    #hud{flex-wrap:nowrap;gap:6px;padding:5px 8px}
+    #hud button{flex:0 0 auto;padding:4px 10px;min-height:34px}
+    #hud-era{flex:0 1 auto}
+    #faixa-clas{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
+    #evento{top:calc(max(6px,env(safe-area-inset-top)) + 94px)}
+    #poderes{max-height:calc(100dvh - 118px)}
+    #ficha{left:auto;width:min(300px,52vw);max-height:calc(100dvh - 118px)}
+    #minimapa{width:76px;height:47px}
   }
 </style>
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v53</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v54</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -164,7 +184,7 @@ function ajustarAcoes(){
   try{
     const acoes=document.getElementById('acoes'),poderes=document.getElementById('poderes');
     if(!acoes||!poderes||!document.body)return;
-    if(innerWidth<=700){if(acoes.parentNode!==poderes)poderes.insertBefore(acoes,poderes.firstChild)}
+    if(innerWidth<=700||innerHeight<=500){if(acoes.parentNode!==poderes)poderes.insertBefore(acoes,poderes.firstChild)}
     else if(acoes.parentNode!==document.body)document.body.insertBefore(acoes,document.getElementById('barra'));
   }catch(e){}
 }
