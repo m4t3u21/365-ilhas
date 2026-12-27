@@ -79,7 +79,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v33</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v34</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -103,7 +103,8 @@
 <button data-poder="chuva">🌧 Chuva</button><button data-poder="raio">⚡ Raio</button>
 <button data-poder="meteoro">☄ Meteoro</button><button data-poder="terremoto">🌋 Terremoto</button>
 <button data-poder="bencao">✨ Bênção</button><button data-poder="arvore">🌳 Plantar mata</button>
-<button id="btn-som">🔇 Som</button><button id="btn-almanaque">📖 Almanaque</button></div>
+<button id="btn-som">🔇 Som</button><button id="btn-almanaque">📖 Almanaque</button>
+<button id="btn-novo-mundo">🆕 Mundo novo</button></div>
 <div id="evento"></div>
 <div id="objetivo" style="display:none"></div>
 <div id="inicio" style="display:none"><h2>As ilhas esperam um povo</h2>
@@ -600,6 +601,8 @@ function desenhar(agora){
     }
   }
   if(seguindo&&seguindo.vivo){camX=larguraTela()/2-seguindo.x*t;camY=alturaTela()/2-seguindo.y*t}
+  relogioSalvar+=dt;
+  if(relogioSalvar>5){relogioSalvar=0;salvarMundo()}
   atualizarSim(dt);desenharSim(t);
   msQuadro=performance.now()-inicioQuadro;
   if(mostrarFps){
@@ -642,10 +645,11 @@ function tilePerto(u,v,raio){
   return{x:cx+0.5,y:cy+0.5};
 }
 function novoNome(){return NOMES[Math.floor(Math.random()*NOMES.length)]}
+let proximaPessoaId=1;
 function criarPessoa(cla,x,y,pai,mae){
   const mistura=(a,b)=>Math.max(0,Math.min(1,(a+b)/2+(Math.random()-0.5)*0.35));
   const p={
-    nome:novoNome(),cla:cla,x:x,y:y,tx:x,ty:y,idade:pai?0:16+Math.random()*22,
+    id:proximaPessoaId++,nome:novoNome(),cla:cla,x:x,y:y,tx:x,ty:y,idade:pai?0:16+Math.random()*22,
     fome:70+Math.random()*30,energia:70+Math.random()*30,social:50+Math.random()*50,
     coragem:pai?mistura(pai.coragem,mae.coragem):Math.random(),
     preguica:pai?mistura(pai.preguica,mae.preguica):Math.random(),
@@ -684,7 +688,7 @@ function lancarBarcos(cla,qtd){
   if(barcos.filter(b=>b.cla===cla).length>=4)return;
   for(let k=0;k<qtd;k++){
     const pos=aguaPerto(cla.cx,cla.cy);if(!pos)return;
-    barcos.push({x:pos.x,y:pos.y,ang:Math.random()*6.28,vel:0.7+Math.random()*0.8,cor:cla.cor,cla:cla});
+    barcos.push({x:pos.x,y:pos.y,ang:Math.random()*6.28,vel:0.7+Math.random()*0.8,cor:cla.cor,cla:cla,era:cla.era||0});
   }
 }
 function claPertoOuNovo(x,y){
@@ -711,16 +715,19 @@ function povoarAngra(){
   return fundados;
 }
 const ESPECIES={
- capivara:{nome:'Capivara',cor:'#8a6a42',cor2:'#6e5433',vel:1.1,habitat:'terra'},
- tartaruga:{nome:'Tartaruga marinha',cor:'#3f9e6e',cor2:'#2c7350',vel:0.8,habitat:'agua'},
- peixe:{nome:'Peixe',cor:'#f2b134',cor2:'#e07b39',vel:1.8,habitat:'agua'},
- passaro:{nome:'Papagaio',cor:'#27ae60',cor2:'#e74c3c',vel:3.4,habitat:'ceu'},
- macaco:{nome:'Macaco-prego',cor:'#7a5230',cor2:'#c9a06a',vel:1.7,habitat:'mata'},
- cachorro:{nome:'Cachorro',cor:'#c98d54',cor2:'#8a5a33',vel:2.0,habitat:'terra'}
+ capivara:{nome:'Capivara',cor:'#8a6a42',cor2:'#6e5433',vel:1.1,habitat:'terra',vida:11,maturidade:2,teto:18},
+ tartaruga:{nome:'Tartaruga marinha',cor:'#3f9e6e',cor2:'#2c7350',vel:0.8,habitat:'agua',vida:55,maturidade:12,teto:14},
+ peixe:{nome:'Peixe',cor:'#f2b134',cor2:'#e07b39',vel:1.8,habitat:'agua',vida:7,maturidade:1,teto:32},
+ passaro:{nome:'Papagaio',cor:'#27ae60',cor2:'#e74c3c',vel:3.4,habitat:'ceu',vida:32,maturidade:3,teto:18},
+ macaco:{nome:'Macaco-prego',cor:'#7a5230',cor2:'#c9a06a',vel:1.7,habitat:'mata',vida:24,maturidade:4,teto:16},
+ cachorro:{nome:'Cachorro',cor:'#c98d54',cor2:'#8a5a33',vel:2.0,habitat:'terra',vida:14,maturidade:1.5,teto:12}
 };
-function criarAnimal(especie,x,y){
+function criarAnimal(especie,x,y,filhote){
   const e=ESPECIES[especie];if(!e)return null;
-  const a={especie:especie,x:x,y:y,tx:x,ty:y,espera:Math.random()*2,passo:Math.random()*6.28,dir:1,vivo:true,idade:Math.random()*8};
+  const a={especie:especie,x:x,y:y,tx:x,ty:y,espera:Math.random()*2,passo:Math.random()*6.28,dir:1,vivo:true,
+    idade:filhote?0:Math.random()*e.vida*0.55,
+    vidaMax:e.vida*(0.75+Math.random()*0.55),
+    femea:Math.random()<0.5,criaEspera:Math.random()*20};
   animais.push(a);return a;
 }
 function animaisSelvagens(){
@@ -741,7 +748,7 @@ function reiniciarSim(){
   for(let k=0;k<5;k++){
     let pos=null,guard=0;
     while(!pos&&guard++<400){const x=8+Math.random()*(LARG-16),y=8+Math.random()*(ALT-16);if(mapa[Math.floor(y)*LARG+Math.floor(x)]<=1)pos={x:x,y:y}}
-    if(pos)barcos.push({x:pos.x,y:pos.y,ang:Math.random()*6.28,vel:0.6+Math.random()*0.7,cor:['#e74c3c','#f5f0e1','#2980b9','#f39c12'][k%4],cla:null});
+    if(pos)barcos.push({x:pos.x,y:pos.y,ang:Math.random()*6.28,vel:0.6+Math.random()*0.7,cor:['#e74c3c','#f5f0e1','#2980b9','#f39c12'][k%4],cla:null,era:0});
   }
   animaisSelvagens();
   atualizarHud();montarAlmanaque();
@@ -794,11 +801,12 @@ function atualizarHud(){
 }
 function alvoComida(p){
   let melhor=null,md=1e9;
-  for(let k=0;k<40;k++){
-    const x=Math.floor(p.x+(Math.random()-0.5)*36),y=Math.floor(p.y+(Math.random()-0.5)*36);
+  for(let k=0;k<34;k++){
+    const x=Math.floor(p.x+(Math.random()-0.5)*30),y=Math.floor(p.y+(Math.random()-0.5)*30);
     if(x<0||y<0||x>=LARG||y>=ALT)continue;
     if(mapa[y*LARG+x]===4){const d=(x-p.x)*(x-p.x)+(y-p.y)*(y-p.y);if(d<md){md=d;melhor={x:x+0.5,y:y+0.5}}}
   }
+  p._semComida=!melhor;
   return melhor||{x:p.cla.cx,y:p.cla.cy};
 }
 
@@ -820,8 +828,16 @@ function loteLivre(cla){
   return null;
 }
 function obraAtual(cla){
-  let obra=casasDoCla(cla).find(c=>!c.pronta);
+  let obra=casasDoCla(cla).find(c=>!c.pronta&&!c.ruina);
   if(obra)return obra;
+  // reconstruir sobre ruína: fundação pronta, custa metade da madeira
+  const ruina=casasDoCla(cla).find(c=>c.ruina);
+  const popR=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
+  if(ruina&&popR>0&&capacidadeCla(cla)<popR+3){
+    ruina.ruina=false;ruina.era=cla.era;ruina.progresso=22;ruina.madeira=0;
+    ruina.custo=Math.max(3,Math.ceil(CUSTO_CASA[cla.era]/2));
+    return ruina;
+  }
   // reforma gradual: uma casa antiga por vez entra em obra (as outras seguem abrigando)
   const antiga=casasDoCla(cla).find(c=>c.pronta&&c.era<cla.era);
   const popAtual=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
@@ -831,7 +847,7 @@ function obraAtual(cla){
   }
   const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   if(pop===0)return null;
-  if(casasDoCla(cla).length>=18)return null;
+  if(casasDoCla(cla).filter(c=>!c.ruina).length>=18)return null;
   if(capacidadeCla(cla)>=pop+3&&casasDoCla(cla).length>0)return null;
   const lote=loteLivre(cla);if(!lote)return null;
   obra={x:lote.x,y:lote.y,cla:cla,era:cla.era,progresso:0,madeira:0,custo:CUSTO_CASA[cla.era],pronta:false,semente:Math.random()*10};
@@ -895,7 +911,13 @@ function aoChegar(p,passo){
   }
   if(p.estado==='comendo'||p.estado==='pescando'){
     p.acaoTempo-=passo;
-    if(p.acaoTempo<=0){p.fome=Math.min(100,p.fome+58);p.estado='satisfeito';p.espera=0.8}
+    if(p.acaoTempo<=0){
+      // comida de verdade: fruta rende pouco, peixe rende mais, agricultura ajuda;
+      // sem mata por perto, a coleta volta quase de mãos vazias
+      let ganho=p.estado==='pescando'?40:29+(p.cla.era>=1?7:0)+(p.cla.era>=4?5:0);
+      if(p._semComida)ganho=Math.min(ganho,13);
+      p.fome=Math.min(100,p.fome+ganho);p.estado=p.fome<38?'ainda com fome':'satisfeito';p.espera=0.8;
+    }
     return true;
   }
   return false;
@@ -910,7 +932,7 @@ function chegouNoAlvo(p){
     return;
   }
   if(p.estado==='indo construir'&&t){p.estado='construindo';p.acaoTempo=5+Math.random()*4;return}
-  if(p.estado==='procurando comida'){p.estado=Math.random()<0.35?'pescando':'comendo';p.acaoTempo=2.2;return}
+  if(p.estado==='procurando comida'){p.estado=Math.random()<0.35?'pescando':'comendo';p.acaoTempo=3.1;return}
   if(p.estado==='socializando')p.social=Math.min(100,p.social+60);
   if(p.estado==='descansando')p.energia=Math.min(100,p.energia+40);
 }
@@ -1019,7 +1041,14 @@ function atualizarSim(dt){
       }
       for(const a of animais)if(Math.hypot(a.x-bomba.x,a.y-bomba.y)<17&&Math.random()<0.8)a.vivo=false;
       efeitos.push({tipo:'explosao',x:bomba.x,y:bomba.y,tempo:0,dur:4.5});
-      casas=casas.filter(c=>Math.hypot(c.x-bomba.x,c.y-bomba.y)>17||Math.random()<0.15);
+      // só o raio da explosão é destruído: vira ruína; o resto do mapa fica de pé
+      for(const c of casas){
+        const d=Math.hypot(c.x-bomba.x,c.y-bomba.y);
+        if(d<7&&Math.random()<0.5)c.apagada=true; // epicentro: some
+        else if(d<17){c.ruina=true;c.pronta=false;c.progresso=0;c.madeira=0;delete c.eraAlvo}
+      }
+      casas=casas.filter(c=>!c.apagada);
+      for(const p of pessoas)if(p.tarefa&&p.tarefa.obra&&(p.tarefa.obra.ruina||p.tarefa.obra.apagada)){p.tarefa=null;p.carregando=null;p.estado='fugindo da explosão';p.espera=1}
       // sempre sobra gente pra recomeçar: quem estava longe ou abrigado sobrevive
       let sobreviventes=pessoas.filter(p=>p.vivo);
       if(sobreviventes.length<14){
@@ -1031,8 +1060,11 @@ function atualizarSim(dt){
     }
     if(bomba.tempo>11){
       bomba=null;ciclo++;ano=0;tensao=0;avisosTensao={};
-      casas=[]; // civilização nova não mora em prédio velho: ruínas viram mata de novo
-      barcos=barcos.slice(0,5);
+      // novo ciclo NÃO apaga o mapa: casas fora do raio ficam como ruínas da era
+      // anterior, que o povo novo pode reconstruir por cima (obra mais barata)
+      for(const c of casas){c.ruina=true;c.pronta=false;c.progresso=0;c.madeira=0;delete c.eraAlvo}
+      barcos=barcos.filter(b=>!b.cla).slice(0,5);
+      for(const b of barcos)b.era=0;
       for(const cla of clas){cla.progresso=0;cla.era=0;cla.madeira=0;elegerLider(cla)}
       eraAtual=0;
       mostrarEvento('🌱 Novo ciclo: os sobreviventes recomeçam na Era da Caverna, cada clã no seu ritmo de novo.',9000);
@@ -1043,10 +1075,15 @@ function atualizarSim(dt){
   for(const p of pessoas){
     if(!p.vivo)continue;
     p.idade+=passo*0.25;
-    p.fome=Math.max(0,p.fome-passo*(1.5+p.curiosidade));
-    p.energia=Math.max(0,p.energia-passo*(p.estado==='descansando'?-6:1.1+p.preguica));
+    p.fome=Math.max(0,p.fome-passo*(1.95+p.curiosidade*0.7+(p.idade<14?0.35:0)));
+    p.energia=Math.max(0,p.energia-passo*(p.estado==='descansando'?-6:1.1+p.preguica+(p.fome<25?1.3:0)));
     p.social=Math.max(0,p.social-passo*(1.6-p.sociavel));
-    if(p.idade>p.vidaMax||(p.fome<=0&&Math.random()<passo*0.006)){p.vivo=false;if(p.lider)elegerLider(p.cla);continue}
+    if(p.idade>p.vidaMax){p.vivo=false;if(p.lider)elegerLider(p.cla);continue}
+    if(p.fome<=0){ // inanição mata, mas povo pequeno tem reserva da comunidade
+      const popCla=pessoas.filter(o=>o.vivo&&o.cla===p.cla).length;
+      const risco=popCla>14?0.016:(popCla>7?0.006:0.0015);
+      if(Math.random()<passo*risco){p.vivo=false;if(p.lider)elegerLider(p.cla);mostrarEvento('🕯 '+p.nome+', do '+p.cla.nome+', morreu de fome. Comida não cai do céu: mata e pesca importam.',6000);continue}
+    }
     if(aoChegar(p,passo))continue;
     const dx=p.tx-p.x,dy=p.ty-p.y,dist=Math.hypot(dx,dy);
     if(dist<0.7){
@@ -1056,7 +1093,7 @@ function atualizarSim(dt){
       if(p.espera<=0){p.espera=0.6+Math.random()*2.4*(0.5+p.preguica);p._chegou=false;decidir(p)}
     }else{
       p._chegou=false;
-      const vel=(2.1-p.preguica*0.9)*(p.idade<14?0.75:1);
+      const vel=(2.1-p.preguica*0.9)*(p.idade<14?0.75:1)*(p.fome<25?0.55:(p.fome<45?0.8:1)); // fraco de fome anda devagar
       const nx=p.x+dx/dist*vel*passo,ny=p.y+dy/dist*vel*passo;
       if(p.estado==='guerreando'||p.estado==='migrando'){p.x=nx;p.y=ny;p.passo+=passo*9} // embarca e atravessa a baía
       else if(terraEm(nx,ny)){p.x=nx;p.y=ny;p.passo+=passo*9}
@@ -1110,6 +1147,20 @@ function atualizarSim(dt){
   for(const a of animais){
     if(!a.vivo)continue;
     a.idade+=passo*0.25;
+    const esp=ESPECIES[a.especie];
+    if(a.idade>(a.vidaMax||esp.vida)){a.vivo=false;continue} // bicho também morre de velho
+    // reprodução simples: adulto, com parceiro da espécie por perto e teto por espécie
+    a.criaEspera-=passo;
+    if(a.femea&&a.idade>=esp.maturidade&&a.criaEspera<=0&&animais.length<150){
+      a.criaEspera=6+Math.random()*11;
+      const daEspecie=animais.filter(o=>o.vivo&&o.especie===a.especie).length;
+      const parceiro=animais.some(o=>o!==a&&o.vivo&&o.especie===a.especie&&!o.femea&&o.idade>=esp.maturidade&&Math.hypot(o.x-a.x,o.y-a.y)<34);
+      if(parceiro&&daEspecie<esp.teto){
+        const ninhada=(a.especie==='peixe'||a.especie==='capivara')?2+Math.floor(Math.random()*2):1;
+        for(let k=0;k<ninhada&&daEspecie+k<esp.teto;k++)
+          criarAnimal(a.especie,a.x,a.y,true); // nasce colado na mãe, dentro do habitat
+      }
+    }
     if(a.especie==='cachorro'&&Math.random()<0.01){
       const dono=pessoas.find(p=>p.vivo&&Math.hypot(p.x-a.x,p.y-a.y)<22);
       if(dono){a.tx=dono.x+1.5;a.ty=dono.y+1}
@@ -1136,8 +1187,24 @@ function atualizarSim(dt){
       else{a.tx=a.x;a.ty=a.y;a.espera=0.4}
     }
   }
+  animais=animais.filter(a=>a.vivo);
+  // a natureza se repovoa: espécie quase sumida recebe migrantes da mata/mar vizinho
+  if(Math.random()<passo*0.006){
+    for(const esp of ['capivara','macaco','passaro','tartaruga','peixe']){
+      if(animais.filter(a=>a.especie===esp).length>=4)continue;
+      let postos=0,guard=0;
+      while(postos<3&&guard++<300){
+        const x=Math.random()*LARG,y=Math.random()*ALT,tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];
+        const hab=ESPECIES[esp].habitat;
+        const ok=hab==='agua'?tipo<=1:hab==='mata'?tipo===4:hab==='ceu'?true:(tipo>=2&&tipo<=4);
+        if(ok){criarAnimal(esp,x,y);postos++}
+      }
+      if(postos>0)break; // sem habitat pra essa espécie, tenta a próxima
+    }
+  }
   // barcos navegam pela baía, desviando da terra
   for(const b of barcos){
+    if(b.cla)b.era=b.cla.era||0; // frota acompanha a era do clã, sempre
     const nx=b.x+Math.cos(b.ang)*b.vel*passo,ny=b.y+Math.sin(b.ang)*b.vel*passo;
     const tipo=(nx>=0&&ny>=0&&nx<LARG&&ny<ALT)?mapa[Math.floor(ny)*LARG+Math.floor(nx)]:9;
     if(tipo<=1&&nx>4&&nx<LARG-4&&ny>4&&ny<ALT-4){b.x=nx;b.y=ny}
@@ -1149,6 +1216,15 @@ function atualizarSim(dt){
 }
 function bombaNome(){return clas[0]?clas[0].nome:'clã'}
 function desenharCasa(casa,t){
+  if(casa.ruina){ // escombro: parede quebrada, pedra e mato tomando conta
+    const px=camX+casa.x*t,py=camY+casa.y*t,s=t/16*ESCALA_CASA[casa.era||0];
+    const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+x*s,py+y*s,w*s,h*s)};
+    r(-11,-1,22,2.6,'rgba(20,40,25,0.30)');
+    r(-9,-5,7,5,'#8b8f84');r(-2,-3.4,8,3.4,'#777B70');r(4,-6.4,4.4,6.4,'#9aa0a6');
+    r(-7,-7.6,3,2.8,'#6f757c');r(0,-5,3.4,1.8,'#5f6359');
+    r(-10,-2.2,4,2,'#438C45');r(5,-2,5,1.8,'#70B957');r(-3,-4.6,2.4,1.6,'#438C45');
+    return;
+  }
   const eraIdx=(casa.era!==undefined?casa.era:(casa.cla.era||0));
   const era=ERAS[eraIdx],px=camX+casa.x*t,py=camY+casa.y*t;
   const esc=ESCALA_CASA[eraIdx],s=t/16*esc;
@@ -1229,7 +1305,7 @@ function desenharPessoa(p,t){
   if(p===selecionado){ctx.strokeStyle='#FFD166';ctx.lineWidth=2;ctx.strokeRect(px-7*s,py-24*s,14*s,25*s)}
 }
 function desenharAnimal(a,t){
-  const e=ESPECIES[a.especie],px=camX+a.x*t,py=camY+a.y*t,s=Math.max(0.5,t/16);
+  const e=ESPECIES[a.especie],px=camX+a.x*t,py=camY+a.y*t,s=Math.max(0.5,t/16)*(a.idade<e.maturidade*0.4?0.55:(a.idade<e.maturidade?0.8:1));
   const bob=a.especie==='passaro'?Math.sin(tempo*7+a.passo)*2.2:Math.sin(a.passo)*0.7;
   const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+(a.dir>0?x:-x-w)*s,py+(y+bob)*s,w*s,h*s)};
   if(a.especie==='passaro')r(-6,2.5,12,1.6,'rgba(20,40,25,0.20)');
@@ -1243,7 +1319,7 @@ function desenharAnimal(a,t){
 }
 const NAVIOS=['Canoa','Jangada','Galera romana','Caravela','Navio a vapor','Cargueiro','Navio moderno','Navio do futuro'];
 function desenharBarco(b,t){
-  const era=b.cla?(b.cla.era||0):Math.min(eraAtual,3);
+  const era=b.cla?(b.cla.era||0):(b.era||0); // barco neutro é canoa; barco de clã segue a era do clã
   const px=camX+b.x*t,py=camY+b.y*t,s=Math.max(0.55,t/16)*(era>=4?1.25:1),dir=Math.cos(b.ang)>=0?1:-1;
   const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+(dir>0?x:-x-w)*s,py+y*s,w*s,h*s)};
   r(-9,0.8,18,1.8,'rgba(10,50,80,0.35)');
@@ -1305,7 +1381,7 @@ function desenharNuvemChuva(e,t){
 }
 function desenharSim(t){
   if(t<4){ // zoom afastado/deitado: vida simplificada, mas visível
-    for(const c of casas){ctx.fillStyle=c.pronta?'#B85E42':'#cbb98f';ctx.fillRect(camX+c.x*t-2.5,camY+c.y*t-2.5,5,5)}
+    for(const c of casas){ctx.fillStyle=c.ruina?'#777B70':(c.pronta?'#B85E42':'#cbb98f');ctx.fillRect(camX+c.x*t-2.5,camY+c.y*t-2.5,5,5)}
     for(const b of barcos){ctx.fillStyle='#f5f0e1';ctx.fillRect(camX+b.x*t-2,camY+b.y*t-1,4,2)}
     for(const a of animais)if(a.vivo){ctx.fillStyle='#8a6a42';ctx.fillRect(camX+a.x*t-1.2,camY+a.y*t-1.2,2.4,2.4)}
     for(const p of pessoas)if(p.vivo){ctx.fillStyle=p.cla?p.cla.cor:'#fff';ctx.beginPath();ctx.arc(camX+p.x*t,camY+p.y*t,2.2,0,6.29);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1;ctx.stroke()}
@@ -1391,21 +1467,36 @@ function mostrarFicha(p){
   selecionado=p;
   const el=document.getElementById('ficha'),corpo=document.getElementById('ficha-corpo');
   if(!el||!corpo)return;
-  const med=(rotulo,v,cor)=>rotulo+'<div class="medidor"><i style="width:'+Math.round(v)+'%;background:'+cor+'"></i></div>';
-  corpo.innerHTML='<h2>'+(p.lider?'👑 ':'')+p.nome+'</h2>'
-    +p.cla.nome+' · '+Math.floor(p.idade)+' anos<br>'
-    +(p.lider?ERAS[p.cla.era||0].titulo+' do clã<br>':'')
-    +'Era do clã: <b>'+ERAS[p.cla.era||0].nome+'</b> ('+ritmoNome(p.cla.ritmo)+')<br>'
-    +'Agora: <b>'+p.estado+'</b><br>'
-    +'Personalidade: coragem '+tracoNome(p.coragem,'baixa','alta')
-    +', preguiça '+tracoNome(p.preguica,'baixa','alta')
-    +', sociável '+tracoNome(p.sociavel,'pouco','muito')
-    +', curiosidade '+tracoNome(p.curiosidade,'baixa','alta')+'<br>'
-    +'Inteligência: '+Math.round(p.inteligencia)+'/100<br>'
-    +'<button id="ficha-seguir" style="display:block;width:100%;margin:8px 0;padding:12px;background:#174B35;color:#fff;border:none;border-radius:11px;font-family:inherit;font-size:14px;cursor:pointer">📍 Seguir '+p.nome+'</button>'
-    +med('Fome (barriga)',p.fome,'#FFD166')
-    +med('Energia',p.energia,'#7CFC9A')
-    +med('Vontade de conversar',p.social,'#7fd4ff');
+  const chave='pessoa-'+p.id;
+  if(corpo.dataset.chave!==chave){
+    // monta a ficha UMA vez por pessoa; depois só os valores mudam (nada de
+    // reconstruir o HTML 4x por segundo e perder o botão de seguir)
+    corpo.dataset.chave=chave;
+    corpo.innerHTML='<h2 id="f-nome"></h2>'
+      +'<span id="f-linha1"></span><br><span id="f-lider"></span>'
+      +'Era do clã: <b id="f-era"></b><br>'
+      +'Agora: <b id="f-estado"></b><br>'
+      +'<span id="f-personalidade"></span><br>'
+      +'Inteligência: <span id="f-inteligencia"></span>/100<br>'
+      +'<button id="ficha-seguir" style="display:block;width:100%;margin:8px 0;padding:12px;background:#174B35;color:#fff;border:none;border-radius:11px;font-family:inherit;font-size:14px;cursor:pointer"></button>'
+      +'Fome (barriga)<div class="medidor"><i id="f-fome" style="background:#FFD166"></i></div>'
+      +'Energia<div class="medidor"><i id="f-energia" style="background:#7CFC9A"></i></div>'
+      +'Vontade de conversar<div class="medidor"><i id="f-social" style="background:#7fd4ff"></i></div>';
+    document.getElementById('f-personalidade').textContent='Personalidade: coragem '+tracoNome(p.coragem,'baixa','alta')
+      +', preguiça '+tracoNome(p.preguica,'baixa','alta')
+      +', sociável '+tracoNome(p.sociavel,'pouco','muito')
+      +', curiosidade '+tracoNome(p.curiosidade,'baixa','alta');
+    document.getElementById('ficha-seguir').textContent='📍 Seguir '+p.nome;
+  }
+  const poe=(id,txt)=>{const n=document.getElementById(id);if(n&&n.textContent!==txt)n.textContent=txt};
+  poe('f-nome',(p.lider?'👑 ':'')+p.nome);
+  poe('f-linha1',p.cla.nome+' · '+Math.floor(p.idade)+' anos');
+  poe('f-lider',p.lider?ERAS[p.cla.era||0].titulo+' do clã\n':'');
+  poe('f-era',ERAS[p.cla.era||0].nome+' ('+ritmoNome(p.cla.ritmo)+')');
+  poe('f-estado',p.estado+(p.fome<25?' · fraco de fome':'')); 
+  poe('f-inteligencia',String(Math.round(p.inteligencia)));
+  const barra=(id,v)=>{const n=document.getElementById(id);if(n)n.style.width=Math.round(Math.max(0,Math.min(100,v)))+'%'};
+  barra('f-fome',p.fome);barra('f-energia',p.energia);barra('f-social',p.social);
   el.style.display='block';
 }
 
@@ -1418,7 +1509,8 @@ function mostrarFichaAnimal(a){
    passaro:'Papagaio da Mata Atlântica: imita sons e espalha sementes pela mata.',
    macaco:'Macaco-prego usa pedra como ferramenta — quase um engenheiro.',
    cachorro:'Segue as pessoas e guarda a vila. Melhor amigo do clã.'};
-  corpo.innerHTML='<h2>'+ESPECIES[a.especie].nome+'</h2>'+Math.floor(a.idade)+' anos<br>'+curiosidades[a.especie];
+  corpo.dataset.chave='animal';
+  corpo.innerHTML='<h2>'+ESPECIES[a.especie].nome+'</h2>'+Math.floor(a.idade)+' anos'+(a.idade<ESPECIES[a.especie].maturidade?' (filhote)':'')+'<br>'+curiosidades[a.especie];
   el.style.display='block';
 }
 function mostrarFichaCasa(c){
@@ -1426,9 +1518,10 @@ function mostrarFichaCasa(c){
   const el=document.getElementById('ficha'),corpo=document.getElementById('ficha-corpo');
   const cla=c.cla,pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   const prox=cla.era<7?ERAS[cla.era+1]:null;
-  corpo.innerHTML='<h2>'+(c.pronta?'🏠 Construção':'🚧 Obra')+' — '+ERAS[c.era].nome+'</h2>'
+  corpo.dataset.chave='casa';
+  corpo.innerHTML='<h2>'+(c.ruina?'🏚 Ruína':(c.pronta?'🏠 Construção':'🚧 Obra'))+' — '+ERAS[c.era].nome+'</h2>'
     +cla.nome+' · '+pop+' pessoas · '+ritmoNome(cla.ritmo)+'<br>'
-    +(c.pronta?'Pronta, abrigando o povo.':'Progresso: '+Math.floor(c.progresso)+'% · madeira entregue: '+Math.min(c.madeira,c.custo)+'/'+c.custo+' troncos')+'<br>'
+    +(c.ruina?'Escombros de uma era passada. O povo pode reconstruir aqui por metade da madeira.':(c.pronta?'Pronta, abrigando o povo.':'Progresso: '+Math.floor(c.progresso)+'% · madeira entregue: '+Math.min(c.madeira,c.custo)+'/'+c.custo+' troncos'))+'<br>'
     +'Líder: '+(cla.lider?ERAS[cla.era].titulo+' '+cla.lider.nome:'—')+'<br>'
     +(prox?'Próxima era: '+prox.nome+' (progresso '+Math.floor(cla.progresso)+'/'+prox.ano+')':'Era final alcançada!')
     +'<br>Madeira cortada pelo clã: '+cla.madeira+' troncos';
@@ -1509,7 +1602,7 @@ function aplicarPoder(poder,wx,wy){
   if(poder==='povoar'){povoarAngra();mostrarEvento('🌍 Angra povoada: 4 clãs fundados pelo jogador.',4000);return}
   if(poder==='chuva'){
     efeitos.push({tipo:'chuva',x:wx,y:wy,tempo:0,dur:9});
-    setTimeout(()=>{for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<14)p.fome=Math.min(100,p.fome+30)},2200);
+    setTimeout(()=>{for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<14)p.fome=Math.min(100,p.fome+13)},2200);
     tocarTom(320,0.8,'triangle');
     mostrarEvento('🌧 As nuvens estão se formando... a chuva vem aí.',3600);avancarObjetivo(4);
   }else if(poder==='raio'){
@@ -1533,7 +1626,7 @@ function aplicarPoder(poder,wx,wy){
     tensao=Math.max(0,tensao-20);tocarTom(55,1.1,'sawtooth');
     mostrarEvento('🌋 Terremoto! Casas tremem, o povo se assusta e esquece as brigas por um tempo.');
   }else if(poder==='bencao'){
-    for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<15){p.fome=100;p.energia=100;p.social=100}
+    for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<15){p.fome=Math.min(92,p.fome+45);p.energia=Math.min(100,p.energia+50);p.social=100}
     tocarTom(1046,0.6);
     mostrarEvento('✨ Bênção: barriga cheia, energia e alegria pra quem está por perto.');avancarObjetivo(4);
   }else if(poder==='arvore'){
@@ -1549,6 +1642,81 @@ function aplicarPoder(poder,wx,wy){
     else mostrarEvento('Plante em grama ou areia, perto da costa.',3000);
   }
 }
+
+// ===== MUNDO SALVO NO NAVEGADOR: recarregar continua de onde parou =====
+const CHAVE_SAVE='365ilhas-mundo-v1';
+let mundoCarregado=false,relogioSalvar=0;
+function mapaParaTexto(){
+  let bin='';for(let i=0;i<mapa.length;i+=8192)bin+=String.fromCharCode.apply(null,mapa.subarray(i,i+8192));
+  return btoa(bin);
+}
+function salvarMundo(){
+  try{
+    const idxCla=c=>clas.indexOf(c);
+    const dados={
+      v:1,mapa:mapaParaTexto(),mapaTravado:mapaTravado,
+      ano:ano,ciclo:ciclo,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,
+      diario:diario,camX:camX,camY:camY,zoom:zoom,
+      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1})),
+      pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider})),
+      casas:casas.map(c=>({x:c.x,y:c.y,cla:idxCla(c.cla),era:c.era,progresso:c.progresso,madeira:c.madeira,custo:c.custo,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0})),
+      animais:animais.filter(a=>a.vivo).map(a=>({especie:a.especie,x:a.x,y:a.y,idade:a.idade,vidaMax:a.vidaMax,femea:!!a.femea})),
+      barcos:barcos.map(b=>({x:b.x,y:b.y,ang:b.ang,vel:b.vel,cor:b.cor,cla:b.cla?idxCla(b.cla):-1,era:b.era||0})),
+      tocos:tocos
+    };
+    localStorage.setItem(CHAVE_SAVE,JSON.stringify(dados));
+  }catch(e){/* navegador sem espaço/permissão: jogo segue sem salvar */}
+}
+function carregarMundo(){
+  try{
+    const bruto=localStorage.getItem(CHAVE_SAVE);
+    if(!bruto)return false;
+    const d=JSON.parse(bruto);
+    if(!d||d.v!==1||typeof d.mapa!=='string')return false;
+    const bin=atob(d.mapa);
+    if(bin.length!==LARG*ALT)return false;
+    for(let i=0;i<bin.length;i++)mapa[i]=bin.charCodeAt(i);
+    for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++)variacao[y*LARG+x]=ruido(x,y,57);
+    mapaTravado=!!d.mapaTravado;atualizarBarra();
+    ano=d.ano||0;ciclo=d.ciclo||1;tensao=d.tensao||0;horaDia=d.horaDia==null?9:d.horaDia;
+    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];
+    clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_liderIdx:c.liderIdx}));
+    pessoas=(d.pessoas||[]).filter(p=>clas[p.cla]).map(p=>({
+      id:p.id||proximaPessoaId++,nome:p.nome,cla:clas[p.cla],x:p.x,y:p.y,tx:p.x,ty:p.y,idade:p.idade,
+      fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,
+      sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,
+      pele:p.pele,estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,
+      lider:!!p.lider,vivo:true,tarefa:null,carregando:null,acaoTempo:0}));
+    proximaPessoaId=pessoas.reduce((m,p)=>Math.max(m,(p.id||0)+1),proximaPessoaId);
+    for(const c of clas){
+      const lider=pessoas[c._liderIdx];
+      if(lider&&lider.cla===c&&lider.vivo){c.lider=lider;lider.lider=true}
+      delete c._liderIdx;
+      if(!c.lider)elegerLider(c);
+    }
+    casas=(d.casas||[]).filter(c=>clas[c.cla]).map(c=>({x:c.x,y:c.y,cla:clas[c.cla],era:c.era||0,progresso:c.progresso||0,madeira:c.madeira||0,custo:c.custo||6,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0}));
+    animais=(d.animais||[]).filter(a=>ESPECIES[a.especie]).map(a=>({especie:a.especie,x:a.x,y:a.y,tx:a.x,ty:a.y,espera:Math.random()*2,passo:Math.random()*6.28,dir:1,vivo:true,idade:a.idade||0,vidaMax:a.vidaMax||ESPECIES[a.especie].vida,femea:!!a.femea,criaEspera:Math.random()*20}));
+    barcos=(d.barcos||[]).map(b=>({x:b.x,y:b.y,ang:b.ang||0,vel:b.vel||0.8,cor:b.cor,cla:b.cla>=0?clas[b.cla]:null,era:b.cla>=0?(clas[b.cla].era||0):0}));
+    tocos=d.tocos||[];efeitos=[];particulas=[];guerra=null;bomba=null;selecionado=null;seguindo=null;poderArmado=null;avisosTensao={};
+    eraAtual=clas.reduce((m,c)=>Math.max(m,c.era||0),0);
+    terrenoSujo=true;objetosChave='';
+    if(typeof d.zoom==='number'&&d.zoom>0){zoom=Math.min(4,Math.max(zoomMinimo(),d.zoom));camX=d.camX||0;camY=d.camY||0}
+    else centralizar();
+    atualizarHud();montarAlmanaque();mostrarObjetivo();
+    mundoCarregado=true;
+    return true;
+  }catch(e){return false}
+}
+function mundoNovo(){
+  try{localStorage.removeItem(CHAVE_SAVE)}catch(e){}
+  mundoCarregado=false;
+  gerarAngra();reiniciarSim();
+  document.getElementById('inicio').style.display='block';
+  salvarMundo();
+}
+addEventListener('beforeunload',salvarMundo);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)salvarMundo()});
+
 function montarAlmanaque(){
   const el=document.getElementById('almanaque-corpo');if(!el)return;
   const eras=ERAS.map((e,i)=>'<h3>'+(i===eraAtual?'▶ ':'')+e.nome+' (ano '+e.ano+')</h3><p>'+e.desc+' Líder: '+e.titulo+'.</p>').join('');
@@ -1563,6 +1731,8 @@ function montarAlmanaque(){
     +'<h3>Obra de verdade</h3><p>Nenhuma casa nasce pronta. O povo corta a árvore (ela cai e a mata se regenera depois), carrega o tronco nas costas até o lote e constrói por etapas: fundação, paredes subindo no andaime e telhado. Na virada de era, as casas entram em reforma e crescem — castelo e prédio ficam enormes. Sem teto, a família não cresce: nascimento respeita a capacidade das casas prontas.</p>'
     +'<h3>Diário das Ilhas</h3>'+(diario.length?diario.map(d=>'<p><b>Ano '+d.ano+'</b> — '+d.txt+'</p>').join(''):'<p>Nada aconteceu ainda. Funde um clã!</p>')
     +'<h3>As eras</h3>'+eras
+    +'<h3>Fome e animais</h3><p>Comida não é infinita: fruta rende pouco, pesca rende mais e a agricultura ajuda. Quem fica fraco de fome anda devagar, não trabalha e pode morrer — clã pequeno tem reserva da comunidade e não some fácil. Os animais também envelhecem, morrem e têm filhotes: capivara vive uns 11 anos, tartaruga passa dos 50.</p>'
+    +'<h3>Seu mundo fica salvo</h3><p>O jogo salva sozinho no navegador a cada poucos segundos. Fechou a aba? Ao voltar, o mundo continua de onde parou. Pra recomeçar: Ferramentas → 🆕 Mundo novo.</p>'
     +'<h3>Guerra e bomba</h3><p>Da Era Industrial em diante a tensão entre clãs cresce. Se virar guerra e a tecnologia avançar, um clã pode lançar a bomba atômica — e um novo ciclo recomeça das cinzas.</p>';
 }
 document.querySelectorAll('#hud button').forEach(b=>{
@@ -1608,6 +1778,12 @@ document.getElementById('btn-som').onclick=function(){
   if(somLigado){tocarTom(784,0.3);iniciarAmbiente()}else pararAmbiente();
 };
 document.getElementById('almanaque').addEventListener('click',e=>{if(e.target.id==='almanaque')e.target.style.display='none'});
+document.getElementById('btn-novo-mundo').onclick=()=>{
+  const pop=pessoas.filter(p=>p.vivo).length;
+  if(!confirm('Começar um mundo novo apaga o mundo salvo'+(pop?' ('+pop+' pessoas, '+clas.length+' clãs)':'')+'. Continuar?'))return;
+  mundoNovo();
+  mostrarEvento('🆕 Mundo novo: Angra vazia de novo, esperando seu primeiro clã.',5000);
+};
 document.getElementById('btn-almanaque').onclick=()=>{
   montarAlmanaque();
   document.getElementById('almanaque').style.display='flex';
@@ -1623,7 +1799,10 @@ function carregamento(){
     if(i>=4){
       clearInterval(timer);
       if(tela){tela.style.opacity='0';setTimeout(()=>tela.style.display='none',650)}
-      document.getElementById('inicio').style.display='block';mostrarObjetivo();
+      if(mundoCarregado&&pessoas.some(p=>p.vivo)){
+        mostrarEvento('💾 Bem-vindo de volta! Seu mundo foi restaurado de onde você parou. Pra recomeçar do zero: Ferramentas → 🆕 Mundo novo.',8000);
+      }else document.getElementById('inicio').style.display='block';
+      mostrarObjetivo();
     }
   },520);
 }
@@ -1743,7 +1922,7 @@ canvas.addEventListener('wheel',e=>{
 function trocarMapa(fn){
   const pop=pessoas.filter(p=>p.vivo).length;
   if(pop>0&&!confirm('Trocar de mapa apaga seu povo: '+pop+' pessoas e '+clas.length+' clãs serão perdidos. Continuar?'))return;
-  fn();reiniciarSim();
+  fn();reiniciarSim();mundoCarregado=false;salvarMundo();
   document.getElementById('inicio').style.display='block';
 }
 document.getElementById('btn-angra').onclick=()=>trocarMapa(gerarAngra);
@@ -1760,7 +1939,7 @@ document.addEventListener('keydown',e=>{
 });
 gerarAngra();
 atualizarBarra();
-reiniciarSim();
+if(!carregarMundo())reiniciarSim();
 desenhar();
 carregamento();
 </script>
