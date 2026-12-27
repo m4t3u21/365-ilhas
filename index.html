@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v18</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v19</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -309,12 +309,12 @@ function desenharSprite(sprite,centroX,baseY,zoomAtual){
 
 // ===== desenho =====
 const CORES={
-  0:['#0b4f7c','#0c5484','#0a4a74'],
-  1:['#18a3b8','#1cabbf','#159cb1'],
-  2:['#f2dfa7','#f5e3ae','#eed8a0'],
-  3:['#7ed957','#84de5c','#78d452'],
-  4:['#38b24a','#3cb84e','#34aa46'],
-  5:['#5da85e','#62ae62','#58a25a'],
+  0:['#0E6E8C','#0E6E8C','#0E6E8C'],
+  1:['#47C3C8','#47C3C8','#47C3C8'],
+  2:['#E8D19A','#E8D19A','#E8D19A'],
+  3:['#7DCB57','#4CA44F','#7DCB57'],
+  4:['#1E5C3A','#1E5C3A','#1E5C3A'],
+  5:['#8A8F97','#8A8F97','#8A8F97'],
   6:['#f6f8f8','#fbfcfc','#f1f5f5']
 };
 // terreno pré-desenhado pequeno e ampliado com suavização: a costa perde o quadradão
@@ -351,7 +351,7 @@ function corRGBDoTile(i){
   if(tipo<=1){
     const faixa=Math.min(1,profundidade[i]/20);
     const suave=faixa*faixa*(3-2*faixa);
-    return [36+(7-36)*suave,148+(56-148)*suave,172+(104-172)*suave];
+    return [71+(14-71)*suave,195+(110-195)*suave,200+(140-200)*suave];
   }
   const tx=i%LARG,ty=(i/LARG)|0;
   if(mapaTravado&&(tipo===3||tipo===4)&&ehRua(tx,ty))return [196,172,138];
@@ -394,10 +394,12 @@ function corDoTile(t,v){
 }
 let ultimoQuadro=performance.now();
 const mostrarFps=new URLSearchParams(location.search).has('fps');
-let msQuadro=0,msMedia=0;
+let msQuadro=0,msMedia=0,intervaloMedia=0;
 function desenhar(agora){
   const inicioQuadro=performance.now();
-  const dt=Math.min(0.05,((agora||performance.now())-ultimoQuadro)/1000);
+  const intervaloBruto=(agora||performance.now())-ultimoQuadro;
+  intervaloMedia=intervaloMedia*0.92+intervaloBruto*0.08;
+  const dt=Math.min(0.05,intervaloBruto/1000);
   ultimoQuadro=agora||performance.now();
   tempo+=dt;
   ctx.setTransform(Math.min(2,window.devicePixelRatio||1),0,0,Math.min(2,window.devicePixelRatio||1),0,0);
@@ -427,7 +429,7 @@ function desenhar(agora){
 
       // --- área de teste: Centro e Contorno (cidade voxel) ---
       const celulaLivre=(Math.floor(ruido(Math.floor(x/2),Math.floor(y/2),31337)*4)===(x%2)+2*(y%2));
-      const noCentro=mapaTravado&&celulaLivre&&(x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44);
+      const noCentro=mapaTravado&&celulaLivre&&!ehRua(x,y)&&(x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44);
       if(noCentro&&(tipo===3||tipo===4)){
         const hCidade=ruido(x,y,4242);
         const pertoDaCosta=profundidade[i]===0;
@@ -435,7 +437,8 @@ function desenhar(agora){
           if(t<9){ // zoom afastado: forma simples, sem detalhe
             ctx.fillStyle='#c65a3a';ctx.fillRect(px+t*0.15,py+t*0.3,t*0.7,t*0.45);
           }else{
-            desenharSprite(hCidade>0.85?SPRITES.casaG:SPRITES.casaP,px+t/2,py+t*0.92,zoom);
+            const cabeSobrado=hCidade>0.85&&!ehRua(x-1,y)&&!ehRua(x+1,y)&&!ehRua(x,y-1);
+            desenharSprite(cabeSobrado?SPRITES.casaG:SPRITES.casaP,px+t/2,py+t*0.92,zoom);
           }
           if(false){
           // casinha voxel: parede clara, lateral sombreada, telhado colorido
@@ -467,7 +470,7 @@ function desenhar(agora){
         ctx.fillStyle='#9a7a55';ctx.fillRect(px+t*0.25,py,t*0.5,t+1);
         ctx.fillStyle='#7d6244';ctx.fillRect(px+t*0.25,py,t*0.12,t+1);
       }
-      const naAreaTeste=mapaTravado&&celulaLivre&&x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44;
+      const naAreaTeste=mapaTravado&&celulaLivre&&!ehRua(x,y)&&x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44;
       if(naAreaTeste&&tipo===4&&v>0.30&&ruido(x,y,4242)<=0.62){
         if(t<8){
           ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.arc(px+t/2,py+t/2,t*0.42,0,6.29);ctx.fill();
@@ -476,7 +479,7 @@ function desenhar(agora){
           const sprite=[SPRITES.mangueira,SPRITES.embauba,SPRITES.mata,SPRITES.bananeira,SPRITES.mata][esp];
           desenharSprite(sprite,px+t/2,py+t*0.95,zoom);
         }
-      }else if(tipo===4&&v>0.30&&!(x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44&&ruido(x,y,4242)>0.62)){ // árvores frutíferas e da mata, estilo da folha de referência
+      }else if(tipo===4&&v>0.30&&!(mapaTravado&&x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44)){ // árvores frutíferas (fora da área de teste) e da mata, estilo da folha de referência
         const cx=px+t*(0.3+v*0.4),cy=py+t*0.66,r=t*(0.34+v*0.16);
         const especie=Math.floor(ruido(x,y,777)*10); // 0..9
         ctx.fillStyle='rgba(0,0,0,0.20)';
@@ -551,9 +554,13 @@ function desenhar(agora){
       }else if(tipo===3&&v>0.90){ // florzinha / moita
         ctx.fillStyle=v>0.96?'#ffd1e8':'#fff3a0';
         ctx.fillRect(px+t*0.42,py+t*0.42,Math.max(2,t*0.16),Math.max(2,t*0.16));
-      }else if(tipo===5&&v>0.55){ // pedra na montanha
-        ctx.fillStyle='rgba(255,255,255,0.22)';
-        ctx.beginPath();ctx.moveTo(px+t*0.5,py+t*0.18);ctx.lineTo(px+t*0.82,py+t*0.8);ctx.lineTo(px+t*0.18,py+t*0.8);ctx.closePath();ctx.fill();
+      }else if(tipo===5&&v>0.55){ // módulo de rocha: pedra arredondada com sombra
+        ctx.fillStyle='rgba(20,40,25,0.25)';
+        ctx.beginPath();ctx.ellipse(px+t*0.55,py+t*0.78,t*0.34,t*0.12,0,0,6.29);ctx.fill();
+        ctx.fillStyle='#8A8F97';
+        ctx.beginPath();ctx.ellipse(px+t*0.5,py+t*0.58,t*0.34,t*0.26,0,0,6.29);ctx.fill();
+        ctx.fillStyle='#A7ADB5';
+        ctx.beginPath();ctx.ellipse(px+t*0.4,py+t*0.48,t*0.2,t*0.14,-0.4,0,6.29);ctx.fill();
       }else if(tipo===2&&v>0.92){ // concha / detalhe na areia
         ctx.fillStyle='rgba(190,150,90,0.55)';
         ctx.fillRect(px+t*0.4,py+t*0.45,Math.max(2,t*0.2),Math.max(1,t*0.1));
@@ -598,9 +605,9 @@ function desenhar(agora){
   msQuadro=performance.now()-inicioQuadro;
   if(mostrarFps){
     msMedia=msMedia*0.92+msQuadro*0.08;
-    ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(12,alturaTela()-44,190,32);
+    ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(12,alturaTela()-44,300,32);
     ctx.fillStyle='#7CFC9A';ctx.font='bold 15px monospace';
-    ctx.fillText(msMedia.toFixed(1)+' ms/quadro',20,alturaTela()-23);
+    ctx.fillText('JS '+msMedia.toFixed(1)+' ms · quadro '+intervaloMedia.toFixed(1)+' ms',20,alturaTela()-23);
   }
   requestAnimationFrame(desenhar);
 }
