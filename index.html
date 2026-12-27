@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v16</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v17</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -178,6 +178,127 @@ function centralizar(){
   camY=(canvas.height-ALT*TILE*zoom)/2;
 }
 
+
+// ===== sprites da demonstração (Centro e Contorno) =====
+// Gerados uma vez, com contorno e sombra; tamanhos em px do mundo (bloco de 16).
+const DPR=Math.min(2,window.devicePixelRatio||1);
+function criarSprite(larg,alt,desenharSprite){
+  const c=document.createElement('canvas');
+  c.width=larg*2;c.height=alt*2; // resolução interna 2x p/ telas retina
+  const g=c.getContext('2d');
+  g.scale(2,2);
+  g.lineJoin='round';
+  desenharSprite(g,larg,alt);
+  return c;
+}
+function sombraSprite(g,cx,cy,rx,ry){
+  g.fillStyle='rgba(20,40,25,0.28)';
+  g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,6.29);g.fill();
+}
+function copaSprite(g,cx,cy,r,cor,corClara){
+  g.fillStyle=cor;g.strokeStyle='rgba(20,60,25,0.55)';g.lineWidth=1.4;
+  for(const [ox,oy,rr] of [[0,0,1],[-0.55,0.28,0.68],[0.55,0.28,0.68],[0,-0.42,0.72]]){
+    g.beginPath();g.arc(cx+ox*r,cy+oy*r,rr*r,0,6.29);g.fill();g.stroke();
+  }
+  g.fillStyle=corClara;
+  g.beginPath();g.arc(cx-r*0.32,cy-r*0.45,r*0.42,0,6.29);g.fill();
+}
+const SPRITES={
+  casaP:criarSprite(32,24,(g)=>{
+    sombraSprite(g,17,21,13,3);
+    g.fillStyle='#f4ecd9';g.strokeStyle='rgba(90,65,40,0.6)';g.lineWidth=1.2;
+    g.fillRect(5,11,20,9);g.strokeRect(5,11,20,9);
+    g.fillStyle='#d9cbae';g.fillRect(25,9,4,11);
+    g.fillStyle='#c65a3a';g.beginPath();g.moveTo(3,12);g.lineTo(15,4);g.lineTo(27,12);g.lineTo(30,10);g.lineTo(17,2);g.lineTo(6,10);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#5a4632';g.fillRect(13,14,5,6);
+    g.fillStyle='#9fd4e8';g.fillRect(7,13,4,4);g.fillRect(20,13,4,4);
+  }),
+  casaG:criarSprite(48,40,(g)=>{
+    sombraSprite(g,26,36,19,4);
+    g.fillStyle='#f7f0de';g.strokeStyle='rgba(90,65,40,0.6)';g.lineWidth=1.4;
+    g.fillRect(7,18,30,16);g.strokeRect(7,18,30,16);
+    g.fillStyle='#dccfb4';g.fillRect(37,15,6,19);
+    g.fillStyle='#b84a32';g.beginPath();g.moveTo(4,19);g.lineTo(22,7);g.lineTo(40,19);g.lineTo(45,16);g.lineTo(26,4);g.lineTo(9,16);g.closePath();g.fill();g.stroke();
+    g.fillStyle='rgba(255,255,255,0.22)';g.beginPath();g.moveTo(4,19);g.lineTo(22,7);g.lineTo(26,4);g.lineTo(9,16);g.closePath();g.fill();
+    g.fillStyle='#5a4632';g.fillRect(19,24,7,10);
+    g.fillStyle='#9fd4e8';g.fillRect(10,21,6,6);g.fillRect(29,21,6,6);g.fillRect(10,29,6,4);g.fillRect(29,29,6,4);
+  }),
+  coqueiro:criarSprite(24,40,(g)=>{
+    sombraSprite(g,14,37,9,2.6);
+    g.strokeStyle='#8a6a42';g.lineWidth=3.4;g.lineCap='round';
+    g.beginPath();g.moveTo(9,37);g.quadraticCurveTo(11,24,15,13);g.stroke();
+    g.strokeStyle='rgba(90,65,40,0.5)';g.lineWidth=1;
+    for(let k=0;k<4;k++){g.beginPath();g.moveTo(8.5+k*1.4,33-k*5);g.lineTo(12+k*1.4,32-k*5);g.stroke()}
+    g.strokeStyle='#2f9e44';g.lineWidth=2.6;
+    for(let k=0;k<6;k++){
+      const ang=-2.8+k*0.58;
+      g.beginPath();g.moveTo(15,13);
+      g.quadraticCurveTo(15+Math.cos(ang)*8,13+Math.sin(ang)*6-3,15+Math.cos(ang)*11,13+Math.sin(ang)*8+3);
+      g.stroke();
+    }
+    g.fillStyle='#8a5a33';
+    for(const ox of [-3,0,3]){g.beginPath();g.arc(15+ox,16,2.4,0,6.29);g.fill()}
+  }),
+  bananeira:criarSprite(24,32,(g)=>{
+    sombraSprite(g,12,29,9,2.6);
+    g.fillStyle='#7a9a3a';g.fillRect(10,18,4.5,11);
+    g.strokeStyle='#3fae4a';g.lineWidth=3.4;g.lineCap='round';
+    for(let k=0;k<6;k++){
+      const ang=-2.9+k*0.62;
+      g.beginPath();g.moveTo(12,18);
+      g.quadraticCurveTo(12+Math.cos(ang)*7,18+Math.sin(ang)*8-4,12+Math.cos(ang)*11,18+Math.sin(ang)*10+2);
+      g.stroke();
+    }
+    g.fillStyle='#ffd83d';
+    for(let k=0;k<4;k++){g.beginPath();g.ellipse(16.5,20+k*2.2,2,3,0.4,0,6.29);g.fill()}
+    g.fillStyle='#8e44ad';g.beginPath();g.ellipse(16.5,29,2,2.8,0,0,6.29);g.fill();
+  }),
+  mangueira:criarSprite(32,32,(g)=>{
+    sombraSprite(g,17,29,13,3);
+    g.strokeStyle='#5d4028';g.lineWidth=4;g.lineCap='round';
+    g.beginPath();g.moveTo(16,29);g.lineTo(16,18);g.stroke();
+    g.lineWidth=2.4;
+    g.beginPath();g.moveTo(16,21);g.lineTo(8,14);g.stroke();
+    g.beginPath();g.moveTo(16,20);g.lineTo(24,13);g.stroke();
+    copaSprite(g,16,12,10,'#2e7d32','#45b04e');
+    for(const [fx,fy] of [[8,15],[14,19],[22,16],[18,10],[11,9]]){
+      g.strokeStyle='#5d4028';g.lineWidth=1;
+      g.beginPath();g.moveTo(fx,fy-3);g.lineTo(fx,fy);g.stroke();
+      g.fillStyle='#ffb74d';g.beginPath();g.ellipse(fx,fy+2,2.4,3.2,0.3,0,6.29);g.fill();
+      g.fillStyle='#ff8a65';g.beginPath();g.ellipse(fx-0.8,fy+1,1.1,1.6,0.3,0,6.29);g.fill();
+    }
+  }),
+  embauba:criarSprite(24,32,(g)=>{
+    sombraSprite(g,13,29,8,2.4);
+    g.strokeStyle='#b8b0a0';g.lineWidth=2.6;g.lineCap='round';
+    g.beginPath();g.moveTo(12,29);g.lineTo(12,12);g.stroke();
+    g.lineWidth=1.8;
+    for(const [dx,dy] of [[-6,-4],[6,-5],[-4,-8],[4,-9],[0,-11]]){
+      g.beginPath();g.moveTo(12,14);g.lineTo(12+dx,14+dy);g.stroke();
+      g.fillStyle='#9ccc65';g.strokeStyle='rgba(60,100,40,0.5)';g.lineWidth=1;
+      g.beginPath();g.arc(12+dx,13+dy,4.6,0,6.29);g.fill();g.stroke();
+      g.strokeStyle='#b8b0a0';g.lineWidth=1.8;
+    }
+  }),
+  mata:criarSprite(32,40,(g)=>{
+    sombraSprite(g,17,37,13,3.2);
+    g.strokeStyle='#5d4028';g.lineWidth=4.4;g.lineCap='round';
+    g.beginPath();g.moveTo(16,37);g.lineTo(16,22);g.stroke();
+    g.lineWidth=2.6;
+    g.beginPath();g.moveTo(16,26);g.lineTo(8,18);g.stroke();
+    g.beginPath();g.moveTo(16,25);g.lineTo(24,17);g.stroke();
+    copaSprite(g,16,14,11,'#27793a','#3da34d');
+    g.fillStyle='rgba(255,255,220,0.20)';
+    g.beginPath();g.arc(11,8,4,0,6.29);g.fill();
+  })
+};
+function desenharSprite(sprite,centroX,baseY,zoomAtual){
+  const larg=sprite.width/2*zoomAtual,alt=sprite.height/2*zoomAtual;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(sprite,centroX-larg/2,baseY-alt,larg,alt);
+  ctx.imageSmoothingEnabled=true;
+}
+
 // ===== desenho =====
 const CORES={
   0:['#0e5078','#0f547e','#0d4c72'],
@@ -308,6 +429,12 @@ function desenhar(agora){
         const hCidade=ruido(x,y,4242);
         const pertoDaCosta=profundidade[i]===0;
         if(hCidade>0.62&&t>=6){
+          if(t<9){ // zoom afastado: forma simples, sem detalhe
+            ctx.fillStyle='#c65a3a';ctx.fillRect(px+t*0.15,py+t*0.3,t*0.7,t*0.45);
+          }else{
+            desenharSprite(hCidade>0.85?SPRITES.casaG:SPRITES.casaP,px+t/2,py+t*0.92,zoom);
+          }
+          if(false){
           // casinha voxel: parede clara, lateral sombreada, telhado colorido
           const larg=t*(0.85+hCidade*0.5),altParede=t*(0.55+hCidade*0.45);
           const bx=px+t/2-larg/2,by=py+t*0.78-altParede;
@@ -329,6 +456,7 @@ function desenhar(agora){
             ctx.fillStyle='#9fd4e8';ctx.fillRect(bx+larg*0.12,by+altParede*0.25,larg*0.18,altParede*0.3);
             ctx.fillRect(bx+larg*0.7,by+altParede*0.25,larg*0.18,altParede*0.3);
           }
+          }
         }
       }
       // cais do Centro avançando pro mar
@@ -336,7 +464,16 @@ function desenhar(agora){
         ctx.fillStyle='#9a7a55';ctx.fillRect(px+t*0.25,py,t*0.5,t+1);
         ctx.fillStyle='#7d6244';ctx.fillRect(px+t*0.25,py,t*0.12,t+1);
       }
-      if(tipo===4&&v>0.30&&!(x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44&&ruido(x,y,4242)>0.62)){ // árvores frutíferas e da mata, estilo da folha de referência
+      const naAreaTeste=mapaTravado&&x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44;
+      if(naAreaTeste&&tipo===4&&v>0.30&&ruido(x,y,4242)<=0.62){
+        if(t<8){
+          ctx.fillStyle='#2e7d32';ctx.beginPath();ctx.arc(px+t/2,py+t/2,t*0.42,0,6.29);ctx.fill();
+        }else{
+          const esp=Math.floor(ruido(x,y,777)*5);
+          const sprite=[SPRITES.mangueira,SPRITES.embauba,SPRITES.mata,SPRITES.bananeira,SPRITES.mata][esp];
+          desenharSprite(sprite,px+t/2,py+t*0.95,zoom);
+        }
+      }else if(tipo===4&&v>0.30&&!(x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44&&ruido(x,y,4242)>0.62)){ // árvores frutíferas e da mata, estilo da folha de referência
         const cx=px+t*(0.3+v*0.4),cy=py+t*0.66,r=t*(0.34+v*0.16);
         const especie=Math.floor(ruido(x,y,777)*10); // 0..9
         ctx.fillStyle='rgba(0,0,0,0.20)';
@@ -389,6 +526,8 @@ function desenhar(agora){
             ctx.beginPath();ctx.arc(cx-r*0.5,cy-r*0.82,fr*0.35,0,6.29);ctx.fill();
           }
         }
+      }else if(naAreaTeste&&tipo===2&&v>0.80&&profundidade[i]===0){
+        if(t>=8)desenharSprite(SPRITES.coqueiro,px+t/2,py+t*0.95,zoom);
       }else if(tipo===2&&v>0.86&&profundidade[i]===0){ // coqueiro na praia
         const cx=px+t*0.5,cy=py+t*0.72,r=t*0.42;
         ctx.fillStyle='rgba(0,0,0,0.18)';
