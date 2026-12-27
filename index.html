@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>365 Ilhas</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0b2a3f;font-family:system-ui,sans-serif}
+  #jogo{position:fixed;inset:0;touch-action:none;display:block}
+  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:8px;background:rgba(8,30,45,.85);padding:8px;border-radius:16px;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:5}
+  .ferramenta{width:52px;height:52px;border-radius:12px;border:2px solid transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:600;gap:2px;transition:transform .12s}
+  .ferramenta:active{transform:scale(.92)}
+  .ferramenta.ativa{border-color:#ffd166;transform:translateY(-4px)}
+  .ferramenta .cor{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+  #titulo{position:fixed;top:12px;left:14px;color:#fff;z-index:5;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
+  #titulo h1{font-size:20px;letter-spacing:.5px}
+  #titulo p{font-size:11px;opacity:.85}
+  #acoes{position:fixed;top:12px;right:14px;display:flex;gap:8px;z-index:5}
+  .acao{background:rgba(8,30,45,.85);color:#fff;border:none;padding:10px 14px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+  .acao:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<canvas id="jogo"></canvas>
+<div id="titulo"><h1>365 Ilhas</h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="acoes">
+  <button class="acao" id="btn-angra">Mapa de Angra</button>
+  <button class="acao" id="btn-aleatorio">Aleatório</button>
+  <button class="acao" id="btn-limpar">Oceano</button>
+</div>
+<div id="barra"></div>
+<script>
+// ===== 365 Ilhas — Fase 1: o mundo =====
+// Terrenos: 0 mar fundo, 1 mar raso, 2 areia, 3 grama, 4 floresta, 5 montanha, 6 neve
+const LARG=240, ALT=150, TILE=16;
+let mapa=new Uint8Array(LARG*ALT);
+let variacao=new Float32Array(LARG*ALT);
+const canvas=document.getElementById('jogo'), ctx=canvas.getContext('2d');
+let camX=0,camY=0,zoom=1,tempo=0;
+let mapaTravado=true; // no mapa de Angra o terreno não pode ser pintado
+
+function redimensionar(){canvas.width=innerWidth;canvas.height=innerHeight}
+addEventListener('resize',redimensionar);redimensionar();
+
+function ruido(x,y,semente){
+  let n=Math.sin(x*127.1+y*311.7+semente*74.7)*43758.5453;
+  return n-Math.floor(n);
+}
+function ruidoSuave(x,y,semente){
+  const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  return ruido(xi,yi,semente)*(1-u)*(1-v)+ruido(xi+1,yi,semente)*u*(1-v)+ruido(xi,yi+1,semente)*(1-u)*v+ruido(xi+1,yi+1,semente)*u*v;
+}
+function altura(x,y,semente){
+  return ruidoSuave(x/38,y/38,semente)*0.55+ruidoSuave(x/16,y/16,semente+9)*0.3+ruidoSuave(x/6,y/6,semente+20)*0.15;
+}
+function definirPorAltura(h){
+  if(h<0.34)return 0; if(h<0.42)return 1; if(h<0.47)return 2;
+  if(h<0.60)return 3; if(h<0.72)return 4; if(h<0.84)return 5; return 6;
+}
+function gerarAleatorio(){
+  mapaTravado=false;atualizarBarra();
+  const s=Math.random()*100;
+  for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+    const dx=(x-LARG/2)/(LARG/2),dy=(y-ALT/2)/(ALT/2);
+    const borda=1-Math.max(Math.abs(dx),Math.abs(dy));
+    let h=altura(x,y,s)*0.85+borda*0.25-0.08;
+    mapa[y*LARG+x]=definirPorAltura(h);
+    variacao[y*LARG+x]=ruido(x,y,s+50);
+  }
+  centralizar();
+}
+// Mapa de Angra: continente em faixa no topo, Ilha Grande embaixo, canal no meio.
+// Formato aproximado desenhado por distância a formas (elipses/curvas).
+function gerarAngra(){
+  mapaTravado=true;atualizarBarra();
+  const s=7;
+  for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+    const u=x/LARG, v=y/ALT;
+    // continente: faixa diagonal no topo, costa recortada por ruído
+    const costaContinente=0.30+0.10*Math.sin(u*9.0)+0.06*Math.sin(u*23.0+2.0)+(ruidoSuave(x/14,y/14,s)-0.5)*0.10;
+    let h=-1;
+    if(v<costaContinente){
+      const prof=(costaContinente-v)/0.30; // 0 na costa, 1 no topo (serra)
+      h=0.46+prof*0.34+(ruidoSuave(x/18,y/18,s+3)-0.5)*0.18;
+    }
+    // Ilha Grande: elipse grande centro-inferior, montanhosa
+    const ix=(u-0.52)/0.30, iy=(v-0.72)/0.21;
+    const dIlha=ix*ix+iy*iy+(ruidoSuave(x/12,y/12,s+5)-0.5)*0.35;
+    if(dIlha<1){
+      const prof=1-dIlha;
+      h=Math.max(h,0.46+prof*0.36+(ruidoSuave(x/16,y/16,s+8)-0.5)*0.16);
+    }
+    // ilhazinhas espalhadas pela baía
+    const ilhotas=[[0.16,0.55,0.035],[0.30,0.48,0.028],[0.78,0.50,0.032],[0.88,0.66,0.026],[0.10,0.78,0.03],[0.92,0.86,0.024],[0.68,0.42,0.02]];
+    for(const [cx,cy,r] of ilhotas){
+      const dx=(u-cx)/r,dy=(v-cy)/(r*0.75),d=dx*dx+dy*dy;
+      if(d<1)h=Math.max(h,0.47+(1-d)*0.35);
+    }
+    if(h<0)h=0.18+ruidoSuave(x/20,y/20,s+11)*0.16; // fundo do mar variado
+    h=Math.min(h,0.83); // Angra não tem neve: teto abaixo do nível de neve
+    mapa[y*LARG+x]=definirPorAltura(h);
+    variacao[y*LARG+x]=ruido(x,y,s+50);
+  }
+  centralizar();
+}
+function limpar(){
+  mapaTravado=false;atualizarBarra();
+  for(let i=0;i<mapa.length;i++){mapa[i]=0;variacao[i]=Math.random()}
+  centralizar();
+}
+function centralizar(){
+  zoom=Math.min(canvas.width/(LARG*TILE),canvas.height/(ALT*TILE))*1.02;
+  camX=(canvas.width-LARG*TILE*zoom)/2;
+  camY=(canvas.height-ALT*TILE*zoom)/2;
+}
+
+// ===== desenho =====
+const CORES={
+  0:['#0d4d73','#0e527a','#0c476b'],
+  1:['#1b8aa5','#1e93ae','#18809a'],
+  2:['#ecd9a0','#f2e2ac','#e6d194'],
+  3:['#6fbf4a','#79c854','#65b442'],
+  4:['#3e8f3a','#459a40','#378234'],
+  5:['#8a8378','#948d81','#7f786d'],
+  6:['#f4f7f7','#ffffff','#e9f0f0']
+};
+function corDoTile(t,v){
+  const lista=CORES[t];
+  return lista[Math.floor(v*lista.length)%lista.length];
+}
+function desenhar(){
+  tempo+=0.016;
+  ctx.fillStyle='#0b2a3f';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const t=TILE*zoom;
+  const x0=Math.max(0,Math.floor(-camX/t)),x1=Math.min(LARG-1,Math.ceil((canvas.width-camX)/t));
+  const y0=Math.max(0,Math.floor(-camY/t)),y1=Math.min(ALT-1,Math.ceil((canvas.height-camY)/t));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const i=y*LARG+x,tipo=mapa[i],v=variacao[i];
+    const px=camX+x*t,py=camY+y*t;
+    ctx.fillStyle=corDoTile(tipo,v);
+    ctx.fillRect(px,py,t+1,t+1);
+    // espuma na beira: areia/grama encostando no mar raso ganha brilho; mar raso encostando na areia ganha espuma animada
+    if(tipo===1){
+      const vizinhoTerra=(x>0&&mapa[i-1]>=2)||(x<LARG-1&&mapa[i+1]>=2)||(y>0&&mapa[i-LARG]>=2)||(y<ALT-1&&mapa[i+LARG]>=2);
+      if(vizinhoTerra){
+        const pulso=0.35+0.30*Math.sin(tempo*2.2+v*6.28);
+        ctx.fillStyle=`rgba(255,255,255,${pulso})`;
+        ctx.fillRect(px,py,t+1,t+1);
+      }else if(v>0.93){
+        ctx.fillStyle='rgba(255,255,255,0.25)';
+        ctx.fillRect(px+t*0.2,py+t*0.45,t*0.6,Math.max(1,t*0.08));
+      }
+    }
+    // sombra suave: tile mais alto projeta sombra no de baixo
+    if(y<ALT-1&&mapa[i+LARG]<tipo&&tipo>=3){
+      ctx.fillStyle='rgba(0,0,0,0.18)';
+      ctx.fillRect(px,py+t*0.82,t+1,t*0.18);
+    }
+    // detalhes por terreno quando o zoom permite
+    if(t>=9){
+      if(tipo===4&&v>0.35){ // árvore
+        const cx=px+t*(0.3+v*0.4),cy=py+t*0.62,r=t*(0.30+v*0.12);
+        ctx.fillStyle='rgba(0,0,0,0.20)';
+        ctx.beginPath();ctx.ellipse(cx+r*0.25,cy+r*0.55,r*0.9,r*0.35,0,0,6.29);ctx.fill();
+        ctx.fillStyle='#6b4a2b';ctx.fillRect(cx-t*0.05,cy,t*0.1,t*0.22);
+        ctx.fillStyle=v>0.7?'#2e7d32':'#35963c';
+        ctx.beginPath();ctx.arc(cx,cy-r*0.35,r,0,6.29);ctx.fill();
+        ctx.fillStyle='rgba(255,255,200,0.20)';
+        ctx.beginPath();ctx.arc(cx-r*0.35,cy-r*0.65,r*0.45,0,6.29);ctx.fill();
+      }else if(tipo===3&&v>0.90){ // florzinha / moita
+        ctx.fillStyle=v>0.96?'#ffd1e8':'#fff3a0';
+        ctx.fillRect(px+t*0.42,py+t*0.42,Math.max(2,t*0.16),Math.max(2,t*0.16));
+      }else if(tipo===5&&v>0.55){ // pedra na montanha
+        ctx.fillStyle='rgba(255,255,255,0.22)';
+        ctx.beginPath();ctx.moveTo(px+t*0.5,py+t*0.18);ctx.lineTo(px+t*0.82,py+t*0.8);ctx.lineTo(px+t*0.18,py+t*0.8);ctx.closePath();ctx.fill();
+      }else if(tipo===2&&v>0.92){ // concha / detalhe na areia
+        ctx.fillStyle='rgba(190,150,90,0.55)';
+        ctx.fillRect(px+t*0.4,py+t*0.45,Math.max(2,t*0.2),Math.max(1,t*0.1));
+      }
+    }
+  }
+  requestAnimationFrame(desenhar);
+}
+
+// ===== ferramentas de pintar =====
+const FERRAMENTAS=[
+  {nome:'Mar',tipo:0,cor:'#0d4d73',raio:3},
+  {nome:'Areia',tipo:2,cor:'#ecd9a0',raio:2},
+  {nome:'Grama',tipo:3,cor:'#6fbf4a',raio:2},
+  {nome:'Floresta',tipo:4,cor:'#2e7d32',raio:2},
+  {nome:'Montanha',tipo:5,cor:'#8a8378',raio:2},
+  {nome:'Neve',tipo:6,cor:'#f4f7f7',raio:1}
+];
+let ferramentaAtual=FERRAMENTAS[2];
+function atualizarBarra(){
+  const barra=document.getElementById('barra');
+  if(barra)barra.style.display=mapaTravado?'none':'flex';
+  const sub=document.querySelector('#titulo p');
+  if(sub)sub.textContent=mapaTravado
+    ? 'Mapa de Angra — terreno travado pra Angra continuar sendo Angra · pinça pra zoom, dois dedos pra navegar'
+    : 'Mapa livre — pinte o mundo com o dedo · pinça pra zoom, dois dedos pra navegar';
+}
+const barra=document.getElementById('barra');
+for(const f of FERRAMENTAS){
+  const b=document.createElement('button');
+  b.className='ferramenta'+(f===ferramentaAtual?' ativa':'');
+  b.innerHTML=`<span class="cor" style="background:${f.cor}"></span>${f.nome}`;
+  b.onclick=()=>{ferramentaAtual=f;document.querySelectorAll('.ferramenta').forEach(e=>e.classList.remove('ativa'));b.classList.add('ativa')};
+  barra.appendChild(b);
+}
+function pintar(px,py){
+  if(mapaTravado)return; // Angra continua sendo Angra
+  const t=TILE*zoom;
+  const cx=Math.floor((px-camX)/t),cy=Math.floor((py-camY)/t);
+  const r=ferramentaAtual.raio;
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){
+    if(x<0||y<0||x>=LARG||y>=ALT)continue;
+    const d=Math.hypot(x-cx,y-cy);
+    if(d<=r+Math.random()*0.6){
+      const i=y*LARG+x;
+      // pintar grama/floresta/montanha sobre o mar levanta terra com areia na borda
+      mapa[i]=ferramentaAtual.tipo;
+      if(ferramentaAtual.tipo>=3){
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nx=x+dx,ny=y+dy;
+          if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&mapa[ny*LARG+nx]<=1)mapa[ny*LARG+nx]=2;
+        }
+      }
+      if(ferramentaAtual.tipo===0){
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nx=x+dx,ny=y+dy;
+          if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&mapa[ny*LARG+nx]===2)mapa[ny*LARG+nx]=1;
+        }
+      }
+    }
+  }
+}
+
+// ===== controles: pintar (1 dedo / botão esquerdo), navegar (2 dedos / botão direito), zoom (pinça / roda) =====
+const ponteiros=new Map();
+let ultimoPinca=0;
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  ponteiros.set(e.pointerId,{x:e.clientX,y:e.clientY,botao:e.button});
+  if(ponteiros.size===1&&e.button===0)pintar(e.clientX,e.clientY);
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=ponteiros.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  p.x=e.clientX;p.y=e.clientY;
+  if(ponteiros.size===2){
+    const pts=[...ponteiros.values()];
+    const dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    if(ultimoPinca>0){
+      const mx=(pts[0].x+pts[1].x)/2,my=(pts[0].y+pts[1].y)/2;
+      aplicarZoom(dist/ultimoPinca,mx,my);
+    }
+    ultimoPinca=dist;
+    camX+=dx/2;camY+=dy/2;
+  }else if(p.botao===2||p.botao===1){
+    camX+=dx;camY+=dy;
+  }else{
+    pintar(e.clientX,e.clientY);
+  }
+});
+function soltar(e){ponteiros.delete(e.pointerId);if(ponteiros.size<2)ultimoPinca=0}
+canvas.addEventListener('pointerup',soltar);
+canvas.addEventListener('pointercancel',soltar);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+function aplicarZoom(fator,mx,my){
+  const novo=Math.min(4,Math.max(0.15,zoom*fator));
+  const real=novo/zoom;
+  camX=mx-(mx-camX)*real;
+  camY=my-(my-camY)*real;
+  zoom=novo;
+}
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  aplicarZoom(e.deltaY<0?1.12:0.89,e.clientX,e.clientY);
+},{passive:false});
+
+document.getElementById('btn-angra').onclick=gerarAngra;
+document.getElementById('btn-aleatorio').onclick=gerarAleatorio;
+document.getElementById('btn-limpar').onclick=limpar;
+
+gerarAngra();
+atualizarBarra();
+desenhar();
+</script>
+</body>
+</html>
