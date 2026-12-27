@@ -145,7 +145,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v58</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v59</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -183,7 +183,7 @@
 <button id="inicio-cla">🏕 Fundar meu primeiro clã</button>
 <button id="inicio-povoar" class="sec">🌍 Povoar Angra — 4 clãs</button></div>
 <div id="ficha"><button class="fechar" id="ficha-fechar" aria-label="Fechar ficha">✕</button><div id="ficha-corpo"></div><button class="fechar-grande" id="ficha-fechar-2">FECHAR ✕</button></div>
-<div id="historia"><div class="caixa"><h2>HISTÓRIA DAS ILHAS</h2><p class="sub">Tudo que aconteceu, ano a ano — do primeiro clã à bomba.</p><div id="historia-lista"></div><button id="historia-fechar">Fechar</button></div></div>
+<div id="historia"><div class="caixa"><h2>HISTÓRIA DAS ILHAS</h2><p class="sub">Tudo que aconteceu, ano a ano — do primeiro clã às estrelas — sem recomeço, a história só anda pra frente.</p><div id="historia-lista"></div><button id="historia-fechar">Fechar</button></div></div>
 <div id="almanaque"><div class="caixa"><h2>ALMANAQUE DAS ILHAS</h2><div id="almanaque-corpo"></div>
 <button onclick="document.getElementById('almanaque').style.display='none'">Fechar</button></div></div>
 
@@ -714,8 +714,13 @@ const ERAS=[
  {nome:'Era das Navegações',ano:330,titulo:'Governador',roupa:'#1f6f8b',casa:'colonial',desc:'Navios ligam Angra ao mundo e o porto ferve.'},
  {nome:'Era Industrial',ano:455,titulo:'Ditador',roupa:'#555f6b',casa:'fabrica',desc:'Fábricas, fumaça e ambição: a tensão entre clãs sobe.'},
  {nome:'Era Moderna',ano:590,titulo:'Presidente',roupa:'#2471a3',casa:'predio',desc:'Cidades, eleições e tecnologia em toda a baía.'},
- {nome:'Era do Futuro',ano:730,titulo:'Presidente',roupa:'#8e44ad',casa:'futuro',desc:'Robôs e energia limpa — mas o poder de destruir também cresceu.'}
+ {nome:'Era do Futuro',ano:730,titulo:'Presidente',roupa:'#8e44ad',casa:'futuro',desc:'Robôs, energia limpa e cidades de luz sobre a baía.'},
+ {nome:'Era Espacial',ano:900,titulo:'Comandante',roupa:'#54e0ff',casa:'futuro',desc:'Foguetes partem das ilhas, satélites vigiam a baía e a ciência vira o motor do povo.'},
+ {nome:'Era Interestelar',ano:1120,titulo:'Almirante',roupa:'#c39bff',casa:'futuro',desc:'Naves ligam Angra às estrelas — e a civilização continua evoluindo, nível após nível, sem parar.'}
 ];
+/* depois da última era, o progresso vira NÍVEL de civilização infinito */
+function nivelCivilizacao(cla){const base=ERAS[ERAS.length-1].ano;return cla.progresso>base?1+Math.floor((cla.progresso-base)/180):0}
+function nomeEraCla(cla){const n=nivelCivilizacao(cla);return ERAS[cla.era||0].nome+(n>0?' · Nível '+n:'')}
 const NOMES=['Aruan','Iara','Caíque','Moema','Tupã','Jurema','Rudá','Anahí','Cauã','Potira','Ubiratã','Aracy','Iberê','Mairá','Tainá','Guaraci','Jaci','Peri','Cecília','Otávio','Lívia','Heitor','Aurora','Gael','Maitê','Theo','Alice','Davi','Helena','Miguel','Valentina','Bernardo','Laura','Arthur','Manuela','Samuel','Sophia','Enzo','Isabella','Rafael','Beatriz','Gustavo','Mariana','Felipe','Larissa','Bruno','Camila','Diego','Fernanda','Lucas'];
 const CLAS_BASE=[
  {nome:'Clã do Centro',cor:'#e74c3c',u:0.47,v:0.26},
@@ -728,8 +733,8 @@ let territorio=new Int16Array(LARG*ALT).fill(-1),territorioForca=new Float32Arra
 let usoSolo=new Uint8Array(LARG*ALT),crescimento=new Uint8Array(LARG*ALT); // 1 roça,2 estrada,3 clareira/quintal,4 queimado
 let fogos=new Map(),projeteis=[],relogioTerritorio=0,relogioFogo=0,totalRocas=0;
 let veiculos=[],relogioVeiculos=0;
-const VEICULO_NOME=['','Carroça','Carro romano','Carroça medieval','Charrete','Carro antigo','Carro moderno','Pod elétrico do futuro'];
-const VEICULO_VEL=[0,1.6,2.0,2.2,2.6,4.2,5.0,7.0];
+const VEICULO_NOME=['','Carroça','Carro romano','Carroça medieval','Charrete','Carro antigo','Carro moderno','Pod elétrico do futuro','Nave orbital','Transporte interestelar'];
+const VEICULO_VEL=[0,1.6,2.0,2.2,2.6,4.2,5.0,7.0,8.5,10.0];
 
 /* caminho em terra firme (A*): veiculo nunca cruza agua nem serra, contorna a costa */
 function caminhoTerra(x0,y0,x1,y1){
@@ -782,7 +787,6 @@ function caminhoTerra(x0,y0,x1,y1){
   return suave;
 }
 function garantirVeiculos(cla){
-  if(bomba)return; // pos-explosao nao renasce frota
   if(guerra&&(guerra.a===cla||guerra.b===cla))return; // nem no meio da guerra
   const era=cla.era||0,pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   const alvo=era===0||pop===0?0:Math.min(6,1+Math.floor(pop/11)); // frota cresce com a cidade
@@ -861,7 +865,7 @@ function desenharVeiculo(v,t){
   const era=v.cla.era||0,px=camX+v.x*t,py=camY+v.y*t,s=Math.max(0.4,t/16);
   const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+(v.dir>0?x:-x-w)*s,py+y*s,w*s,h*s)};
   r(-8,-0.6,16,1.8,'rgba(20,40,25,0.30)');
-  if(era===7){r(-8,-6,16,4.6,'#cfd8ff');r(-8,-6,16,1.4,'#54e0ff');r(-5,-4.4,10,2,'#54e0ff');return}
+  if(era>=7){r(-8,-6,16,4.6,'#cfd8ff');r(-8,-6,16,1.4,'#54e0ff');r(-5,-4.4,10,2,'#54e0ff');return}
   if(era===6){ // carro moderno arredondado, farol à noite
     r(-9,-4.6,18,3.8,v.cla.cor);r(-5.4,-7.6,10,3.4,v.cla.cor);r(-4.4,-7,8,2.4,(horaDia>18||horaDia<6)?'#FFE9A8':'#9fd4e8');
     r(-6.4,-1.6,3.6,3.6,'#14181c');r(3,-1.6,3.6,3.6,'#14181c');r(-5.4,-0.7,1.6,1.6,'#cfd8dc');r(4,-0.7,1.6,1.6,'#cfd8dc');
@@ -892,9 +896,9 @@ function pintarTerritorio(){
     const p=i*4;d[p]=parseInt(cor.slice(1,3),16);d[p+1]=parseInt(cor.slice(3,5),16);d[p+2]=parseInt(cor.slice(5,7),16);d[p+3]=a}
   g.putImageData(img,0,0);territorioSujo=false;
 }let objetivoEtapa=0;let diario=[];let seguindo=null;let horaDia=9,somLigado=false,audioCtx=null;
-let ano=0,eraAtual=0,velocidade=1,ciclo=1,tensao=0,guerra=null,bomba=null,poderArmado=null,selecionado=null,miraMundo=null;
+let ano=0,eraAtual=0,velocidade=1,tensao=0,guerra=null,poderArmado=null,selecionado=null,miraMundo=null;
 let relogioHud=0;
-let recordes={maiorPop:0,conquistas:0,guerras:0,bombas:0};
+let recordes={maiorPop:0,conquistas:0,guerras:0};
 function terraEm(x,y){const tx=Math.floor(x),ty=Math.floor(y);return tx>=0&&ty>=0&&tx<LARG&&ty<ALT&&mapa[ty*LARG+tx]>=2&&mapa[ty*LARG+tx]<=5}
 function tilePerto(u,v,raio){
   const cx=Math.floor(u*LARG),cy=Math.floor(v*ALT);
@@ -1016,9 +1020,9 @@ function animaisSelvagens(){
   }
 }
 function reiniciarSim(){
-  recordes={maiorPop:0,conquistas:0,guerras:0,bombas:0};
+  recordes={maiorPop:0,conquistas:0,guerras:0};
   territorio.fill(-1);territorioForca.fill(0);usoSolo.fill(0);crescimento.fill(0);totalRocas=0;fogos.clear();projeteis=[];veiculos=[];
-  pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;bomba=null;selecionado=null;horaDia=9;ciclo=1;diario=[];seguindo=null;poderArmado=null;avisosTensao={};
+  pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;selecionado=null;horaDia=9;diario=[];seguindo=null;poderArmado=null;avisosTensao={};
   barcos=[];
   for(let k=0;k<5;k++){
     let pos=null,guard=0;
@@ -1083,7 +1087,7 @@ let eventoAlvo=null;
 function registrarHistoria(txt){
   const a=Math.floor(ano);
   if(diario.length&&diario[0].ano===a&&diario[0].txt===txt)return;
-  diario.unshift({ano:a,ciclo:ciclo,txt:txt});diario=diario.slice(0,500);
+  diario.unshift({ano:a,txt:txt});diario=diario.slice(0,500);
 }
 function mostrarEvento(txt,ms,alvo,gravar){
   if(gravar!==false)registrarHistoria(txt);
@@ -1111,11 +1115,11 @@ function desenharMinimapa(){
 }
 function atualizarHud(){
   const a=document.getElementById('hud-ano'),e=document.getElementById('hud-era'),p=document.getElementById('hud-pop');
-  if(a)a.textContent='Ano '+Math.floor(ano)+(ciclo>1?' · Ciclo '+ciclo:'');
+  if(a)a.textContent='Ano '+Math.floor(ano);
   if(e)e.textContent=clas.length?ERAS[eraAtual].nome:'Sem povo ainda';
   const ht=document.getElementById('hud-tensao');
   if(ht){
-    if(tensao>4||guerra||bomba){ht.style.display='inline-flex';ht.innerHTML='⚠ Tensão <span class="barra-t"><i style="width:'+Math.min(100,Math.round(bomba?100:tensao))+'%"></i></span>'}
+    if(tensao>4||guerra){ht.style.display='inline-flex';ht.innerHTML='⚠ Tensão <span class="barra-t"><i style="width:'+Math.min(100,Math.round(tensao))+'%"></i></span>'}
     else ht.style.display='none';
   }
   if(p)p.textContent='Pop. '+pessoas.filter(x=>x.vivo).length+' · 🐾 '+animais.filter(x=>x.vivo).length+' · 🍞 '+Math.floor(clas.reduce((s,c)=>s+(c.comida||0),0));
@@ -1126,13 +1130,13 @@ function atualizarHud(){
     if(faixa.dataset.chave!==chave){
       faixa.dataset.chave=chave;faixa.innerHTML='';
       for(const c of vivos){
-        const prox=c.era<7?ERAS[c.era+1]:null;
-        const frac=prox?Math.max(0,Math.min(1,(c.progresso-ERAS[c.era].ano)/(prox.ano-ERAS[c.era].ano))):1;
+        const prox=c.era<ERAS.length-1?ERAS[c.era+1]:null;
+        const frac=prox?Math.max(0,Math.min(1,(c.progresso-ERAS[c.era].ano)/(prox.ano-ERAS[c.era].ano))):((c.progresso-ERAS[c.era].ano)%180)/180;
         const b=document.createElement('button');b.className='chip-cla';b.style.borderColor=c.cor;
         const popC=pessoas.filter(x=>x.cla===c&&x.vivo).length;
         const etaSeg=prox?Math.ceil((prox.ano-c.progresso)/(0.25*c.ritmo*(0.75+Math.min(30,popC)/60)*Math.max(1,velocidade))):0;
         const etaTxt=prox?(' · ⏳'+(etaSeg>=120?Math.ceil(etaSeg/60)+'min':etaSeg+'s')):'';
-        b.innerHTML='<b style="color:'+c.cor+'">●</b> '+c.nome.replace('Clã ','')+' · '+ERAS[c.era].nome.replace('Era ','')+etaTxt
+        b.innerHTML='<b style="color:'+c.cor+'">●</b> '+c.nome.replace('Clã ','')+' · '+nomeEraCla(c).replace('Era ','')+etaTxt
           +'<br>'+pessoas.filter(x=>x.cla===c&&x.vivo).length+' pessoas · 🏴 '+(c.territorioTiles||0)
           +'<span class="prog"><i style="width:'+Math.round(frac*100)+'%;background:'+c.cor+'"></i></span>';
         b.onclick=()=>{zoom=Math.max(zoom,0.9);camX=larguraTela()/2-c.cx*TILE*zoom;camY=alturaTela()/2-c.cy*TILE*zoom;seguindo=null};
@@ -1766,10 +1770,12 @@ function atualizarSim(dt){
       lancarBarcos(cla,1);montarAlmanaque();
     }
     if(pop>0&&cla.era>eraAtual)eraAtual=cla.era;
+    const nivel=nivelCivilizacao(cla);
+    if(nivel>(cla.nivel||0)){cla.nivel=nivel;mostrarEvento('🚀 '+cla.nome+' alcançou o Nível '+nivel+' de civilização interestelar! A evolução não para.',7000);lancarBarcos(cla,1);montarAlmanaque()}
   }
   // tensão visível, com avisos antes de virar guerra
   const vivosCla=clas.filter(c=>pessoas.some(p=>p.cla===c&&p.vivo));
-  if(eraAtual>=5&&vivosCla.length>=2&&!guerra&&!bomba){
+  if(eraAtual>=5&&vivosCla.length>=2&&!guerra){
     const eras=vivosCla.map(c=>c.era);
     const diferenca=Math.max(...eras)-Math.min(...eras);
     tensao+=passo*(0.055+eraAtual*0.02+diferenca*0.032);
@@ -1778,7 +1784,7 @@ function atualizarSim(dt){
         avisosTensao[marca]=true;
         mostrarEvento(marca===50?'📰 Jornais falam em crise entre os clãs. A tensão está subindo (barra no topo).':
           marca===75?'🚨 Tropas se movem nas fronteiras. Diplomatas tentam evitar a guerra...':
-          '☢ ALERTA: inteligência detectou preparativos militares. A guerra parece inevitável!',7000);
+          '🚨 ALERTA: inteligência detectou preparativos militares. A guerra parece inevitável!',7000);
         tocarTom(marca===90?220:440,0.5,'triangle');
       }
     }
@@ -1790,7 +1796,7 @@ function atualizarSim(dt){
       avancarObjetivo(6);mostrarEvento('⚔ GUERRA! '+guerra.a.nome+' ('+ERAS[guerra.a.era].nome+') atacou o '+guerra.b.nome+' ('+ERAS[guerra.b.era].nome+')!',8000,{x:guerra.b.cx,y:guerra.b.cy});
       tocarTom(160,0.8,'sawtooth');
     }
-  }else if(!guerra&&!bomba)tensao=Math.max(0,tensao-passo*0.35);
+  }else if(!guerra)tensao=Math.max(0,tensao-passo*0.35);
   if(guerra){
     guerra.tempo+=passo;tensao=Math.min(100,tensao+passo*1.2);
     // mortes vêm do combate de verdade (HP/dano), não de sorteio
@@ -1801,63 +1807,10 @@ function atualizarSim(dt){
       guerra=null;tensao=18;avisosTensao={};
       conquistarVila(vencedor,perdedor);
     }
-    const atacante=guerra?(guerra.a.era>=guerra.b.era?guerra.a:guerra.b):null;
-    const alvo=atacante?(atacante===guerra.a?guerra.b:guerra.a):null;
-    if(guerra&&guerra.tempo>40&&atacante.era>=7&&!bomba){
-      // a bomba NÃO vem do nada: sirene, avião atravessa a baía, míssil cai
-      bomba={x:alvo.cx,y:alvo.cy,tempo:0,explodiu:false,atacante:atacante,alvo:alvo,
-             aviaoX:atacante.cx,aviaoY:atacante.cy};
-      guerra=null;
-      mostrarEvento('🚨 SIRENES! O '+atacante.nome+' lançou um avião bombardeiro rumo ao '+alvo.nome+'! Todos aos abrigos!',9000);
-      tocarTom(880,0.7,'square');setTimeout(()=>tocarTom(660,0.7,'square'),750);setTimeout(()=>tocarTom(880,0.9,'square'),1500);
-    }else if(guerra&&guerra.tempo>(guerra.duracao||34)){
+    if(guerra&&guerra.tempo>(guerra.duracao||34)){
       guerra=null;tensao=25;avisosTensao={};
       for(const p of pessoas)if(p.vivo&&(p.estado.includes('lutando')||p.estado.includes('atirando')||p.estado==='guerreando')){p.estado='voltando pra casa';p.tx=p.cla.cx;p.ty=p.cla.cy;p.espera=0}
       mostrarEvento('🕊 Trégua! Os clãs depuseram as armas e as ilhas respiram.');
-    }
-  }
-  if(bomba){
-    bomba.tempo+=passo;
-    if(bomba.tempo>2.6&&bomba.tempo<2.75)mostrarEvento('✈ O bombardeiro está sobre a baía... dá pra ver ele chegando!',4200);
-    if(bomba.tempo>5.2&&!bomba.explodiu){
-      bomba.explodiu=true;recordes.bombas++;
-      veiculos=[];barcos=barcos.filter(b=>!b.cla); // frota some na explosao, nao so no novo ciclo
-      for(const p of pessoas){
-        const d=Math.hypot(p.x-bomba.x,p.y-bomba.y);
-        if(d<17&&Math.random()<0.72)p.vivo=false;
-      }
-      for(const a of animais)if(Math.hypot(a.x-bomba.x,a.y-bomba.y)<17&&Math.random()<0.8)a.vivo=false;
-      efeitos.push({tipo:'explosao',x:bomba.x,y:bomba.y,tempo:0,dur:4.5});
-      // só o raio da explosão é destruído: vira ruína; o resto do mapa fica de pé
-      for(const c of casas){
-        const d=Math.hypot(c.x-bomba.x,c.y-bomba.y);
-        if(d<7&&Math.random()<0.5)c.apagada=true; // epicentro: some
-        else if(d<17){c.ruina=true;c.pronta=false;c.progresso=0;c.madeira=0;delete c.eraAlvo}
-      }
-      casas=casas.filter(c=>!c.apagada);
-      for(const o of obras){const d=Math.hypot(o.x-bomba.x,o.y-bomba.y);if(d<17){o.ruina=true;o.pronta=false;o.progresso=0;o.madeira=0;delete o.eraAlvo}}
-      for(const p of pessoas)if(p.tarefa&&p.tarefa.obra&&(p.tarefa.obra.ruina||p.tarefa.obra.apagada)){p.tarefa=null;p.carregando=null;p.estado='fugindo da explosão';p.espera=1}
-      // sempre sobra gente pra recomeçar: quem estava longe ou abrigado sobrevive
-      let sobreviventes=pessoas.filter(p=>p.vivo);
-      if(sobreviventes.length<14){
-        const candidatos=pessoas.filter(p=>!p.vivo).sort((a,b)=>Math.hypot(b.x-bomba.x,b.y-bomba.y)-Math.hypot(a.x-bomba.x,a.y-bomba.y));
-        for(const c of candidatos.slice(0,14-sobreviventes.length)){c.vivo=true;c.fome=70;c.energia=70}
-      }
-      mostrarEvento('☢ BOMBA ATÔMICA! O '+bomba.atacante.nome+' destruiu a capital do '+bomba.alvo.nome+'.',10000);
-      tocarTom(45,1.6,'sawtooth');
-    }
-    if(bomba.tempo>11){
-      bomba=null;ciclo++;ano=0;tensao=0;avisosTensao={};
-      // novo ciclo NÃO apaga o mapa: casas fora do raio ficam como ruínas da era
-      // anterior, que o povo novo pode reconstruir por cima (obra mais barata)
-      for(const c of casas){c.ruina=true;c.pronta=false;c.progresso=0;c.madeira=0;delete c.eraAlvo}
-      for(const o of obras){o.ruina=true;o.pronta=false;o.progresso=0;o.madeira=0;delete o.eraAlvo}
-      barcos=barcos.filter(b=>!b.cla).slice(0,5);veiculos=[];
-      for(const b of barcos)b.era=0;
-      for(const cla of clas){cla.progresso=0;cla.era=0;cla.madeira=0;cla._veiculoAnunciado=false;elegerLider(cla)}
-      eraAtual=0;
-      mostrarEvento('🌱 Novo ciclo: os sobreviventes recomeçam na Era da Caverna, cada clã no seu ritmo de novo.',9000);
-      montarAlmanaque();
     }
   }
   // pessoas
@@ -2071,7 +2024,6 @@ function atualizarSim(dt){
   relogioHud+=dt;recordes.maiorPop=Math.max(recordes.maiorPop,pessoas.filter(p=>p.vivo).length);relogioMinimapa+=dt;if(relogioMinimapa>0.8){relogioMinimapa=0;desenharMinimapa()}
   if(relogioHud>0.25){relogioHud=0;atualizarHud();if(selecionado&&!selecionado.vivo){mostrarEvento('🕯 '+selecionado.nome+' morreu. A ficha foi fechada.',4000);fecharFicha()}else if(selecionado)mostrarFicha(selecionado)}
 }
-function bombaNome(){return clas[0]?clas[0].nome:'clã'}
 function desenharCasa(casa,t){
   if(casa.ruina){ // escombro: parede quebrada, pedra e mato tomando conta
     const px=camX+casa.x*t,py=camY+casa.y*t,s=t/16*ESCALA_CASA[casa.era||0];
@@ -2223,7 +2175,7 @@ function desenharObra(o,t){
   }
   else if(o.tipo==='aeroporto'){
     // pista longa no chão + terminal + torre; avião/drone circulando
-    ctx.fillStyle=era===7?'#5a6b8a':'#455a64';ctx.fillRect(px-30*s,py-3*s,60*s,7*s);
+    ctx.fillStyle=era>=7?'#5a6b8a':'#455a64';ctx.fillRect(px-30*s,py-3*s,60*s,7*s);
     ctx.fillStyle='#ffffff';for(let k=0;k<7;k++)ctx.fillRect(px+(-27+k*8.6)*s,py-0.2*s,4.6*s,1.1*s);
     if(era===6){r(-12,-18,20,15,'#dfe7ec');r(-12,-21,20,3.4,'#2471a3');for(let k=0;k<3;k++)r(-9.6+k*6.2,-14,4.4,6,jan);
       r(11,-30,4.4,27,'#eceff1');r(9.4,-34,7.6,4.6,'#54b9d9');
@@ -2401,9 +2353,9 @@ function desenharBarco(b,t){
     r(-11,-4,22,4.4,'#455a64');r(-11,-4,22,1.2,'#b85e42');
     r(-8,-8.6,6,4.8,'#d35400');r(-1,-8.6,6,4.8,'#2980b9');r(6,-10.6,4.4,6.8,'#eceff1');
   }else{ // navio moderno / do futuro
-    r(-11,-3.8,22,4.2,era===7?'#cfd8ff':'#eceff1');r(-11,-3.8,22,1.4,b.cor);
+    r(-11,-3.8,22,4.2,era>=7?'#cfd8ff':'#eceff1');r(-11,-3.8,22,1.4,b.cor);
     r(4,-10,6,6.4,'#ffffff');r(4.8,-8.8,4.4,2,'#54e0ff');
-    if(era===7)r(-9,-7,10,2.2,'rgba(84,224,255,0.8)');
+    if(era>=7)r(-9,-7,10,2.2,'rgba(84,224,255,0.8)');
   }
 }
 function desenharNuvemChuva(e,t){
@@ -2612,27 +2564,6 @@ function desenharSim(t){
     const g=ctx.createRadialGradient(gx,gy,2,gx,gy,t*3.2);
     g.addColorStop(0,'rgba(255,170,60,0.30)');g.addColorStop(1,'rgba(255,170,60,0)');
     ctx.fillStyle=g;ctx.fillRect(gx-t*3.2,gy-t*3.2,t*6.4,t*6.4)}
-  if(bomba&&!bomba.explodiu){
-    const f=Math.min(1,bomba.tempo/5.2);
-    const ax=camX+(bomba.aviaoX+(bomba.x-bomba.aviaoX)*f)*t;
-    const ay=camY+(bomba.aviaoY+(bomba.y-bomba.aviaoY)*f)*t-t*7;
-    const dir=bomba.x>=bomba.aviaoX?1:-1,s=Math.max(0.8,t/16);
-    const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(ax+(dir>0?x:-x-w)*s,ay+y*s,w*s,h*s)};
-    r(-14,-2.4,28,4.8,'#455a64');r(10,-1.6,6,3.2,'#37474f');
-    r(-3,-9,7,7,'#546e7a');r(-14,-7,5,5,'#37474f');r(2,-3.4,6,2.4,'#b0bec5');
-    if(bomba.tempo>4.1){ // míssil soltando e caindo no alvo
-      const mf=(bomba.tempo-4.1)/1.1;
-      const mx=camX+bomba.x*t,my=ay+(camY+bomba.y*t-ay)*mf;
-      ctx.fillStyle='#263238';ctx.fillRect(mx-3,my-10,6,14);
-      ctx.fillStyle='#e74c3c';ctx.fillRect(mx-3,my+2,6,3);
-      ctx.fillStyle='rgba(255,160,60,0.8)';ctx.fillRect(mx-2,my-16,4,6);
-    }
-    if(Math.floor(tempo*2)%2===0){
-      ctx.fillStyle='rgba(192,57,43,0.92)';ctx.fillRect(larguraTela()/2-170,54,340,34);
-      ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.textAlign='center';
-      ctx.fillText('🚨 ALERTA DE BOMBARDEIO 🚨',larguraTela()/2,76);ctx.textAlign='left';
-    }
-  }
 }
 function tracoNome(v,baixo,alto){return v<0.33?baixo:(v>0.66?alto:'equilibrado')}
 function fecharFicha(){
@@ -2708,7 +2639,7 @@ function mostrarFichaCasa(c){
   selecionado=null;
   const el=document.getElementById('ficha'),corpo=document.getElementById('ficha-corpo');
   const cla=c.cla,pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
-  const prox=cla.era<7?ERAS[cla.era+1]:null;
+  const prox=cla.era<ERAS.length-1?ERAS[cla.era+1]:null;
   corpo.dataset.chave='casa';
   corpo.innerHTML='<h2>'+(c.ruina?'🏚 Ruína':(c.pronta?'🏠 Construção':'🚧 Obra'))+' — '+ERAS[c.era].nome+'</h2>'
     +cla.nome+' · '+pop+' pessoas · '+ritmoNome(cla.ritmo)+'<br>'
@@ -2927,7 +2858,7 @@ function salvarMundo(){
     const idxCla=c=>clas.indexOf(c);
     const dados={
       v:1,mapa:mapaParaTexto(),mapaTravado:mapaTravado,
-      ano:ano,ciclo:ciclo,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,
+      ano:ano,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,
       diario:diario,recordes:recordes,camX:camX,camY:camY,zoom:zoom,
       clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]})),
       pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0,embarcado:!!p.embarcado})),
@@ -2954,8 +2885,8 @@ function carregarMundo(){
     for(let i=0;i<bin.length;i++)mapa[i]=bin.charCodeAt(i);
     for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++)variacao[y*LARG+x]=ruido(x,y,57);
     mapaTravado=!!d.mapaTravado;atualizarBarra();
-    ano=d.ano||0;ciclo=d.ciclo||1;tensao=d.tensao||0;horaDia=d.horaDia==null?9:d.horaDia;
-    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0,bombas:0};
+    ano=d.ano||0;tensao=Math.min(d.tensao||0,60); /* save antigo migra: mundo continua, sem reset */horaDia=d.horaDia==null?9:d.horaDia;
+    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0};delete recordes.bombas;
     clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]}));
     pessoas=(d.pessoas||[]).filter(p=>clas[p.cla]).map(p=>({
       id:p.id||proximaPessoaId++,nome:p.nome,cla:clas[p.cla],x:p.x,y:p.y,tx:p.x,ty:p.y,idade:p.idade,
@@ -2978,7 +2909,7 @@ function carregarMundo(){
     try{if(d.usoSolo){const b=atob(d.usoSolo);for(let i=0;i<Math.min(b.length,usoSolo.length);i++)usoSolo[i]=b.charCodeAt(i)}
         if(d.crescimento){const b=atob(d.crescimento);for(let i=0;i<Math.min(b.length,crescimento.length);i++)crescimento[i]=b.charCodeAt(i)}}catch(e){}
     fogos.clear();projeteis=[];veiculos=[];sanearPlantacoesEstradas();recalcularTerritorio();
-    efeitos=[];particulas=[];guerra=null;bomba=null;selecionado=null;seguindo=null;poderArmado=null;avisosTensao={};
+    efeitos=[];particulas=[];guerra=null;selecionado=null;seguindo=null;poderArmado=null;avisosTensao={};
     eraAtual=clas.reduce((m,c)=>Math.max(m,c.era||0),0);
     terrenoSujo=true;objetosChave='';
     if(typeof d.zoom==='number'&&d.zoom>0){zoom=Math.min(4,Math.max(zoomMinimo(),d.zoom));camX=d.camX||0;camY=d.camY||0}
@@ -3010,8 +2941,8 @@ function montarAlmanaque(){
     +'<h3>Animais das ilhas</h3><p>Capivara pasta perto da água, macaco-prego vive na mata, papagaio voa sobre a baía, tartaruga e peixe nadam no mar. Solte mais pelo painel CRIAR.</p>'
     +'<h3>Como o povo vive</h3><p>Cada pessoa tem personalidade própria: coragem, preguiça, sociabilidade e curiosidade. Com fome, procura fruteira ou pesca; cansada, descansa; sozinha, conversa. Toque num bonequinho, animal ou casa para ver a ficha.</p>'
     +'<h3>Obra de verdade</h3><p>Nenhuma casa nasce pronta. O povo corta a árvore (ela cai e a mata se regenera depois), carrega o tronco nas costas até o lote e constrói por etapas: fundação, paredes subindo no andaime e telhado. Na virada de era, as casas entram em reforma e crescem — castelo e prédio ficam enormes. Sem teto, a família não cresce: nascimento respeita a capacidade das casas prontas.</p>'
-    +'<h3>Livro de Recordes</h3><p>Maior população: '+recordes.maiorPop+' · Conquistas: '+recordes.conquistas+' · Guerras: '+recordes.guerras+' · Bombas: '+recordes.bombas+' · Ciclo atual: '+ciclo+'</p>'
-    +'<h3>História das Ilhas</h3><p>Todos os acontecimentos ficam gravados no botão 📜 História: fundações, eras, líderes, guerras, conquistas e bombas, ano a ano.</p>'
+    +'<h3>Livro de Recordes</h3><p>Maior população: '+recordes.maiorPop+' · Conquistas: '+recordes.conquistas+' · Guerras: '+recordes.guerras+' · Ano atual: '+Math.floor(ano)+'</p>'
+    +'<h3>História das Ilhas</h3><p>Todos os acontecimentos ficam gravados no botão 📜 História: fundações, eras, líderes, guerras e conquistas, ano a ano — sem recomeço.</p>'
     +'<h3>As eras</h3>'+eras
     +'<h3>Fome e animais</h3><p>Comida não é infinita: fruta rende pouco, pesca rende mais e a agricultura ajuda. Quem fica fraco de fome anda devagar, não trabalha e pode morrer — clã pequeno tem reserva da comunidade e não some fácil. Os animais também envelhecem, morrem e têm filhotes: capivara vive uns 11 anos, tartaruga passa dos 50.</p>'
     +'<h3>Seu mundo fica salvo</h3><p>O jogo salva sozinho no navegador a cada poucos segundos. Fechou a aba? Ao voltar, o mundo continua de onde parou. Pra recomeçar: Ferramentas → 🆕 Mundo novo.</p>'
@@ -3019,7 +2950,7 @@ function montarAlmanaque(){
     +'<h3>Território e conquista</h3><p>Cada clã tem território colorido no mapa, com fronteira visível. Conforme o povo e as casas crescem, a vila propaga pelo terreno: desmata pra abrir clareira, quintal e roça, e os caminhos pisados viram estrada. Na guerra, quem vence de verdade conquista: toma as construções e assimila parte do povo vencido — a fronteira muda.</p>'
     +'<h3>Combate, vida e profissões</h3><p>Todo mundo tem vida (HP) e pode se ferir: clava e lança nas eras antigas, gládio em Roma, espada medieval, mosquete, fuzil e arma de energia depois — com tiro visível. Ferido anda devagar e sangra; médico cura. Na era moderna há forças armadas, médicos e bombeiros profissionais. Raio pode pegar fogo na mata: o incêndio se espalha, chuva e bombeiros apagam.</p>'
     +'<h3>Economia e cultura</h3><p>Roça plantada na clareira cresce e é colhida pra encher o estoque de comida da vila. Clã com sobra manda caravana pro vizinho faminto. Doença se espalha por contato e médico ajuda. À noite, a festa da fogueira reúne o clã.</p>'
-    +'<h3>Guerra e bomba</h3><p>Da Era Industrial em diante a tensão entre clãs cresce. Se virar guerra e a tecnologia avançar, um clã pode lançar a bomba atômica — e um novo ciclo recomeça das cinzas.</p>';
+    +'<h3>Guerra e evolução sem fim</h3><p>Da Era Industrial em diante a tensão entre clãs cresce e pode virar guerra e conquista — mas nada apaga o mundo. Depois da Era do Futuro vêm a Era Espacial e a Era Interestelar, e depois dela níveis de civilização sem limite: a história das ilhas só anda pra frente.</p>';
 }
 document.querySelectorAll('#hud button').forEach(b=>{
   b.onclick=()=>{
@@ -3050,7 +2981,7 @@ function montarHistoria(){
   const el=document.getElementById('historia-lista');if(!el)return;
   if(!diario.length){el.innerHTML='<p>Nada aconteceu ainda. Funde um clã e a história começa.</p>';return}
   const ordem=diario.slice().reverse(); // cronologica: do primeiro acontecimento ao ultimo
-  el.innerHTML=ordem.map(d=>'<p><span class="ano-h">Ano '+d.ano+(d.ciclo&&d.ciclo>1?' · C'+d.ciclo:'')+'</span>'+d.txt+'</p>').join('');
+  el.innerHTML=ordem.map(d=>'<p><span class="ano-h">Ano '+d.ano+'</span>'+d.txt+'</p>').join('');
   el.scrollTop=el.scrollHeight;
 }
 function abrirHistoria(){montarHistoria();document.getElementById('historia').style.display='flex'}
