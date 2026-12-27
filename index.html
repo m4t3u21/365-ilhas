@@ -145,7 +145,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v56</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v57</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -728,7 +728,7 @@ let territorio=new Int16Array(LARG*ALT).fill(-1),territorioForca=new Float32Arra
 let usoSolo=new Uint8Array(LARG*ALT),crescimento=new Uint8Array(LARG*ALT); // 1 roça,2 estrada,3 clareira/quintal,4 queimado
 let fogos=new Map(),projeteis=[],relogioTerritorio=0,relogioFogo=0,totalRocas=0;
 let veiculos=[],relogioVeiculos=0;
-const VEICULO_NOME=['','Carroça','Carro romano','Carroça medieval','Charrete','Caminhão','Ônibus','Pod flutuante'];
+const VEICULO_NOME=['','Carroça','Carro romano','Carroça medieval','Charrete','Carro antigo','Carro moderno','Pod elétrico do futuro'];
 const VEICULO_VEL=[0,1.6,2.0,2.2,2.6,4.2,5.0,7.0];
 
 /* caminho em terra firme (A*): veiculo nunca cruza agua nem serra, contorna a costa */
@@ -785,7 +785,7 @@ function garantirVeiculos(cla){
   if(bomba)return; // pos-explosao nao renasce frota
   if(guerra&&(guerra.a===cla||guerra.b===cla))return; // nem no meio da guerra
   const era=cla.era||0,pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
-  const alvo=era===0||pop===0?0:Math.min(3,1+Math.floor(pop/16));
+  const alvo=era===0||pop===0?0:Math.min(6,1+Math.floor(pop/11)); // frota cresce com a cidade
   const meus=veiculos.filter(v=>v.cla===cla);
   if(meus.length>alvo){veiculos=veiculos.filter(v=>v.cla!==cla||meus.indexOf(v)<alvo);return}
   if(meus.length>=alvo)return;
@@ -862,13 +862,15 @@ function desenharVeiculo(v,t){
   const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+(v.dir>0?x:-x-w)*s,py+y*s,w*s,h*s)};
   r(-8,-0.6,16,1.8,'rgba(20,40,25,0.30)');
   if(era===7){r(-8,-6,16,4.6,'#cfd8ff');r(-8,-6,16,1.4,'#54e0ff');r(-5,-4.4,10,2,'#54e0ff');return}
-  if(era===6){r(-9,-8.6,18,7.6,'#eceff1');r(-9,-8.6,18,2,v.cla.cor);
-    for(let k=0;k<4;k++)r(-7.4+k*4,-6,3,2.8,(horaDia>18||horaDia<6)?'#FFE9A8':'#7fb3c8');
-    r(-6,-1.4,3.4,3.4,'#263238');r(3.4,-1.4,3.4,3.4,'#263238');
-    if(horaDia>17.5||horaDia<6.5){ctx.fillStyle='rgba(255,230,150,0.35)';ctx.beginPath();ctx.ellipse(px+v.dir*15*s,py-3*s,9*s,3.4*s,0,0,6.29);ctx.fill()}
+  if(era===6){ // carro moderno arredondado, farol à noite
+    r(-9,-4.6,18,3.8,v.cla.cor);r(-5.4,-7.6,10,3.4,v.cla.cor);r(-4.4,-7,8,2.4,(horaDia>18||horaDia<6)?'#FFE9A8':'#9fd4e8');
+    r(-6.4,-1.6,3.6,3.6,'#14181c');r(3,-1.6,3.6,3.6,'#14181c');r(-5.4,-0.7,1.6,1.6,'#cfd8dc');r(4,-0.7,1.6,1.6,'#cfd8dc');
+    if(horaDia>17.5||horaDia<6.5){ctx.fillStyle='rgba(255,230,150,0.35)';ctx.beginPath();ctx.ellipse(px+v.dir*16*s,py-3*s,10*s,3.6*s,0,0,6.29);ctx.fill()}
     return}
-  if(era===5){r(-9,-7.6,12,6.6,'#b85e42');r(3,-6.4,6,5.4,v.cla.cor);r(4,-5.4,3.4,2.4,'#7fb3c8');
-    r(-6.4,-1.4,3.4,3.4,'#263238');r(3.6,-1.4,3.4,3.4,'#263238');return}
+  if(era===5){ // carro antigo quadradão com para-lama e estepe
+    r(-8.6,-5,17.2,4.2,'#37474f');r(-4.6,-8.4,8.6,3.8,'#455a64');r(-3.6,-7.8,6.6,2.6,'#a8c8d8');
+    r(7.6,-4.6,1.8,2.6,'#263238');r(-10,-4.4,1.6,3,'#263238');
+    r(-6.6,-1.8,3.8,3.8,'#14181c');r(2.8,-1.8,3.8,3.8,'#14181c');r(-5.6,-0.8,1.8,1.8,'#eceff1');r(3.8,-0.8,1.8,1.8,'#eceff1');return}
   // carroça/charrete com cavalo
   r(-8,-5.6,11,4.4,'#a97c50');r(-8,-5.6,11,1.4,v.cla.cor);
   if(v.sentido<0){r(-6.4,-8.2,3.6,2.8,'#c9a13a');r(-2,-8.2,3.6,2.8,'#8a5a33')} // carga na volta
@@ -1164,9 +1166,12 @@ function casasDoCla(cla){return casas.filter(c=>c.cla===cla)}
 function capacidadeCla(cla){return casasDoCla(cla).filter(c=>c.pronta).reduce((s,c)=>s+6+(c.era>=3?5:0)+(c.era>=6?12:0),0)}
 function loteLivre(cla){
   const popL=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
-  for(let tent=0;tent<160;tent++){
-    const ang=Math.random()*6.283,raio=2.5+Math.sqrt(tent)*(1.15+Math.min(1.6,popL/38)); // vila PROPAGA pelo terreno
-    const x=cla.cx+Math.cos(ang)*raio,y=cla.cy+Math.sin(ang)*raio*0.78;
+  const centros=[{x:cla.cx,y:cla.cy},...bairrosDoCla(cla)];
+  for(let tent=0;tent<220;tent++){
+    const centro=centros[Math.floor(Math.random()*centros.length)];
+    const ang=Math.random()*6.283,raio=2.5+Math.sqrt(tent)*(1.5+Math.min(2.4,popL/30)); // vila EXPANDE pelo território
+    const x=centro.x+Math.cos(ang)*raio,y=centro.y+Math.sin(ang)*raio*0.78;
+    if(naZonaAgro(cla,x,y))continue; // casa não nasce no meio da plantação
     if(!terraEm(x,y))continue;
     const tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];
     if(tipo<3||tipo>4)continue;
@@ -1175,6 +1180,92 @@ function loteLivre(cla){
     return{x:x,y:y};
   }
   return null;
+}
+// ===== ZONEAMENTO: plantação fora da cidade, vila expandindo em bairros =====
+function zonaAgricola(cla){
+  if(cla.zonaAgro)return cla.zonaAgro;
+  let melhor=null,bs=-1e9;
+  for(let k=0;k<260;k++){
+    const ang=Math.random()*6.283,raio=13+Math.random()*15;
+    const x=cla.cx+Math.cos(ang)*raio,y=cla.cy+Math.sin(ang)*raio*0.8;
+    if(!terraEm(x,y))continue;
+    const tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];if(tipo<3||tipo>4)continue;
+    if(casas.some(c=>Math.hypot(c.x-x,c.y-y)<9))continue;
+    let agua=0,grama=0;
+    for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+      const nx=Math.floor(x)+dx,ny=Math.floor(y)+dy;
+      if(nx<0||ny<0||nx>=LARG||ny>=ALT)continue;
+      const tt=mapa[ny*LARG+nx];if(tt<=1)agua++;if(tt===3)grama++;
+    }
+    const score=grama*2+Math.min(agua,18)-Math.abs(raio-19);
+    if(score>bs){bs=score;melhor={x:x,y:y}}
+  }
+  cla.zonaAgro=melhor||{x:cla.cx+14,y:cla.cy};
+  return cla.zonaAgro;
+}
+function naZonaAgro(cla,x,y){const z=zonaAgricola(cla);return Math.hypot(x-z.x,y-z.y)<9.5&&Math.hypot(x-cla.cx,y-cla.cy)>8.5}
+function bairrosDoCla(cla){
+  if(!cla.bairros)cla.bairros=[];
+  const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
+  const alvo=pop>55?3:(pop>32?2:(pop>18?1:0));
+  while(cla.bairros.length<alvo){
+    let achou=null;
+    for(let k=0;k<200&&!achou;k++){
+      const ang=Math.random()*6.283,raio=17+Math.random()*17;
+      const x=cla.cx+Math.cos(ang)*raio,y=cla.cy+Math.sin(ang)*raio*0.8;
+      if(!terraEm(x,y))continue;
+      const tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];if(tipo<3||tipo>4)continue;
+      if(naZonaAgro(cla,x,y))continue;
+      if(cla.bairros.some(b=>Math.hypot(b.x-x,b.y-y)<13))continue;
+      if(clas.some(o=>o!==cla&&Math.hypot(o.cx-x,o.cy-y)<12))continue;
+      achou={x:x,y:y};
+    }
+    if(!achou)break;
+    cla.bairros.push(achou);
+    mostrarEvento('🏘 '+cla.nome+' fundou um bairro novo: a vila se espalha pelo território!',6000,{x:achou.x,y:achou.y});
+    abrirEstrada(cla,cla.cx,cla.cy,achou.x,achou.y);
+  }
+  return cla.bairros;
+}
+// rede viária: estrada de verdade ligando centro -> porto/obras/bairros/vila vizinha
+function abrirEstrada(cla,x0,y0,x1,y1){
+  const rota=caminhoTerra(x0,y0,x1,y1);if(!rota||rota.length<2)return false;
+  for(let k=1;k<rota.length;k++){
+    const passos=Math.max(1,Math.ceil(Math.hypot(rota[k][0]-rota[k-1][0],rota[k][1]-rota[k-1][1])*2));
+    for(let j=0;j<=passos;j++){
+      const tx=Math.floor(rota[k-1][0]+(rota[k][0]-rota[k-1][0])*j/passos);
+      const ty=Math.floor(rota[k-1][1]+(rota[k][1]-rota[k-1][1])*j/passos);
+      if(tx<0||ty<0||tx>=LARG||ty>=ALT)continue;
+      const i=ty*LARG+tx;
+      if(mapa[i]===4){mapa[i]=3;pintarTileTerreno(tx,ty);objetosChave=''}
+      if(mapa[i]>=2&&mapa[i]<=3){if(usoSolo[i]===1)totalRocas--;usoSolo[i]=2}
+    }
+  }
+  return true;
+}
+let relogioVias=0;
+function manterRedeViaria(passo){
+  relogioVias+=passo;if(relogioVias<6)return;relogioVias=0;
+  for(const cla of clas){
+    if(!pessoas.some(p=>p.cla===cla&&p.vivo))continue;
+    bairrosDoCla(cla);
+    const destinos=[];
+    for(const o of obras)if(o.cla===cla&&o.pronta)destinos.push(o);
+    const z=zonaAgricola(cla);destinos.push(z);
+    for(const b of (cla.bairros||[]))destinos.push(b);
+    const vizinho=clas.filter(o=>o!==cla&&pessoas.some(p=>p.cla===o&&p.vivo))
+      .sort((a,b)=>Math.hypot(a.cx-cla.cx,a.cy-cla.cy)-Math.hypot(b.cx-cla.cx,b.cy-cla.cy))[0];
+    if(vizinho&&Math.hypot(vizinho.cx-cla.cx,vizinho.cy-cla.cy)<85)destinos.push({x:vizinho.cx,y:vizinho.cy});
+    cla._viaIdx=((cla._viaIdx||0)+1)%Math.max(1,destinos.length);
+    const d=destinos[cla._viaIdx];if(d)abrirEstrada(cla,cla.cx,cla.cy,d.x,d.y);
+    // roça no meio da cidade vira quintal: plantação só na zona agrícola
+    for(let k=0;k<40;k++){
+      const x=Math.floor(cla.cx+(Math.random()-0.5)*36),y=Math.floor(cla.cy+(Math.random()-0.5)*30);
+      if(x<0||y<0||x>=LARG||y>=ALT)continue;
+      const i=y*LARG+x;
+      if(usoSolo[i]===1&&!naZonaAgro(cla,x,y)){usoSolo[i]=3;totalRocas--}
+    }
+  }
 }
 // ===== CIDADE QUE EVOLUI: obras especiais construídas pelo povo, por era =====
 const OBRAS_TIPOS=[
@@ -1271,7 +1362,7 @@ function obraAtual(cla){
   }
   const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   if(pop===0)return null;
-  if(casasDoCla(cla).filter(c=>!c.ruina).length>=30)return null;
+  if(casasDoCla(cla).filter(c=>!c.ruina).length>=46)return null;
   if(capacidadeCla(cla)>=pop+3&&casasDoCla(cla).length>0)return null;
   const lote=loteLivre(cla);if(!lote)return null;
   obra={x:lote.x,y:lote.y,cla:cla,era:cla.era,progresso:0,madeira:0,custo:CUSTO_CASA[cla.era],pronta:false,semente:Math.random()*10};
@@ -1318,7 +1409,7 @@ function aoChegar(p,passo){
       const i=t.arvore.ty*LARG+t.arvore.tx;
       if(mapa[i]===4){mapa[i]=3;objetosChave='';pintarTileTerreno(t.arvore.tx,t.arvore.ty);tocos.push({x:t.arvore.tx,y:t.arvore.ty,tempo:0});
         // desmatou = abriu espaço: clareira vira roça (era agrícola+) ou quintal da vila
-        if((p.cla.era||0)>=1&&totalRocas<460&&Math.hypot(t.arvore.tx-p.cla.cx,t.arvore.ty-p.cla.cy)<13&&Math.random()<0.4){usoSolo[i]=1;crescimento[i]=8;totalRocas++}
+        if((p.cla.era||0)>=1&&totalRocas<460&&naZonaAgro(p.cla,t.arvore.tx,t.arvore.ty)&&Math.random()<0.75){usoSolo[i]=1;crescimento[i]=8;totalRocas++}
         else usoSolo[i]=3;
         for(let k=0;k<6;k++)particulas.push({x:t.arvore.tx+Math.random(),y:t.arvore.ty,vy:-0.8-Math.random(),vx:(Math.random()-0.5)*1.4,tempo:0,dur:1,tipo:'folha'})}
       p.carregando='madeira';p.estado='carregando madeira pra obra';
@@ -1426,12 +1517,13 @@ function decidir(p){
   }
   if((p.cla.era||0)>=1&&p.idade>=12&&Math.random()<0.5){
     let roca=null;
-    for(let k=0;k<26&&!roca;k++){
-      const x=Math.floor(p.cla.cx+(Math.random()-0.5)*44),y=Math.floor(p.cla.cy+(Math.random()-0.5)*36);
+    const zona=zonaAgricola(p.cla);
+    for(let k=0;k<40&&!roca;k++){
+      const x=Math.floor(zona.x+(Math.random()-0.5)*19),y=Math.floor(zona.y+(Math.random()-0.5)*19);
       if(x<0||y<0||x>=LARG||y>=ALT)continue;
       const i=y*LARG+x;
       if(usoSolo[i]===1&&crescimento[i]>=70)roca={x:x+0.5,y:y+0.5};
-      else if(usoSolo[i]===3&&mapa[i]===3&&totalRocas<460){usoSolo[i]=1;crescimento[i]=8;totalRocas++} // quintal vira roça
+      else if((usoSolo[i]===3||usoSolo[i]===0)&&mapa[i]===3&&totalRocas<460&&naZonaAgro(p.cla,x,y)){usoSolo[i]=1;crescimento[i]=8;totalRocas++} // plantação só na zona agrícola
     }
     if(roca){p.estado='colhendo na roça';p.tx=roca.x;p.ty=roca.y;p.acaoTempo=2.6;return}
   }
@@ -1611,7 +1703,7 @@ function atualizarSim(dt){
   const passo=dt*velocidade;
   relogioTerritorio+=passo;
   if(relogioTerritorio>2.2){relogioTerritorio=0;recalcularTerritorio();totalRocas=0;for(const u of usoSolo)if(u===1)totalRocas++}
-  atualizarFogo(passo);atualizarProjeteis(passo);atualizarVeiculos(passo);
+  atualizarFogo(passo);atualizarProjeteis(passo);atualizarVeiculos(passo);manterRedeViaria(passo);
   ano+=passo*0.25;horaDia=(horaDia+passo*0.35)%24;
   if(Math.random()<passo*0.0011&&pessoas.length){ // raio natural raro: pode pegar fogo na mata
     const x=10+Math.random()*(LARG-20),y=10+Math.random()*(ALT-20);
@@ -2374,7 +2466,19 @@ function desenharSim(t){
     ctx.beginPath();ctx.moveTo(camX+c.x*t,camY+c.y*t);
     ctx.quadraticCurveTo(camX+(c.x+c.cla.cx)/2*t,camY+(c.y+c.cla.cy)/2*t+t*0.6,camX+c.cla.cx*t,camY+c.cla.cy*t);ctx.stroke();
   }
-  for(const cla of clas){desenharMuralha(cla,t);desenharCentro(cla,t)}
+  for(const cla of clas){desenharMuralha(cla,t);desenharCentro(cla,t);
+    if(t>=6&&(cla.era||0)>=1&&cla.zonaAgro){ // cerca da área de plantação
+      const z=cla.zonaAgro;ctx.strokeStyle='rgba(122,82,48,0.9)';ctx.lineWidth=Math.max(1.6,t*0.14);ctx.setLineDash([t*0.5,t*0.34]);
+      ctx.beginPath();ctx.ellipse(camX+z.x*t,camY+z.y*t,9.5*t,9.5*t,0,0,6.29);ctx.stroke();ctx.setLineDash([]);
+      if(t>=9){ctx.font='bold '+Math.max(10,t*0.55)+'px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,0.5)';
+        const rot='🌾 plantação';const w=ctx.measureText(rot).width+12;
+        ctx.fillRect(camX+z.x*t-w/2,camY+(z.y-10.2)*t,w,Math.max(16,t*0.8));ctx.fillStyle='#fff';ctx.fillText(rot,camX+z.x*t,camY+(z.y-9.5)*t)}
+    }
+    if(t>=8&&(cla.era||0)>=5){ // carros estacionados perto das casas
+      let n=0;for(const c of casas){if(c.cla!==cla||!c.pronta||n>=5)continue;if((Math.floor(c.semente*10)%3)!==0)continue;n++;
+        desenharVeiculo({cla:cla,x:c.x+1.7,y:c.y+1.5,dir:1,sentido:1,s:0},t)}
+    }
+  }
   const itens=[];
   const mg=Math.max(90,3.2*t);const naTela=(x,y)=>{const sx=camX+x*t,sy=camY+y*t;return sx>-mg&&sy>-mg*1.4&&sx<larguraTela()+mg&&sy<alturaTela()+mg};
   for(const c of casas)if(naTela(c.x,c.y))itens.push({y:c.y,f:()=>desenharCasa(c,t)});
@@ -2763,7 +2867,7 @@ function salvarMundo(){
       v:1,mapa:mapaParaTexto(),mapaTravado:mapaTravado,
       ano:ano,ciclo:ciclo,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,
       diario:diario,recordes:recordes,camX:camX,camY:camY,zoom:zoom,
-      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1})),
+      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]})),
       pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0,embarcado:!!p.embarcado})),
       casas:casas.map(c=>({x:c.x,y:c.y,cla:idxCla(c.cla),era:c.era,progresso:c.progresso,madeira:c.madeira,custo:c.custo,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0})),
       obras:obras.map(o=>({tipo:o.tipo,x:o.x,y:o.y,dirx:o.dirx||1,diry:o.diry||0,cla:idxCla(o.cla),era:o.era,progresso:o.progresso,madeira:o.madeira,custo:o.custo,pronta:!!o.pronta,ruina:!!o.ruina,eraAlvo:o.eraAlvo,semente:o.semente||0})),
@@ -2790,7 +2894,7 @@ function carregarMundo(){
     mapaTravado=!!d.mapaTravado;atualizarBarra();
     ano=d.ano||0;ciclo=d.ciclo||1;tensao=d.tensao||0;horaDia=d.horaDia==null?9:d.horaDia;
     objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0,bombas:0};
-    clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx}));
+    clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx,zonaAgro:c.zonaAgro||null,bairros:c.bairros||[]}));
     pessoas=(d.pessoas||[]).filter(p=>clas[p.cla]).map(p=>({
       id:p.id||proximaPessoaId++,nome:p.nome,cla:clas[p.cla],x:p.x,y:p.y,tx:p.x,ty:p.y,idade:p.idade,
       fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,
@@ -2849,7 +2953,7 @@ function montarAlmanaque(){
     +'<h3>As eras</h3>'+eras
     +'<h3>Fome e animais</h3><p>Comida não é infinita: fruta rende pouco, pesca rende mais e a agricultura ajuda. Quem fica fraco de fome anda devagar, não trabalha e pode morrer — clã pequeno tem reserva da comunidade e não some fácil. Os animais também envelhecem, morrem e têm filhotes: capivara vive uns 11 anos, tartaruga passa dos 50.</p>'
     +'<h3>Seu mundo fica salvo</h3><p>O jogo salva sozinho no navegador a cada poucos segundos. Fechou a aba? Ao voltar, o mundo continua de onde parou. Pra recomeçar: Ferramentas → 🆕 Mundo novo.</p>'
-    +'<h3>A cidade evolui inteira</h3><p>Não é só a casa: o povo constrói porto (embarcadouro de canoa, porto das navegações, terminal com guindastes e contêineres, porto do futuro), templo, escola e universidade, farol, hospital, quartel, bombeiros, usina e aeroporto — tudo por obra, com madeira carregada nas costas, e reformando a cada era. A fogueira vira praça, mercado e shopping; a trilha vira estrada de pedra, asfalto e avenida com postes; a roça vira fazenda mecanizada com trator e irrigação; castelo ganha muralha. Toque numa construção pra ver a ficha dela.</p>'
+    +'<h3>A cidade evolui inteira</h3><p>Não é só a casa: o povo constrói porto (embarcadouro de canoa, porto das navegações, terminal com guindastes e contêineres, porto do futuro), templo, escola e universidade, farol, hospital, quartel, bombeiros, usina e aeroporto — tudo por obra, com madeira carregada nas costas, e reformando a cada era. A fogueira vira praça, mercado e shopping; a trilha vira caminho de terra, pedra, calçamento, asfalto e avenida com postes, ligando casas, porto, plantação, bairros e vilas vizinhas; ninguém planta no meio da cidade — a plantação tem área própria cercada fora do núcleo, e vira fazenda mecanizada com trator e irrigação; carroça vira charrete, carro antigo, carro moderno e pod do futuro, andando nas estradas e estacionado na porta das casas; a vila se espalha em bairros novos pelo território; castelo ganha muralha. Toque numa construção pra ver a ficha dela.</p>'
     +'<h3>Território e conquista</h3><p>Cada clã tem território colorido no mapa, com fronteira visível. Conforme o povo e as casas crescem, a vila propaga pelo terreno: desmata pra abrir clareira, quintal e roça, e os caminhos pisados viram estrada. Na guerra, quem vence de verdade conquista: toma as construções e assimila parte do povo vencido — a fronteira muda.</p>'
     +'<h3>Combate, vida e profissões</h3><p>Todo mundo tem vida (HP) e pode se ferir: clava e lança nas eras antigas, gládio em Roma, espada medieval, mosquete, fuzil e arma de energia depois — com tiro visível. Ferido anda devagar e sangra; médico cura. Na era moderna há forças armadas, médicos e bombeiros profissionais. Raio pode pegar fogo na mata: o incêndio se espalha, chuva e bombeiros apagam.</p>'
     +'<h3>Economia e cultura</h3><p>Roça plantada na clareira cresce e é colhida pra encher o estoque de comida da vila. Clã com sobra manda caravana pro vizinho faminto. Doença se espalha por contato e médico ajuda. À noite, a festa da fogueira reúne o clã.</p>'
