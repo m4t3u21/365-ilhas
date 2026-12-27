@@ -39,6 +39,7 @@
   #hud-tensao{display:none;align-items:center;gap:5px;color:#ffb3a0}
   #hud-tensao .barra-t{width:64px;height:9px;background:#3a2020;border-radius:5px;overflow:hidden;display:inline-block}
   #hud-tensao .barra-t i{display:block;height:100%;background:linear-gradient(90deg,#f39c12,#e74c3c)}
+  #btn-painel{position:fixed;left:12px;bottom:14px;z-index:7;background:#FFD166;color:#243324;border:none;border-radius:999px;padding:13px 18px;font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
   #poderes{position:fixed;left:12px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow-y:auto;padding:8px;background:rgba(8,30,45,.72);border-radius:16px;backdrop-filter:blur(6px)}
   #poderes h3{color:#FFD166;font-size:11px;margin:4px 2px 2px;letter-spacing:1px}
   #poderes button{background:rgba(16,54,78,.95);color:#fff;border:2px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;font-family:inherit;font-size:12px;cursor:pointer;text-align:left;white-space:nowrap}
@@ -67,7 +68,7 @@
     .acao{font-size:11px;padding:9px 10px}
     #hud{top:8px;bottom:auto;font-size:11px;padding:6px 7px;max-width:97vw;flex-wrap:wrap;justify-content:center;white-space:normal}
     #hud button{padding:6px 7px;font-size:11px}
-    #poderes{bottom:96px;max-height:44vh;max-width:47vw}
+    #poderes{bottom:70px;max-height:52vh;max-width:52vw}
     #poderes button{font-size:11px;padding:8px 9px}
     #carregando h1{font-size:25px}
   }
@@ -75,7 +76,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v28</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v29</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -87,6 +88,7 @@
 <div class="barra-load"><i id="load-fill"></i></div><p id="load-txt">Gerando a baía...</p></div>
 <div id="hud"><span id="hud-ano">Ano 0</span><span id="hud-era">Era da Caverna</span><span id="hud-pop">Pop. 0</span><span id="hud-tensao" title="Tensão entre clãs"></span>
 <button data-vel="0">⏸ Pausa</button><button data-vel="1" class="ativo">▶ 1x</button><button data-vel="4">⏩ 4x</button><button data-vel="16">🚀 16x</button></div>
+<button id="btn-painel" aria-label="Mostrar ou esconder ferramentas">🛠 Ferramentas</button>
 <div id="poderes">
 <h3>CRIAR</h3>
 <button data-poder="humano">🧍 Humano</button><button data-poder="cla">🏕 Clã (9 pessoas)</button>
@@ -612,7 +614,7 @@ const CLAS_BASE=[
  {nome:'Clã da Ponta Sul',cor:'#f39c12',u:0.19,v:0.26},
  {nome:'Clã da Ponta Leste',cor:'#2980b9',u:0.79,v:0.17}
 ];
-let pessoas=[],clas=[],casas=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];let objetivoEtapa=0;let horaDia=9,somLigado=false,audioCtx=null;
+let pessoas=[],clas=[],casas=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];let objetivoEtapa=0;let diario=[];let horaDia=9,somLigado=false,audioCtx=null;
 let ano=0,eraAtual=0,velocidade=1,ciclo=1,tensao=0,guerra=null,bomba=null,poderArmado=null,selecionado=null;
 let relogioHud=0;
 function terraEm(x,y){const tx=Math.floor(x),ty=Math.floor(y);return tx>=0&&ty>=0&&tx<LARG&&ty<ALT&&mapa[ty*LARG+tx]>=2&&mapa[ty*LARG+tx]<=5}
@@ -752,6 +754,7 @@ function avancarObjetivo(etapa){
 }
 
 function mostrarEvento(txt,ms){
+  diario.unshift({ano:Math.floor(ano),txt:txt});diario=diario.slice(0,30);
   const el=document.getElementById('evento');if(!el)return;
   el.textContent=txt;el.style.display='block';
   clearTimeout(mostrarEvento._t);
@@ -1508,7 +1511,9 @@ function montarAlmanaque(){
     +'<h3>Clãs e ritmos</h3><p>Nem todo clã evolui junto: um pode voar até a era moderna enquanto outro ainda vive na caverna. A diferença de tecnologia gera inveja, tensão (barra no topo) e guerra. O rótulo de cada clã mostra a era dele.</p>'
     +'<h3>Barcos e navios</h3><p>Os barcos evoluem com o clã: canoa, jangada, galera romana, caravela, navio a vapor, cargueiro e navios modernos cruzam a baía.</p>'
     +'<h3>Animais das ilhas</h3><p>Capivara pasta perto da água, macaco-prego vive na mata, papagaio voa sobre a baía, tartaruga e peixe nadam no mar. Solte mais pelo painel CRIAR.</p>'
-    +'<h3>Como o povo vive</h3><p>Cada pessoa tem personalidade própria: coragem, preguiça, sociabilidade e curiosidade. Com fome, procura fruteira; cansada, descansa; sozinha, conversa. Toque num bonequinho para ver a ficha dele.</p>'
+    +'<h3>Como o povo vive</h3><p>Cada pessoa tem personalidade própria: coragem, preguiça, sociabilidade e curiosidade. Com fome, procura fruteira ou pesca; cansada, descansa; sozinha, conversa. Toque num bonequinho, animal ou casa para ver a ficha.</p>'
+    +'<h3>Obra de verdade</h3><p>Nenhuma casa nasce pronta. O povo corta a árvore (ela cai e a mata se regenera depois), carrega o tronco nas costas até o lote e constrói por etapas: fundação, paredes subindo no andaime e telhado. Na virada de era, as casas entram em reforma e crescem — castelo e prédio ficam enormes. Sem teto, a família não cresce: nascimento respeita a capacidade das casas prontas.</p>'
+    +'<h3>Diário das Ilhas</h3>'+(diario.length?diario.map(d=>'<p><b>Ano '+d.ano+'</b> — '+d.txt+'</p>').join(''):'<p>Nada aconteceu ainda. Funde um clã!</p>')
     +'<h3>As eras</h3>'+eras
     +'<h3>Guerra e bomba</h3><p>Da Era Industrial em diante a tensão entre clãs cresce. Se virar guerra e a tecnologia avançar, um clã pode lançar a bomba atômica — e um novo ciclo recomeça das cinzas.</p>';
 }
@@ -1536,6 +1541,10 @@ document.getElementById('inicio-povoar').onclick=()=>{
   document.getElementById('inicio').style.display='none';
   povoarAngra();avancarObjetivo(0);
   mostrarEvento('🌍 Quatro clãs fundados! Cada um vai evoluir no seu ritmo — e construir com as próprias mãos.',6000);
+};
+document.getElementById('btn-painel').onclick=()=>{
+  const p=document.getElementById('poderes');
+  p.style.display=p.style.display==='none'?'flex':'none';
 };
 document.getElementById('ficha-fechar').onclick=fecharFicha;
 document.getElementById('ficha-fechar-2').onclick=fecharFicha;
