@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v7</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v8</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -188,11 +188,11 @@ const terrenoCanvas=document.createElement('canvas');
 terrenoCanvas.width=LARG;terrenoCanvas.height=ALT;
 let terrenoSujo=true;
 function corDaAgua(d){
-  const t=Math.min(1,d/16);
+  const t=Math.min(1,d/22);
   const suave=t*t*(3-2*t);
-  const r=Math.round(64+(8-64)*suave);
-  const g=Math.round(196+(62-196)*suave);
-  const b=Math.round(205+(110-205)*suave);
+  const r=Math.round(36+(7-36)*suave);
+  const g=Math.round(148+(56-148)*suave);
+  const b=Math.round(172+(104-172)*suave);
   return `rgb(${r},${g},${b})`;
 }
 function redesenharTerreno(){
@@ -282,10 +282,10 @@ function desenhar(){
     for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
       const i=y*LARG+x,tipo=mapa[i],d=profundidade[i];
       let r=255,g=255,b=255,a=0;
-      if(d<=4&&(tipo<=1||tipo===2)){
-        const ciclo=Math.sin(tempo*1.15-d*1.05);
+      if(d<=2&&(tipo<=1||tipo===2)){
+        const ciclo=Math.sin(tempo*1.15+d*1.05);
         const espuma=Math.max(0,ciclo-0.55)/0.45;
-        a=Math.max(a,espuma*140);
+        a=Math.max(a,espuma*105);
         if(tipo===2){
           const molhada=Math.max(0,Math.sin(tempo*1.15-0.9)-0.35)/0.65;
           if(molhada*72>a){r=170;g=128;b=78;a=molhada*72}
