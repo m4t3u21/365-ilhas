@@ -205,7 +205,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v75</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v76</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -820,7 +820,7 @@ function desenhar(agora){
     }
   }
   relogioSalvar+=dt;
-  if(relogioSalvar>12){relogioSalvar=0;salvarMundo()}
+  if(relogioSalvar>20){relogioSalvar=0;salvarMundo()}
   if(velocidade===0)atualizarSim(dt);
   else{ // 16x em subpassos: comportamento estável; aparelho fraco desacelera em vez de travar
     let restante=dt*velocidade;const maxSub=qualidadeAdaptativa.nivel>=2?3:(qualidadeAdaptativa.nivel===1?5:8);
@@ -1084,6 +1084,7 @@ function caminhoTerra(x0,y0,x1,y1){
       let custo=(dx&&dy)?1.41:1;
       if(t===4)custo*=2.2;else if(t===2)custo*=1.5; // mata fechada e areia sao caminho ruim
       if(usoSolo[ny*LARG+nx]===2)custo*=0.5; // estrada pronta e o melhor caminho
+      else if(usoSolo[ny*LARG+nx]===1)custo*=6; // estrada não come a plantação
       const j=ny*LARG+nx,ng=gScore[i]+custo;
       if(buf.visto[j]!==iterAtual||ng<gScore[j]){buf.visto[j]=iterAtual;gScore[j]=ng;veio[j]=i;empurrar(ng+heur(j),j)}
     }
@@ -1211,7 +1212,7 @@ function pintarTerritorio(){
     let a=disputada?255:(borda?235:16+52*Math.min(1,territorioForca[i]/6)); // v75: fronteira forte, não véu apagado
     if(mapa[i]===2||mapa[i]===5)a*=0.55;
     const p=i*4;d[p]=parseInt(cor.slice(1,3),16);d[p+1]=parseInt(cor.slice(3,5),16);d[p+2]=parseInt(cor.slice(5,7),16);d[p+3]=a}
-  g.putImageData(img,0,0);territorioSujo=false;
+  g.putImageData(img,0,0);territorioSujo=false;_fronteirasCache=null;
 }let objetivoEtapa=0;let diario=[];let seguindo=null;let controlado=null;const teclasControle={};let joyControle={id:null,x0:0,y0:0,dx:0,dy:0};let horaDia=9,somLigado=false,audioCtx=null;
 let ano=0,eraAtual=0,velocidade=1,tensao=0,guerra=null,poderArmado=null,selecionado=null,miraMundo=null;
 let historicoPop=[],aliancas=[],relogioStats=0; // v62: grafico + diplomacia
@@ -2054,7 +2055,7 @@ const ESPECIES={
  tainha:{nome:'Tainha',cor:'#9db8a8',cor2:'#5f7d6c',vel:1.9,habitat:'agua',vida:10,maturidade:2,teto:18,escala:0.95,peixe:true,dieta:'herbivoro',hp:26,carne:9},
  baiacu:{nome:'Baiacu',cor:'#d9c27a',cor2:'#a8894a',vel:1.0,habitat:'agua',vida:8,maturidade:1.5,teto:10,escala:0.7,peixe:true,dieta:'onivoro',hp:22,carne:5},
  garca:{nome:'Garça',cor:'#f4f6f6',cor2:'#cfd8dc',vel:2.8,habitat:'ceu',vida:18,maturidade:2,teto:12,escala:0.9,dieta:'predador',hp:24,carne:6,presas:['sardinha','peixe']},
- jacare:{nome:'Jacaré-do-papo-amarelo',cor:'#5d7d4a',cor2:'#3f5a32',vel:1.15,habitat:'terra',vida:45,maturidade:6,teto:8,escala:1.25,dieta:'predador',hp:95,carne:24,dano:17,presas:['capivara','veado','queixada','galinha','coelho','tartaruga']},
+ jacare:{nome:'Jacaré-do-papo-amarelo',cor:'#5d7d4a',cor2:'#3f5a32',vel:1.15,habitat:'terra',vida:45,maturidade:6,teto:8,escala:1.25,dieta:'predador',hp:95,carne:24,dano:17,presas:['capivara','veado','queixada','galinha','coelho']},
  preguica:{nome:'Preguiça',cor:'#9a8a72',cor2:'#6e5f4c',vel:0.35,habitat:'mata',vida:30,maturidade:4,teto:10,escala:0.85,dieta:'herbivoro',hp:30,carne:8},
  urso:{nome:'Urso-de-óculos',cor:'#4a3428',cor2:'#d8c8a8',vel:1.55,habitat:'mata',vida:25,maturidade:4,teto:6,escala:1.35,dieta:'predador',hp:150,carne:34,dano:24,presas:['veado','queixada','capivara','anta','coelho','galinha']},
  onca:{nome:'Onça-pintada',cor:'#d99a35',cor2:'#6e4a1f',vel:2.25,habitat:'mata',vida:18,maturidade:3,teto:6,escala:1.18,dieta:'predador',hp:115,carne:26,dano:22,presas:['veado','queixada','capivara','anta','macaco','coelho','galinha']},
@@ -2139,7 +2140,7 @@ function atualizarCadeiaAlimentarAnimal(a,passo){
         if(adultosPerto>=4&&a.fome>18)return;
         if(era>=6&&adultosPerto>=2&&a.fome>14)return;
         let score=Math.hypot(p.x-a.x,p.y-a.y)+adultosPerto*7+era*2.2;
-        if(p.idade<14)score-=9;if(p.hp<55)score-=8;if(p.gestacao)score+=14;
+        if(p.idade<14)score-=4;if(p.hp<55)score-=8;if(p.gestacao)score+=14;
         if(score<bs){bs=score;melhor=p}
       });
       if(melhor)a._alvoPessoa=melhor;
@@ -2147,6 +2148,10 @@ function atualizarCadeiaAlimentarAnimal(a,passo){
   }
   const alvo=a._alvoAnimal||a._alvoPessoa;
   if(!alvo||a.fome>=88){a._cacaTempo=0;return 1}
+  if(a._alvoPessoa){ // perseguição pra dentro do povo reunido é abandonada
+    let adultos=0;gradePessoas.emRaio(a._alvoPessoa.x,a._alvoPessoa.y,7,o=>{if(o.vivo&&o.idade>=16)adultos++});
+    if(adultos>=3&&a.fome>14){a._alvoPessoa=null;a._cacaTempo=0;a.tx=a.x;a.ty=a.y;return 1}
+  }
   // caça que não chega (presa do outro lado da água/serra) é abandonada:
   // predador não fica anos empurrando a praia atrás de alvo inalcançável
   a._cacaTempo=(a._cacaTempo||0)+passo;
@@ -2171,10 +2176,10 @@ function atualizarCadeiaAlimentarAnimal(a,passo){
         const centro=p.cla?centroLocal(p.cla,p.x,p.y):{x:p.x+dx/d*12,y:p.y+dy/d*9};
         p.estado='fugindo de '+esp.nome.toLowerCase()+'!';
         p.tx=centro.x;p.ty=centro.y;p.espera=0;p.tarefa=null;
-        // adulto armado e povo junto revidam: predador também apanha
+        // adulto armado e povo junto revidam — inclusive defendendo criança
         const era=p.cla?(p.cla.era||0):0;
         let defensores=0;gradePessoas.emRaio(p.x,p.y,8,o=>{if(o.vivo&&o.idade>=16)defensores++});
-        if(p.idade>=16)a.hp-=Math.max(2,(4+era*3.2+defensores*2.4)*(0.65+Math.random()*0.7));
+        if(p.idade>=16||defensores>0)a.hp-=Math.max(2,(4+era*3.2+defensores*3.2)*(0.65+Math.random()*0.7));
         if(a.hp<=0){a.vivo=false;if(p.cla)creditarComida(p.cla,a.x,a.y,esp.carne||12)}
         else if(a.hp<a.hpMax*0.35){a._alvoPessoa=null;a._fugindo=2;
           a.tx=a.x-dx/d*14;a.ty=a.y-dy/d*10}
@@ -2222,13 +2227,13 @@ function profissaoDaEra(cla,p){
   const r=(p.id*37)%100;
   if(era>=8){if(r<12)return'astronauta';if(r<26)return'cientista';if(r<36)return'pescador espacial';if(r<47)return'médico';if(r<53)return'gari';if(r<65)return'engenheiro';return'construtor'}
   if(era>=6){ // era moderna/futura: forças armadas, médicos, bombeiros
-    if(r<14)return'soldado';if(r<22)return'médico';if(r<29)return'bombeiro';if(r<36)return'gari';
+    if(r<14)return'soldado';if(r<22)return'médico';if(r<29)return'bombeiro';if(r<36)return'gari';if(r<40)return'caçador';
     if(r<50)return'operário';if(r<62)return'professor';if(r<76)return'pescador';return'construtor';
   }
-  if(era===5){if(r<16)return'soldado';if(r<24)return'médico';if(r<30)return'bombeiro';if(r<58)return'operário';if(r<74)return'mineiro';return'construtor'}
-  if(era===4){if(r<18)return'marinheiro';if(r<34)return'pescador';if(r<50)return'comerciante';if(r<66)return'carpinteiro';return'agricultor'}
+  if(era===5){if(r<16)return'soldado';if(r<24)return'médico';if(r<30)return'bombeiro';if(r<36)return'caçador';if(r<62)return'operário';if(r<78)return'mineiro';return'construtor'}
+  if(era===4){if(r<18)return'marinheiro';if(r<34)return'pescador';if(r<46)return'caçador';if(r<62)return'comerciante';if(r<78)return'carpinteiro';return'agricultor'}
   if(era===3){if(r<18)return'cavaleiro';if(r<34)return'ferreiro';if(r<52)return'agricultor';if(r<68)return'caçador';return'construtor'}
-  if(era===2){if(r<20)return'legionário';if(r<38)return'agricultor';if(r<54)return'pedreiro';if(r<70)return'pescador';return'comerciante'}
+  if(era===2){if(r<20)return'legionário';if(r<38)return'agricultor';if(r<50)return'caçador';if(r<66)return'pedreiro';if(r<82)return'pescador';return'comerciante'}
   if(era===1){if(r<42)return'agricultor';if(r<62)return'caçador';if(r<80)return'pescador';return'construtor'}
   if(r<38)return'caçador';if(r<66)return'coletor';if(r<84)return'pescador';return'lenhador';
 }
@@ -2288,10 +2293,10 @@ function _avisoPrincipal(txt,gravar){
   // rotina nunca pipoca, mesmo com gravar=false (esse parâmetro também é
   // usado pra "não grava na História", não só pra resposta ao jogador)
   const rotina=/ritual|ficou doente|nasceu|está grávida|festa|decolou|pousou|chegou o voo|caravana|está construindo a própria casa|começou a construir|inaugurou|terminou uma construção|reformando|importou madeira|enxugou o projeto|mutirão|comércio|vendeu|comprou|caçou um|turistas|praia ficou|limpou a praia|safra da tainha|começou a primeira obra|colheita|plantou|colheu|bairro|eleição|migrou|expedição voltou|descobriu|conhecimento/i;
+  const principal=/entrou na Era|reunindo um exército|marchou contra|desembarcou.*atac|conquistou|golpe|rebelião|selaram paz|rompeu a aliança|protetorado|trégua|colônia .* fundada|surto de doença|epidemia|tornado|terremoto|meteoro|caranguejo gigante|faminto atacou|morreu o líder|eleição no|nível de civilização|inaugurou: (aeroporto|hospital|usina|terminal|centro médico|vertiporto|espaçoporto)|missão cumprida|armazenamento|não deu pra salvar|mundo importado|código inválido|apagão/i;
+  if(principal.test(txt))return true; // principal ganha da rotina (aliança tem "comércio" no texto)
   if(rotina.test(txt))return false;
   if(gravar===false)return true; // resposta direta ao toque do jogador
-  const principal=/entrou na Era|guerra declarada|conquistou|golpe de estado|rebelião|rompeu a aliança|aliança formada|colônia .* fundada|surto de doença|epidemia|incêndio grande|tornado|terremoto|meteoro|caranguejo gigante|faminto atacou|morreu o líder|missão cumprida|armazenamento|não deu pra salvar|mundo importado|código inválido|apagão/i;
-  if(principal.test(txt))return true;
   return false; // na dúvida, História guarda; tela só pro que muda o jogo
 }
 function _mostrarProximoAviso(){
@@ -2427,7 +2432,7 @@ function garantirCasasFamilias(cla,forcar){
     return casasDoCla(cla).filter(c=>c.pronta&&!c.ruina);
   cla._casasFamTempo=tempoSim;
   // cada casa tem família dona; cada pessoa mora numa casa (casal junto, filho com os pais)
-  const prontas=casasDoCla(cla).filter(c=>c.pronta&&!c.ruina);
+  const prontas=casasDoCla(cla).filter(c=>(c.pronta||c.eraAlvo!==undefined)&&!c.ruina); // casa em reforma continua sendo lar
   for(const c of casasDoCla(cla))if(c.id==null)c.id=proximaCasaId++;
   const povo=pessoas.filter(p=>p.vivo&&p.cla===cla);
   for(const c of prontas){
@@ -2441,7 +2446,7 @@ function garantirCasasFamilias(cla,forcar){
   for(const p of povo)if(p.casaId!=null)contagemMoradores.set(p.casaId,(contagemMoradores.get(p.casaId)||0)+1);
   for(const p of povo){
     const atual=casaPorId(p.casaId);
-    if(atual&&(atual.cla!==cla||atual.ruina||!atual.pronta))p.casaId=null; // casa de outro clã/ruína não é lar
+    if(atual&&(atual.cla!==cla||atual.ruina||(!atual.pronta&&atual.eraAlvo===undefined)))p.casaId=null; // casa de outro clã/ruína não é lar
     if(casaPorId(p.casaId)&&!p._viagemId&&!p.embarcado&&!p._campanhaMembro&&!mesmoComponenteTerra(p.x,p.y,casaPorId(p.casaId).x,casaPorId(p.casaId).y))p.casaId=null; // auditoria v72: casa além-mar (casamento/conquista/obra do parceiro) não arrasta o colono de barco pra dormir
     const parceiro=pessoaPorId(p.parceiroId);
     if(parceiro&&parceiro.vivo&&parceiro.cla===cla&&casaPorId(parceiro.casaId)&&casaPorId(parceiro.casaId).cla===cla
@@ -3100,11 +3105,12 @@ function manterRedeViaria(passo){
     if(!cla._viasAbertas)cla._viasAbertas={};
     // v75: até 3 vias por ciclo de manutenção — bairro novo não espera anos
     // por uma ruazinha ligando as casas ao centro/obras.
-    for(let vias=0;vias<3&&destinos.length;vias++){
+    for(let vias=0,tentativas=0;vias<3&&tentativas<destinos.length;tentativas++){
       cla._viaIdx=((cla._viaIdx||0)+1)%destinos.length;
       const d=destinos[cla._viaIdx];if(!d)break;
       const chaveVia=Math.round(d.x)+':'+Math.round(d.y);
-      if(cla._viasAbertas[chaveVia]&&ano-cla._viasAbertas[chaveVia]<30)continue;
+      if(cla._viasAbertas[chaveVia]&&ano-cla._viasAbertas[chaveVia]<30)continue; // já ligada não consome a via do ciclo
+      vias++;
       if(abrirEstrada(cla,cla.cx,cla.cy,d.x,d.y))cla._viasAbertas[chaveVia]=ano;
     }
     // estrada cidade -> plantação, sempre: chega na borda do talhão
@@ -3165,8 +3171,9 @@ function nivelEnergia(cla,x,y){
   let capacidade=0;
   for(const o of obras)if(o.cla===cla&&o.tipo==='energia'&&obraFuncionando(o)
     &&(x==null||mesmoComponenteTerra(x,y,o.x,o.y)))capacidade+=CAP[Math.max(0,Math.min(9,o.era||0))];
-  const pop=popDoCla(cla);
-  const demanda=18+pop*0.85+obras.filter(o=>o.cla===cla&&obraFuncionando(o)).length*5;
+  const pop=x==null?popDoCla(cla):pessoas.filter(p=>p.vivo&&p.cla===cla&&mesmoComponenteTerra(x,y,p.x,p.y)).length;
+  const obrasLocais=obras.filter(o=>o.cla===cla&&obraFuncionando(o)&&(x==null||mesmoComponenteTerra(x,y,o.x,o.y))).length;
+  const demanda=18+pop*0.85+obrasLocais*5; // demanda da massa de terra, não do clã inteiro
   const valor=capacidade<=0?0:Math.max(0,Math.min(1,capacidade/demanda));
   cla._energiaCache={chave:chave,tempo:tempoSim,valor:valor};
   return valor;
@@ -6087,7 +6094,7 @@ function atualizarSim(dt){
     // reprodução simples: adulto, com parceiro da espécie por perto e teto por espécie
     a.criaEspera-=passo;
     garantirAnimalV75(a);const _velCadeia=atualizarCadeiaAlimentarAnimal(a,passo);if(!a.vivo)continue;
-    if(a.femea&&a.idade>=esp.maturidade&&a.fome>(esp.dieta==='predador'?36:48)&&a.criaEspera<=0&&animais.length<270){
+    if(a.femea&&a.idade>=esp.maturidade&&a.fome>(esp.dieta==='predador'?36:48)&&a.criaEspera<=0&&animais.length<300){
       a.criaEspera=6+Math.random()*11;
       const daEspecie=contagemEspecie[a.especie]||0; // v74
       garantirGrades();const parceiro=gradeAnimais.algumEmRaio(a.x,a.y,34,o=>o!==a&&o.vivo&&o.especie===a.especie&&!o.femea&&o.idade>=esp.maturidade);
@@ -6148,7 +6155,7 @@ function atualizarSim(dt){
       const de=aeros[Math.floor(Math.random()*aeros.length)];
       const energiaVoo=nivelEnergia(de.cla,de.x,de.y);
       if(energiaVoo>0.08||Math.random()<0.35){ // sem energia, voo raro e atrasado
-        const destinos=aeros.filter(o=>o.cla!==de.cla);
+        const destinos=aeros.filter(o=>o!==de&&(o.cla!==de.cla||(o.bairroId||null)!==(de.bairroId||null))); // metrópole <-> colônia do mesmo clã também voa
         const passageiros=2+Math.floor(Math.random()*9);
         if(destinos.length){const para=destinos[Math.floor(Math.random()*destinos.length)];
           voos.push({x:de.x,y:de.y,tx:para.x,ty:para.y,de:de.cla,para:para.cla,passageiros:passageiros,tempo:0});
@@ -6607,37 +6614,39 @@ function desenharNuvemChuva(e,t){
     ctx.beginPath();ctx.ellipse(px,py+t*1.8,raio*0.95,raio*0.26,0,0,6.29);ctx.fill();
   }
 }
+let _fronteirasCache=null;
 function desenharFronteiras(t){
-  // v75: linha de fronteira de verdade — contorno escuro + cor do clã por
-  // cima, em cada aresta onde o dono muda. Dá pra ver onde termina um clã
-  // e começa o outro, de perto e de longe, sem cobrir casa/estrada.
-  const vx0=Math.max(0,Math.floor(-camX/t)),vx1=Math.min(LARG-1,Math.ceil((larguraTela()-camX)/t));
-  const vy0=Math.max(0,Math.floor(-camY/t)),vy1=Math.min(ALT-1,Math.ceil((alturaTela()-camY)/t));
-  const segmentos=[];
-  for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){
-    const i=y*LARG+x,dono=territorio[i];
-    if(dono<0||!clas[dono])continue;
-    if(x+1<LARG&&territorio[i+1]!==dono)segmentos.push([dono,camX+(x+1)*t,camY+y*t,camX+(x+1)*t,camY+(y+1)*t,territorio[i+1]>=0]);
-    if(y+1<ALT&&territorio[i+LARG]!==dono)segmentos.push([dono,camX+x*t,camY+(y+1)*t,camX+(x+1)*t,camY+(y+1)*t,territorio[i+LARG]>=0]);
-    if(x===0)segmentos.push([dono,camX,camY+y*t,camX,camY+(y+1)*t,false]);
-    if(y===0)segmentos.push([dono,camX+x*t,camY,camX+(x+1)*t,camY,false]);
+  // v75/v76: linha de fronteira de verdade — contorno escuro + cor do clã,
+  // filete branco onde dois clãs se encostam. Segmentos em coordenadas de
+  // tile, cacheados até o território mudar (não reconstrói a cada frame).
+  if(territorioSujo||!_fronteirasCache){
+    const segs=[];
+    for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+      const i=y*LARG+x,dono=territorio[i];
+      if(dono<0||!clas[dono])continue;
+      if(x+1<LARG&&territorio[i+1]!==dono)segs.push([dono,x+1,y,x+1,y+1,territorio[i+1]>=0]);
+      if(y+1<ALT&&territorio[i+LARG]!==dono)segs.push([dono,x,y+1,x+1,y+1,territorio[i+LARG]>=0]);
+      if(x===0)segs.push([dono,0,y,0,y+1,false]);
+      if(y===0)segs.push([dono,x,0,x+1,0,false]);
+    }
+    _fronteirasCache=segs;
   }
+  const segmentos=_fronteirasCache;
   if(!segmentos.length)return;
+  const vx0=-camX/t-1,vx1=(larguraTela()-camX)/t+1,vy0=-camY/t-1,vy1=(alturaTela()-camY)/t+1;
+  const visivel=sg=>sg[1]>=vx0&&sg[1]<=vx1&&sg[2]>=vy0&&sg[2]<=vy1;
   ctx.lineCap='square';ctx.lineJoin='miter';
-  // contorno escuro primeiro (separa do terreno), cor do clã depois
-  ctx.strokeStyle='rgba(18,24,20,0.92)';ctx.lineWidth=Math.max(3.2,t*0.30);
-  ctx.beginPath();for(const sg of segmentos){ctx.moveTo(sg[1],sg[2]);ctx.lineTo(sg[3],sg[4])}ctx.stroke();
-  for(const cla of clas){
-    const idx=clas.indexOf(cla);
-    ctx.strokeStyle=cla.cor;ctx.lineWidth=Math.max(1.9,t*0.17);
+  ctx.strokeStyle='rgba(18,24,20,0.92)';ctx.lineWidth=Math.max(2.4,t*0.30);
+  ctx.beginPath();for(const sg of segmentos)if(visivel(sg)){ctx.moveTo(camX+sg[1]*t,camY+sg[2]*t);ctx.lineTo(camX+sg[3]*t,camY+sg[4]*t)}ctx.stroke();
+  for(let idx=0;idx<clas.length;idx++){
+    ctx.strokeStyle=clas[idx].cor;ctx.lineWidth=Math.max(1.5,t*0.17);
     ctx.beginPath();let algum=false;
-    for(const sg of segmentos)if(sg[0]===idx){ctx.moveTo(sg[1],sg[2]);ctx.lineTo(sg[3],sg[4]);algum=true}
+    for(const sg of segmentos)if(sg[0]===idx&&visivel(sg)){ctx.moveTo(camX+sg[1]*t,camY+sg[2]*t);ctx.lineTo(camX+sg[3]*t,camY+sg[4]*t);algum=true}
     if(algum)ctx.stroke();
   }
-  // onde dois clãs se encostam: filete branco central = fronteira disputada
-  ctx.strokeStyle='rgba(255,255,255,0.95)';ctx.lineWidth=Math.max(1,t*0.07);
+  ctx.strokeStyle='rgba(255,255,255,0.95)';ctx.lineWidth=Math.max(0.8,t*0.07);
   ctx.beginPath();let disp=false;
-  for(const sg of segmentos)if(sg[5]){ctx.moveTo(sg[1],sg[2]);ctx.lineTo(sg[3],sg[4]);disp=true}
+  for(const sg of segmentos)if(sg[5]&&visivel(sg)){ctx.moveTo(camX+sg[1]*t,camY+sg[2]*t);ctx.lineTo(camX+sg[3]*t,camY+sg[4]*t);disp=true}
   if(disp)ctx.stroke();
 }
 function desenharSim(t){
@@ -7831,12 +7840,13 @@ function textoParaGrade(txt,alvo){
   if(typeof txt!=='string')return false;
   try{
     if(txt.startsWith('R1:')){
-      let pos=0;const partes=txt.slice(3).split(',');
+      const tmp=new Uint8Array(alvo.length);let pos=0;const partes=txt.slice(3).split(',');
       for(const parte of partes){if(!parte)continue;
         const [vs,ns]=parte.split('.');const v=parseInt(vs,36),n=parseInt(ns,36);
-        if(!isFinite(v)||!isFinite(n)||n<=0||pos+n>alvo.length)return false;
-        alvo.fill(v,pos,pos+n);pos+=n}
-      return pos===alvo.length;
+        if(!isFinite(v)||v<0||v>255||!isFinite(n)||n<=0||pos+n>tmp.length)return false;
+        tmp.fill(v,pos,pos+n);pos+=n}
+      if(pos!==tmp.length)return false;
+      alvo.set(tmp);return true; // atômico: grade corrompida não preenche metade
     }
     const bin=atob(txt); // formato antigo (base64 puro)
     if(bin.length!==alvo.length)return false;
@@ -7892,6 +7902,8 @@ function validarDadosSave(d){
   if(!d||typeof d!=='object'||d.v!==1||typeof d.mapa!=='string')return false;
   const tmp=new Uint8Array(LARG*ALT);
   if(!textoParaGrade(d.mapa,tmp))return false;
+  for(const g of ['usoSolo','crescimento','bioma','mineral','mineralQtd'])
+    if(d[g]!=null&&!textoParaGrade(d[g],tmp))return false; // grade secundária corrompida não passa
   const tetos={clas:12,pessoas:900,casas:800,obras:240,animais:600,diario:1600,barcos:80,expedicoes:40};
   for(const k in tetos)if(d[k]!=null&&(!Array.isArray(d[k])||d[k].length>tetos[k]))return false;
   return true;
@@ -7952,7 +7964,10 @@ function salvarMundo(){
     dados.relogioNarrador=relogioNarrador;
     const texto=JSON.stringify(dados,(k,v)=>typeof v==='number'&&isFinite(v)&&!Number.isInteger(v)?Math.round(v*1000)/1000:v);
     if(texto===salvarMundo._ultimo)return texto;
-    gravarSaveFragmentado(texto); // slot inativo + hash; falha mantém o anterior
+    try{gravarSaveFragmentado(texto)}catch(eFrag){
+      // quota cheia pros dois slots: tenta uma cópia só no legado antes de desistir
+      localStorage.setItem(CHAVE_SAVE,texto);
+    }
     salvarMundo._ultimo=texto;salvarMundo._avisou=false;
     try{if(texto.length<350000)localStorage.setItem(CHAVE_SAVE,texto)}catch(e){/* legado é bônus; fragmentado já salvou */}
     return texto;
@@ -8069,6 +8084,14 @@ horaDia=numSave(d.horaDia,9,0,24)%24;
         hpMax:numSave(n.hpMax,70,1,700),alvoExpedicaoId:n.alvoExpedicaoId,
         recarga:0.5,defesa:!!n.defesa,escolta:!!n.escolta}));
     reconstruirGrades();
+    // v76: save antigo ganha a fauna nova de uma vez (não espera repovoamento)
+    for(const espNova of ['urso','onca','lobo','veado','anta','queixada','galinha','coelho']){
+      if(animais.some(a=>a.especie===espNova))continue;
+      let postosN=0,guardN=0;
+      while(postosN<3&&guardN++<400){const x=Math.random()*LARG,y=Math.random()*ALT,tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];
+        const hab=ESPECIES[espNova].habitat;
+        if(hab==='mata'?tipo===4:(tipo>=2&&tipo<=4)){criarAnimal(espNova,x,y);postosN++}}
+    }
     // v71 migração: obra antiga sem dono de centro, longe da metrópole e
     // perto de uma colônia, passa a ser obra daquela colônia; e colônia
     // antiga com gente/casa já planeja porto e obras próprias ao carregar
@@ -8305,7 +8328,7 @@ document.getElementById('btn-importar').onclick=()=>{
     const d=(bruto&&bruto.formato==='365ilhas'&&bruto.dados)?bruto.dados:bruto; // envelope novo ou código antigo puro
     if(!validarDadosSave(d))throw new Error('codigo invalido');
     if(!confirm('Importar substitui o mundo salvo atual. Continuar?'))return;
-    const anterior=salvarMundo(); // snapshot pra restaurar se a importação falhar no meio
+    const anterior=salvarMundo()||lerSaveFragmentado()||localStorage.getItem(CHAVE_SAVE); // snapshot pra restaurar se a importação falhar no meio
     const texto=JSON.stringify(d);
     gravarSaveFragmentado(texto);salvarMundo._ultimo=texto;
     try{localStorage.setItem(CHAVE_SAVE,texto)}catch(e){}
