@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas</h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v7</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -78,30 +78,44 @@ function gerarAleatorio(){
 function gerarAngra(){
   mapaTravado=true;atualizarBarra();
   const s=7;
+  // massas de terra: [centroX, centroY, raioX, raioY, altura] em coordenadas do mapa (0..1)
+  const terras=[
+    // continente: faixa estreita sudoeste -> nordeste, entre a serra e a baía
+    [0.06,0.30,0.16,0.30,0.80],  // Ponta Sul: Mambucaba
+    [0.20,0.24,0.15,0.26,0.82],  // Frade / Bracuí
+    [0.34,0.20,0.14,0.24,0.80],  // Japuíba / Ribeira
+    [0.47,0.24,0.13,0.26,0.78],  // Centro
+    [0.52,0.36,0.07,0.10,0.62],  // península do Contorno (Praia Grande, Bonfim)
+    [0.62,0.18,0.14,0.22,0.78],  // Jacuacanga / Monsuaba
+    [0.78,0.15,0.15,0.20,0.76],  // Ponta Leste: Garatucaia
+    [0.93,0.13,0.13,0.18,0.74],  // Biscaia / divisa com Mangaratiba
+    // Ilha Grande: alongada, paralela ao continente, Abraão a nordeste
+    [0.30,0.72,0.13,0.13,0.74],  // ponta oeste: Araçatiba / Provetá
+    [0.45,0.70,0.15,0.15,0.82],  // centro da ilha: Pico do Papagaio
+    [0.60,0.66,0.14,0.14,0.80],  // Dois Rios / Lopes Mendes ao sul
+    [0.73,0.60,0.11,0.11,0.74],  // Abraão / Palmas a nordeste
+    // ilhas da baía
+    [0.55,0.47,0.045,0.035,0.60], // Gipóia
+    [0.66,0.42,0.028,0.022,0.55], // Botinas
+    [0.42,0.50,0.030,0.024,0.55], // Cataguases
+    [0.18,0.52,0.034,0.026,0.58], // Cunhambebe (frente ao Frade)
+    [0.85,0.38,0.026,0.020,0.52],
+    [0.10,0.80,0.028,0.022,0.52],
+    [0.90,0.78,0.024,0.019,0.50]
+  ];
   for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
     const u=x/LARG, v=y/ALT;
-    // continente: faixa diagonal no topo, costa recortada por ruído
-    const costaContinente=0.30+0.10*Math.sin(u*9.0)+0.06*Math.sin(u*23.0+2.0)+(ruidoSuave(x/14,y/14,s)-0.5)*0.10;
     let h=-1;
-    if(v<costaContinente){
-      const prof=(costaContinente-v)/0.30; // 0 na costa, 1 no topo (serra)
-      h=0.46+prof*0.34+(ruidoSuave(x/18,y/18,s+3)-0.5)*0.18;
+    for(const [cx,cy,rx,ry,alt] of terras){
+      const dx=(u-cx)/rx, dy=(v-cy)/ry;
+      const d=dx*dx+dy*dy+(ruidoSuave(x/11,y/11,s+5)-0.5)*0.42;
+      if(d<1){
+        const prof=1-d;
+        h=Math.max(h,0.455+prof*(alt-0.455)+(ruidoSuave(x/15,y/15,s+8)-0.5)*0.13);
+      }
     }
-    // Ilha Grande: elipse grande centro-inferior, montanhosa
-    const ix=(u-0.52)/0.30, iy=(v-0.72)/0.21;
-    const dIlha=ix*ix+iy*iy+(ruidoSuave(x/12,y/12,s+5)-0.5)*0.35;
-    if(dIlha<1){
-      const prof=1-dIlha;
-      h=Math.max(h,0.46+prof*0.36+(ruidoSuave(x/16,y/16,s+8)-0.5)*0.16);
-    }
-    // ilhazinhas espalhadas pela baía
-    const ilhotas=[[0.16,0.55,0.035],[0.30,0.48,0.028],[0.78,0.50,0.032],[0.88,0.66,0.026],[0.10,0.78,0.03],[0.92,0.86,0.024],[0.68,0.42,0.02]];
-    for(const [cx,cy,r] of ilhotas){
-      const dx=(u-cx)/r,dy=(v-cy)/(r*0.75),d=dx*dx+dy*dy;
-      if(d<1)h=Math.max(h,0.47+(1-d)*0.35);
-    }
-    if(h<0)h=0.18+ruidoSuave(x/20,y/20,s+11)*0.16; // fundo do mar variado
-    h=Math.min(h,0.83); // Angra não tem neve: teto abaixo do nível de neve
+    if(h<0)h=0.18+ruidoSuave(x/20,y/20,s+11)*0.16;
+    h=Math.min(h,0.83); // Angra não tem neve
     mapa[y*LARG+x]=definirPorAltura(h);
     variacao[y*LARG+x]=ruido(x,y,s+50);
   }
@@ -287,7 +301,9 @@ function desenhar(){
     ec.putImageData(img,0,0);
     ctx.imageSmoothingEnabled=true;
     ctx.imageSmoothingQuality='high';
+    ctx.filter=`blur(${Math.max(2,t*0.55)}px)`;
     ctx.drawImage(espumaCanvas,camX,camY,LARG*t,ALT*t);
+    ctx.filter='none';
   }
   requestAnimationFrame(desenhar);
 }
