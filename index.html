@@ -259,8 +259,11 @@ function corDoTile(t,v){
   const lista=CORES[t];
   return lista[Math.floor(v*lista.length)%lista.length];
 }
-function desenhar(){
-  tempo+=0.016;
+let ultimoQuadro=performance.now();
+function desenhar(agora){
+  const dt=Math.min(0.05,((agora||performance.now())-ultimoQuadro)/1000);
+  ultimoQuadro=agora||performance.now();
+  tempo+=dt;
   ctx.fillStyle='#0b2a3f';ctx.fillRect(0,0,canvas.width,canvas.height);
   const t=TILE*zoom;
   if(terrenoSujo)redesenharTerreno();
