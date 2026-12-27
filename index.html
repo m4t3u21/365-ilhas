@@ -75,7 +75,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v27</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v28</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -205,7 +205,7 @@ function gerarAngra(){
       const d=dx*dx+dy*dy+(ruidoSuave(x/11,y/11,s+5)-0.5)*0.42;
       if(d<1){
         const prof=1-d;
-        h=Math.max(h,0.455+prof*(alt-0.455)+(ruidoSuave(x/15,y/15,s+8)-0.5)*0.13);
+        h=Math.max(h,0.455+prof*(alt-0.455)*0.80+(ruidoSuave(x/15,y/15,s+8)-0.5)*0.13); // serra vegetada, pico só no miolo
       }
     }
     if(h<0)h=0.18+ruidoSuave(x/20,y/20,s+11)*0.16;
@@ -911,6 +911,10 @@ function atualizarSim(dt){
   }
   const passo=dt*velocidade;
   ano+=passo*0.25;horaDia=(horaDia+passo*0.35)%24;
+  if(Math.random()<passo*0.004&&pessoas.length){ // chuva natural: nuvem forma sozinha sobre uma vila
+    const cla=clas[Math.floor(Math.random()*clas.length)];
+    if(cla)efeitos.push({tipo:'chuva',x:cla.cx+(Math.random()-0.5)*14,y:cla.cy+(Math.random()-0.5)*10,tempo:0,dur:9});
+  }
   // CADA CLÃ EVOLUI NO SEU RITMO: um pode estar moderno, outro na caverna
   eraAtual=0;
   for(const cla of clas){
@@ -1018,7 +1022,7 @@ function atualizarSim(dt){
       p._chegou=false;
       const vel=(2.1-p.preguica*0.9)*(p.idade<14?0.75:1);
       const nx=p.x+dx/dist*vel*passo,ny=p.y+dy/dist*vel*passo;
-      if(p.estado==='guerreando'){p.x=nx;p.y=ny;p.passo+=passo*9} // embarca e atravessa a baía
+      if(p.estado==='guerreando'||p.estado==='migrando'){p.x=nx;p.y=ny;p.passo+=passo*9} // embarca e atravessa a baía
       else if(terraEm(nx,ny)){p.x=nx;p.y=ny;p.passo+=passo*9}
       else if(terraEm(nx,p.y)){p.x=nx;p.passo+=passo*9}
       else if(terraEm(p.x,ny)){p.y=ny;p.passo+=passo*9}
@@ -1258,6 +1262,11 @@ function desenharNuvemChuva(e,t){
 }
 function desenharSim(t){
   if(t<4)return;
+  for(const c of casas){ // trilha pisada da casa até a fogueira
+    ctx.strokeStyle='rgba(196,172,138,0.5)';ctx.lineWidth=Math.max(2,t*0.34);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(camX+c.x*t,camY+c.y*t);
+    ctx.quadraticCurveTo(camX+(c.x+c.cla.cx)/2*t,camY+(c.y+c.cla.cy)/2*t+t*0.6,camX+c.cla.cx*t,camY+c.cla.cy*t);ctx.stroke();
+  }
   for(const cla of clas)desenharFogueira(cla,t);
   const itens=[];
   for(const c of casas)itens.push({y:c.y,f:()=>desenharCasa(c,t)});
@@ -1297,6 +1306,9 @@ function desenharSim(t){
       ctx.fillStyle='rgba(40,35,30,'+(0.55*(1-f))+')';ctx.beginPath();ctx.arc(px,py,t*15,0,6.29);ctx.fill();
     }else if(e.tipo==='chuva'){desenharNuvemChuva(e,t)}
   }
+  const estacao=(ano%4)/4;
+  if(estacao>0.5&&estacao<0.75){ctx.fillStyle='rgba(255,170,60,0.07)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // outono dourado
+  if(estacao>=0.75){ctx.fillStyle='rgba(90,140,200,0.08)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // inverno frio
   const noite=horaDia<5.5||horaDia>18.5?0.34:(horaDia<7||horaDia>17.2?0.16:0);
   if(noite>0){ctx.fillStyle='rgba(10,18,52,'+noite+')';ctx.fillRect(0,0,larguraTela(),alturaTela())}
   if(bomba&&!bomba.explodiu){
@@ -1412,6 +1424,16 @@ function tocarTom(freq,dur,tipo){
     o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
   }catch(e){}
 }
+let ambienteTimer=null;
+function iniciarAmbiente(){
+  pararAmbiente();
+  ambienteTimer=setInterval(()=>{
+    if(!somLigado)return;
+    tocarTom(140+Math.random()*60,1.8,'sine'); // maré
+    if(horaDia>6&&horaDia<18&&Math.random()<0.6)setTimeout(()=>tocarTom(1800+Math.random()*900,0.16,'sine'),400+Math.random()*900); // pássaro
+  },2600);
+}
+function pararAmbiente(){if(ambienteTimer){clearInterval(ambienteTimer);ambienteTimer=null}}
 function aplicarPoder(poder,wx,wy){
   if(poder==='humano'||poder==='cla'){
     if(!terraEm(wx,wy)){mostrarEvento('Coloque na terra firme — humano não nasce no mar. 🌊',3000);return}
@@ -1520,7 +1542,7 @@ document.getElementById('ficha-fechar-2').onclick=fecharFicha;
 document.getElementById('btn-som').onclick=function(){
   somLigado=!somLigado;
   this.textContent=somLigado?'🔊 Som':'🔇 Som';
-  if(somLigado)tocarTom(784,0.3);
+  if(somLigado){tocarTom(784,0.3);iniciarAmbiente()}else pararAmbiente();
 };
 document.getElementById('btn-almanaque').onclick=()=>{
   montarAlmanaque();
@@ -1653,10 +1675,24 @@ canvas.addEventListener('wheel',e=>{
   aplicarZoom(e.deltaY<0?1.12:0.89,e.clientX,e.clientY);
 },{passive:false});
 
-document.getElementById('btn-angra').onclick=()=>{gerarAngra();reiniciarSim()};
-document.getElementById('btn-aleatorio').onclick=()=>{gerarAleatorio();reiniciarSim()};
-document.getElementById('btn-limpar').onclick=()=>{limpar();reiniciarSim()};
+function trocarMapa(fn){
+  const pop=pessoas.filter(p=>p.vivo).length;
+  if(pop>0&&!confirm('Trocar de mapa apaga seu povo: '+pop+' pessoas e '+clas.length+' clãs serão perdidos. Continuar?'))return;
+  fn();reiniciarSim();
+  document.getElementById('inicio').style.display='block';
+}
+document.getElementById('btn-angra').onclick=()=>trocarMapa(gerarAngra);
+document.getElementById('btn-aleatorio').onclick=()=>trocarMapa(gerarAleatorio);
+document.getElementById('btn-limpar').onclick=()=>trocarMapa(limpar);
 
+document.addEventListener('keydown',e=>{
+  if(e.key===' '){e.preventDefault();velocidade=velocidade===0?1:0}
+  else if(e.key==='1')velocidade=1;else if(e.key==='2')velocidade=4;else if(e.key==='3')velocidade=16;
+  else if(e.key==='Escape'){poderArmado=null;fecharFicha();document.querySelectorAll('#poderes button').forEach(b=>b.classList.remove('ativo'))}
+  else if(e.key==='+'||e.key==='=')aplicarZoom(1.15,larguraTela()/2,alturaTela()/2);
+  else if(e.key==='-')aplicarZoom(0.87,larguraTela()/2,alturaTela()/2);
+  document.querySelectorAll('#hud button').forEach(x=>x.classList.toggle('ativo',Number(x.dataset.vel)===velocidade));
+});
 gerarAngra();
 atualizarBarra();
 reiniciarSim();
