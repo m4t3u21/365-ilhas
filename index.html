@@ -44,11 +44,12 @@
   #poderes h3{color:#FFD166;font-size:11px;margin:4px 2px 2px;letter-spacing:1px}
   #poderes button{background:rgba(16,54,78,.95);color:#fff;border:2px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;font-family:inherit;font-size:12px;cursor:pointer;text-align:left;white-space:nowrap}
   #poderes button.ativo{border-color:#FFD166}
+  #minimapa{position:fixed;right:12px;top:118px;z-index:6;width:118px;height:74px;border:2px solid rgba(255,255,255,.55);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;background:#0E6E8C}
   #chip-ferramenta{position:fixed;left:50%;transform:translateX(-50%);bottom:82px;z-index:9;display:none;align-items:center;gap:10px;background:#FFD166;color:#243324;padding:10px 14px;border-radius:999px;font-size:14px;font-weight:bold;box-shadow:0 8px 24px rgba(0,0,0,.45)}
   #chip-ferramenta button{background:#c0392b;color:#fff;border:none;width:36px;height:36px;border-radius:50%;font-size:17px;font-weight:bold;cursor:pointer}
   #faixa-clas{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:6px;max-width:97vw;overflow-x:auto;padding:2px}
   .chip-cla{flex:0 0 auto;background:rgba(8,30,45,.88);color:#fff;border:2px solid;border-radius:11px;padding:6px 9px;font-family:inherit;font-size:11px;cursor:pointer;text-align:left;line-height:1.35}
-  .chip-cla .prog{height:5px;background:#123;border-radius:3px;overflow:hidden;margin-top:3px;width:92px}
+  .chip-cla .prog{display:block;height:5px;background:#123;border-radius:3px;overflow:hidden;margin-top:3px;width:92px}
   .chip-cla .prog i{display:block;height:100%}
   #objetivo{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(23,75,53,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center}
   #inicio{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:8;width:min(420px,92vw);background:rgba(8,30,45,.95);color:#fff;border-radius:18px;padding:20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.55)}
@@ -56,7 +57,7 @@
   #inicio p{font-size:14px;line-height:1.6;margin-bottom:14px}
   #inicio button{display:block;width:100%;padding:15px;margin-top:9px;border:none;border-radius:13px;background:#FFD166;color:#243324;font-family:inherit;font-size:16px;font-weight:bold;cursor:pointer}
   #inicio button.sec{background:#174B35;color:#fff}
-  #evento{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(90,40,10,.92);color:#FFE9B8;padding:12px 18px;border-radius:14px;font-size:14px;text-align:center;max-width:92vw;line-height:1.6;display:none;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  #evento{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(90,40,10,.92);color:#FFE9B8;padding:12px 18px;border-radius:14px;font-size:14px;text-align:center;max-width:92vw;line-height:1.6;display:none;box-shadow:0 8px 30px rgba(0,0,0,.5);cursor:pointer}
   #ficha{position:fixed;right:12px;bottom:14px;z-index:7;width:min(300px,86vw);background:rgba(8,30,45,.94);color:#fff;border-radius:16px;padding:16px;font-size:13px;line-height:1.75;display:none;box-shadow:0 10px 34px rgba(0,0,0,.55)}
   #ficha h2{font-size:16px;margin-bottom:8px}
   #ficha .fechar{position:absolute;top:8px;right:8px;width:48px;height:48px;background:#c0392b;border:3px solid #fff;border-radius:14px;color:#fff;font-size:24px;font-weight:bold;cursor:pointer;z-index:2}
@@ -69,29 +70,39 @@
   #almanaque h3{margin:16px 0 6px;color:#8a4b1f}
   #almanaque button{background:#174B35;color:#fff;border:none;border-radius:10px;padding:11px 16px;font-family:inherit;cursor:pointer;margin-top:16px}
   @media(max-width:700px){
-    #titulo{max-width:34vw}#titulo p{display:none}
-    #acoes{flex-direction:column;top:64px}
-    .acao{font-size:11px;padding:9px 10px}
-    #hud{top:8px;bottom:auto;font-size:11px;padding:6px 7px;max-width:97vw;flex-wrap:wrap;justify-content:center;white-space:normal}
-    #hud button{padding:6px 7px;font-size:11px}
+    #titulo{display:none}
+    #hud{top:8px;left:8px;right:8px;transform:none;flex-wrap:wrap;gap:6px;font-size:11px;padding:7px 8px;max-width:none;white-space:normal}
+    #hud span{order:1;white-space:nowrap}
+    #hud-era{flex:1;text-align:center}
+    #hud button{order:2;flex:1 1 20%;padding:8px 0;font-size:11px;min-height:44px}
+    #hud-tensao{position:absolute;left:0;right:0;bottom:-7px;height:5px}
+    #hud-tensao .barra-t{width:100%;height:5px}
+    #faixa-clas{top:84px;left:8px;right:104px;transform:none;scrollbar-width:none}
+    .chip-cla{width:104px;font-size:10px;padding:5px 7px}
+    .chip-cla .prog{width:auto}
+    #minimapa{top:84px;right:8px;width:88px;height:55px}
+    #acoes{display:none}
+    #poderes #acoes{display:flex;position:static;flex-direction:row;width:auto;gap:6px}
+    #poderes #acoes .acao{flex:1;font-size:10px;padding:8px 2px}
+    .acao{width:100%;padding:8px 4px;font-size:10px;min-height:44px}
+    #chip-ferramenta button{width:44px;height:44px}
+    .chip-cla{min-height:44px}
+    #hud{top:max(8px,env(safe-area-inset-top))}
+    #objetivo{top:142px;left:8px;right:104px;bottom:auto;transform:none;border-radius:12px;font-size:12px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+    #evento{top:auto;bottom:150px}
     #poderes{bottom:70px;max-height:52vh;max-width:52vw;display:none}
-    #chip-ferramenta{position:fixed;left:50%;transform:translateX(-50%);bottom:82px;z-index:9;display:none;align-items:center;gap:10px;background:#FFD166;color:#243324;padding:10px 14px;border-radius:999px;font-size:14px;font-weight:bold;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-  #chip-ferramenta button{background:#c0392b;color:#fff;border:none;width:36px;height:36px;border-radius:50%;font-size:17px;font-weight:bold;cursor:pointer}
-  #faixa-clas{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:6px;max-width:97vw;overflow-x:auto;padding:2px}
-  .chip-cla{flex:0 0 auto;background:rgba(8,30,45,.88);color:#fff;border:2px solid;border-radius:11px;padding:6px 9px;font-family:inherit;font-size:11px;cursor:pointer;text-align:left;line-height:1.35}
-  .chip-cla .prog{height:5px;background:#123;border-radius:3px;overflow:hidden;margin-top:3px;width:92px}
-  .chip-cla .prog i{display:block;height:100%}
-  #objetivo{top:auto;bottom:150px}
-    #evento{top:auto;bottom:205px}
-    #titulo h1{font-size:11px}
-    #poderes button{font-size:11px;padding:8px 9px}
+    #poderes button{font-size:11px;padding:8px 9px;min-height:44px}
+    #ficha{max-height:calc(100dvh - 96px);overflow:auto;bottom:max(14px,env(safe-area-inset-bottom))}
+    #btn-painel{bottom:max(14px,env(safe-area-inset-bottom))}
+    #barra{bottom:max(14px,env(safe-area-inset-bottom))}
+    #chip-ferramenta{bottom:max(82px,calc(env(safe-area-inset-bottom) + 68px))}
     #carregando h1{font-size:25px}
   }
 </style>
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v36</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v52</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -116,7 +127,8 @@
 <button data-poder="meteoro">☄ Meteoro</button><button data-poder="terremoto">🌋 Terremoto</button>
 <button data-poder="bencao">✨ Bênção</button><button data-poder="arvore">🌳 Plantar mata</button>
 <button id="btn-som">🔇 Som</button><button id="btn-almanaque">📖 Almanaque</button>
-<button id="btn-novo-mundo">🆕 Mundo novo</button></div>
+<button id="btn-foto">📸 Foto do mundo</button><button id="btn-novo-mundo">🆕 Mundo novo</button></div>
+<canvas id="minimapa" width="240" height="150" title="Minimapa: toque pra voar até lá"></canvas>
 <div id="faixa-clas"></div>
 <div id="chip-ferramenta"><span id="chip-txt"></span><button id="chip-cancelar" aria-label="Cancelar ferramenta">✕</button></div>
 <div id="evento"></div>
@@ -147,15 +159,25 @@ let camX=0,camY=0,zoom=1,tempo=0;
 let mapaTravado=true;
 let profundidade=new Float32Array(240*150); // distância do mar até a terra, pra fundura gradual // no mapa de Angra o terreno não pode ser pintado
 
+function dprTela(){return Math.min(innerWidth<700?1.5:2,window.devicePixelRatio||1)}
+function ajustarAcoes(){
+  try{
+    const acoes=document.getElementById('acoes'),poderes=document.getElementById('poderes');
+    if(!acoes||!poderes||!document.body)return;
+    if(innerWidth<=700){if(acoes.parentNode!==poderes)poderes.insertBefore(acoes,poderes.firstChild)}
+    else if(acoes.parentNode!==document.body)document.body.insertBefore(acoes,document.getElementById('barra'));
+  }catch(e){}
+}
 function redimensionar(){
-  const dpr=Math.min(2,window.devicePixelRatio||1);
+  ajustarAcoes();
+  const dpr=dprTela();
   canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);
   canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
   objetosChave='';
-  if(zoom<zoomMinimo())centralizar();
+  if(zoom<zoomMinimo())zoom=zoomMinimo(); // so sobe ao minimo, sem salto pra abertura
 }
-function larguraTela(){return canvas.width/Math.min(2,window.devicePixelRatio||1)}
-function alturaTela(){return canvas.height/Math.min(2,window.devicePixelRatio||1)}
+function larguraTela(){return canvas.width/dprTela()}
+function alturaTela(){return canvas.height/dprTela()}
 addEventListener('resize',redimensionar);redimensionar();
 
 function ruido(x,y,semente){
@@ -277,10 +299,10 @@ function garantirPraia(){
   }
 }
 function zoomMinimo(){
-  return Math.max(larguraTela()/(LARG*TILE),alturaTela()/(ALT*TILE));
+  return Math.min(larguraTela()/(LARG*TILE),alturaTela()/(ALT*TILE))*0.98; // contain: da pra ver a baia toda
 }
 function centralizar(){
-  zoom=zoomMinimo();
+  zoom=Math.max(larguraTela()/(LARG*TILE),alturaTela()/(ALT*TILE)); // abertura cover, mapa preenche a tela
   camX=(larguraTela()-LARG*TILE*zoom)/2;
   camY=(alturaTela()-ALT*TILE*zoom)/2;
 }
@@ -302,13 +324,15 @@ function sombraPx(px,cx,cy,larg){
   px(cx-larg/2,cy,larg,2,'rgba(20,40,25,0.30)');
   px(cx-larg/2+2,cy-1,larg-4,1,'rgba(20,40,25,0.22)');
 }
-function copaPx(px,cx,cy,r,cor,clara,contorno){
-  // copa em blocos escalonados, com contorno escuro
-  const linhas=[[-0.45,-1,0.9],[-0.8,-0.72,1.6],[-1,-0.4,2],[-1,-0.05,2],[-0.8,0.3,1.6],[-0.45,0.55,0.9]];
-  for(const [ox,oy,w] of linhas)px(cx+ox*r-1,cy+oy*r-1,w*r+2,r*0.34+2,contorno);
-  for(const [ox,oy,w] of linhas)px(cx+ox*r,cy+oy*r,w*r,r*0.34,cor);
-  px(cx-r*0.55,cy-r*0.85,r*0.7,r*0.3,clara);
-  px(cx-r*0.8,cy-r*0.45,r*0.5,r*0.28,clara);
+function copaPx(px,cx,cy,r,cor,clara,contorno,g){
+  // copa suave: elipses sobrepostas, mesma linguagem do terreno (sem escadinha)
+  const bolhas=[[-0.45,-0.25,0.62],[0.45,-0.25,0.62],[0,-0.62,0.72],[-0.2,0.12,0.6],[0.25,0.1,0.58]];
+  for(const [ox,oy,rr] of bolhas){g.fillStyle=contorno;g.beginPath();g.ellipse(cx+ox*r,cy+oy*r,rr*r+1.2,rr*r*0.82+1.2,0,0,6.29);g.fill()}
+  for(const [ox,oy,rr] of bolhas){g.fillStyle=cor;g.beginPath();g.ellipse(cx+ox*r,cy+oy*r,rr*r,rr*r*0.82,0,0,6.29);g.fill()}
+  g.fillStyle=clara;g.globalAlpha=0.75;
+  g.beginPath();g.ellipse(cx-r*0.3,cy-r*0.72,r*0.34,r*0.2,-0.4,0,6.29);g.fill();
+  g.beginPath();g.ellipse(cx+r*0.42,cy-r*0.42,r*0.24,r*0.15,-0.4,0,6.29);g.fill();
+  g.globalAlpha=1;
 }
 const SPRITES={
   casaP:criarSprite(32,24,(g,px)=>{
@@ -348,7 +372,7 @@ const SPRITES={
   mangueira:criarSprite(32,32,(g,px)=>{
     sombraPx(px,16,29,24);
     px(14,18,4,11,'#805033');px(9,14,3,6,'#805033');px(20,13,3,7,'#805033');
-    copaPx(px,16,12,10,'#174B35','#9ACB58','#0B2E1F');
+    copaPx(px,16,12,10,'#174B35','#9ACB58','#0B2E1F',g);
     for(const [fx,fy] of [[8,15],[14,19],[22,16],[18,9],[11,8]]){
       px(fx,fy-3,1,3,'#5d4028');px(fx-1.4,fy,3.4,4.4,'#ffb74d');px(fx-1.4,fy,1.6,2,'#ff8a65');
     }
@@ -365,12 +389,12 @@ const SPRITES={
   mata:criarSprite(32,40,(g,px)=>{
     sombraPx(px,16,37,24);
     px(14,22,4.4,15,'#805033');px(8,17,3,7,'#805033');px(21,16,3,8,'#805033');
-    copaPx(px,16,14,11,'#174B35','#9ACB58','#0B2E1F');
+    copaPx(px,16,14,11,'#174B35','#9ACB58','#0B2E1F',g);
   })
 };
 function desenharSprite(sprite,centroX,baseY,zoomAtual){
   const larg=sprite.width/2*zoomAtual,alt=sprite.height/2*zoomAtual;
-  ctx.imageSmoothingEnabled=false;
+  ctx.imageSmoothingEnabled=true;
   ctx.drawImage(sprite,centroX-larg/2,baseY-alt,larg,alt);
 }
 
@@ -476,10 +500,13 @@ function desenhar(agora){
   const dt=Math.min(0.05,intervaloBruto/1000);
   ultimoQuadro=agora||performance.now();
   tempo+=dt;
-  ctx.setTransform(Math.min(2,window.devicePixelRatio||1),0,0,Math.min(2,window.devicePixelRatio||1),0,0);
+  ctx.setTransform(dprTela(),0,0,dprTela(),0,0);
   ctx.fillStyle='#0b2a3f';ctx.fillRect(0,0,larguraTela(),alturaTela());
   const t=TILE*zoom;
-  camX=Math.min(80,Math.max(larguraTela()-LARG*t-80,camX));camY=Math.min(80,Math.max(alturaTela()-ALT*t-80,camY));
+  if(seguindo&&seguindo.vivo){camX=larguraTela()/2-seguindo.x*t;camY=alturaTela()/2-seguindo.y*t}
+  {const mx=larguraTela()-LARG*t,my=alturaTela()-ALT*t;
+   camX=mx>0?mx/2:Math.min(80,Math.max(mx-80,camX));
+   camY=my>0?my/2:Math.min(80,Math.max(my-80,camY));}
   if(terrenoSujo)redesenharTerreno();
   ctx.imageSmoothingEnabled=true;
   ctx.imageSmoothingQuality='high';
@@ -494,7 +521,7 @@ function desenhar(agora){
     if(objetosCanvas.width!==canvas.width||objetosCanvas.height!==canvas.height){objetosCanvas.width=canvas.width;objetosCanvas.height=canvas.height}
     else objetosCanvas.getContext('2d').clearRect(0,0,objetosCanvas.width,objetosCanvas.height);
     ctx=objetosCanvas.getContext('2d');
-    ctx.setTransform(Math.min(2,window.devicePixelRatio||1),0,0,Math.min(2,window.devicePixelRatio||1),0,0);
+    ctx.setTransform(dprTela(),0,0,dprTela(),0,0);
   }
   if(!objetosEmCache)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const i=y*LARG+x,tipo=mapa[i],v=variacao[i];
@@ -558,7 +585,7 @@ function desenhar(agora){
         }else{
           const esp=Math.floor(ruido(x,y,777)*5);
           const sprite=[SPRITES.mangueira,SPRITES.embauba,SPRITES.mata,SPRITES.bananeira,SPRITES.mata][esp];
-          desenharSprite(sprite,px+t/2,py+t*0.95,zoom);
+          desenharSprite(sprite,px+t/2+(ruido(x,y,881)-0.5)*t*0.34,py+t*0.95,zoom*(0.82+ruido(x,y,882)*0.36));
         }
       }else if(naAreaTeste&&tipo===2&&v>0.80&&profundidade[i]===0){
         if(t>=8)desenharSprite(SPRITES.coqueiro,px+t/2,py+t*0.95,zoom);
@@ -590,7 +617,7 @@ function desenhar(agora){
     if(!desenhar._espumaImg)desenhar._espumaImg=ec.createImageData(LARG,ALT);
     const img=desenhar._espumaImg;
     desenhar._espumaQuadro=(desenhar._espumaQuadro||0)+1;
-    if(desenhar._espumaQuadro%3!==0){ctx.imageSmoothingEnabled=true;ctx.drawImage(espumaCanvas,camX,camY,LARG*t,ALT*t)}
+    if(desenhar._espumaQuadro%6!==0){ctx.imageSmoothingEnabled=true;ctx.drawImage(espumaCanvas,camX,camY,LARG*t,ALT*t)}
     else{
     const dados=img.data;
     for(let sy=0;sy<ALT;sy++)for(let sx=0;sx<LARG;sx++){
@@ -619,10 +646,9 @@ function desenhar(agora){
     ctx.drawImage(espumaCanvas,camX,camY,LARG*t,ALT*t);
     }
   }
-  if(seguindo&&seguindo.vivo){camX=larguraTela()/2-seguindo.x*t;camY=alturaTela()/2-seguindo.y*t}
   relogioSalvar+=dt;
   if(relogioSalvar>5){relogioSalvar=0;salvarMundo()}
-  atualizarSim(dt);desenharSim(t);
+  atualizarSim(dt);desenharSim(t);desenharMira(t);
   msQuadro=performance.now()-inicioQuadro;
   if(mostrarFps){
     msMedia=msMedia*0.92+msQuadro*0.08;
@@ -654,9 +680,173 @@ const CLAS_BASE=[
 let pessoas=[],clas=[],casas=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];
 let territorio=new Int16Array(LARG*ALT).fill(-1),territorioForca=new Float32Array(LARG*ALT);
 let usoSolo=new Uint8Array(LARG*ALT),crescimento=new Uint8Array(LARG*ALT); // 1 roça,2 estrada,3 clareira/quintal,4 queimado
-let fogos=new Map(),projeteis=[],relogioTerritorio=0,relogioFogo=0;let objetivoEtapa=0;let diario=[];let seguindo=null;let horaDia=9,somLigado=false,audioCtx=null;
-let ano=0,eraAtual=0,velocidade=1,ciclo=1,tensao=0,guerra=null,bomba=null,poderArmado=null,selecionado=null;
+let fogos=new Map(),projeteis=[],relogioTerritorio=0,relogioFogo=0,totalRocas=0;
+let veiculos=[],relogioVeiculos=0;
+const VEICULO_NOME=['','Carroça','Carro romano','Carroça medieval','Charrete','Caminhão','Ônibus','Pod flutuante'];
+const VEICULO_VEL=[0,1.6,2.0,2.2,2.6,4.2,5.0,7.0];
+
+/* caminho em terra firme (A*): veiculo nunca cruza agua nem serra, contorna a costa */
+function caminhoTerra(x0,y0,x1,y1){
+  const passavel=(x,y)=>{const t=mapa[y*LARG+x];return t>=2&&t<=4};
+  const sx=Math.max(0,Math.min(LARG-1,Math.floor(x0))),sy=Math.max(0,Math.min(ALT-1,Math.floor(y0)));
+  const gx=Math.max(0,Math.min(LARG-1,Math.floor(x1))),gy=Math.max(0,Math.min(ALT-1,Math.floor(y1)));
+  const encaixar=(x,y)=>{if(passavel(x,y))return[x,y];
+    for(let r=1;r<=7;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      const nx=x+dx,ny=y+dy;
+      if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&passavel(nx,ny))return[nx,ny];}
+    return null};
+  const ini2=encaixar(sx,sy),fim2=encaixar(gx,gy);
+  if(!ini2||!fim2)return null;
+  const gScore=new Float32Array(LARG*ALT).fill(1e9),veio=new Int32Array(LARG*ALT).fill(-1),fechado=new Uint8Array(LARG*ALT);
+  const ini=ini2[1]*LARG+ini2[0],fim=fim2[1]*LARG+fim2[0];
+  const heur=i=>Math.hypot((i%LARG)-gx,((i/LARG)|0)-gy);
+  const heap=[[heur(ini),ini]];gScore[ini]=0;
+  const empurrar=(f,i)=>{heap.push([f,i]);let c=heap.length-1;while(c>0){const p=(c-1)>>1;if(heap[p][0]<=heap[c][0])break;const t=heap[p];heap[p]=heap[c];heap[c]=t;c=p}};
+  const tirar=()=>{const topo=heap[0],ult=heap.pop();if(heap.length){heap[0]=ult;let c=0;for(;;){let m=c;const e=2*c+1,d=e+1;if(e<heap.length&&heap[e][0]<heap[m][0])m=e;if(d<heap.length&&heap[d][0]<heap[m][0])m=d;if(m===c)break;const t=heap[m];heap[m]=heap[c];heap[c]=t;c=m}}return topo};
+  let achou=false,guarda=0;
+  while(heap.length&&guarda++<45000){
+    const i=tirar()[1];
+    if(fechado[i])continue;fechado[i]=1;
+    if(i===fim){achou=true;break}
+    const x=i%LARG,y=(i/LARG)|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;
+      const nx=x+dx,ny=y+dy;
+      if(nx<0||ny<0||nx>=LARG||ny>=ALT||!passavel(nx,ny))continue;
+      if(dx&&dy&&(!passavel(x+dx,y)||!passavel(x,y+dy)))continue; // nao corta quina pra agua/serra
+      const t=mapa[ny*LARG+nx];
+      let custo=(dx&&dy)?1.41:1;
+      if(t===4)custo*=2.2;else if(t===2)custo*=1.5; // mata fechada e areia sao caminho ruim
+      if(usoSolo[ny*LARG+nx]===2)custo*=0.5; // estrada pronta e o melhor caminho
+      const j=ny*LARG+nx,ng=gScore[i]+custo;
+      if(ng<gScore[j]){gScore[j]=ng;veio[j]=i;empurrar(ng+heur(j),j)}
+    }
+  }
+  if(!achou)return null;
+  const pts=[];let i=fim;
+  while(i!==-1){pts.push([i%LARG+0.5,((i/LARG)|0)+0.5]);i=veio[i]}
+  pts.reverse();
+  const suave=[pts[0]];
+  for(let k=1;k<pts.length-1;k++){
+    const a=suave[suave.length-1],b=pts[k],c=pts[k+1];
+    const d1=Math.atan2(b[1]-a[1],b[0]-a[0]),d2=Math.atan2(c[1]-b[1],c[0]-b[0]);
+    if(Math.abs(d1-d2)>0.3||Math.hypot(b[0]-a[0],b[1]-a[1])>2.5)suave.push(b);
+  }
+  suave.push(pts[pts.length-1]);
+  return suave;
+}
+function garantirVeiculos(cla){
+  if(bomba)return; // pos-explosao nao renasce frota
+  if(guerra&&(guerra.a===cla||guerra.b===cla))return; // nem no meio da guerra
+  const era=cla.era||0,pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
+  const alvo=era===0||pop===0?0:Math.min(3,1+Math.floor(pop/16));
+  const meus=veiculos.filter(v=>v.cla===cla);
+  if(meus.length>alvo){veiculos=veiculos.filter(v=>v.cla!==cla||meus.indexOf(v)<alvo);return}
+  if(meus.length>=alvo)return;
+  cla._tentativasRota=(cla._tentativasRota||0)+1;
+  if(cla._semRota&&cla._tentativasRota%8!==0)return; // sem rota: tenta de novo so de vez em quando
+  const candidatas=casas.filter(c=>c.cla===cla&&c.pronta&&!c.ruina&&!c._semRota&&!meus.some(v=>v.casa===c))
+    .filter(c=>{const d=Math.hypot(c.x-cla.cx,c.y-cla.cy);return d>=4&&d<=42})
+    .sort((a,b)=>Math.hypot(b.x-cla.cx,b.y-cla.cy)-Math.hypot(a.x-cla.cx,a.y-cla.cy));
+  let criado=false;
+  for(const casa of candidatas){
+    const rota=caminhoTerra(cla.cx,cla.cy,casa.x,casa.y);
+    if(!rota||rota.length<2){casa._semRota=true;continue} // outra massa de terra: nao tenta de novo
+    let comp=0;for(let k=1;k<rota.length;k++)comp+=Math.hypot(rota[k][0]-rota[k-1][0],rota[k][1]-rota[k-1][1]);
+    if(comp<5)continue;
+    veiculos.push({cla:cla,casa:casa,rota:rota,seg:0,sentido:1,espera:0,
+      x:rota[0][0],y:rota[0][1],_px:rota[0][0],_py:rota[0][1],dir:1,entregas:0,s:0});
+    criado=true;break;
+  }
+  cla._semRota=!criado;
+  if(!criado)return;
+  if(!cla._veiculoAnunciado){cla._veiculoAnunciado=true;
+    mostrarEvento('🚗 O '+cla.nome+' agora tem transporte terrestre: '+VEICULO_NOME[era]+' ligando as casas ao centro e abrindo estrada!',6500,{x:cla.cx,y:cla.cy})}
+}
+function atualizarVeiculos(passo){
+  relogioVeiculos+=passo;
+  if(relogioVeiculos>2.5){relogioVeiculos=0;for(const cla of clas)garantirVeiculos(cla)}
+  for(const v of veiculos){
+    const cla=v.cla,era=cla.era||0;
+    if(!v.casa||v.casa.ruina||v.casa.cla!==cla||era===0||!v.rota||!casas.includes(v.casa)){v.morto=true;continue}
+    if(guerra&&(guerra.a===cla||guerra.b===cla))continue; // recolhe na guerra
+    const tileAtual=mapa[Math.floor(v.y)*LARG+Math.floor(v.x)];
+    if(tileAtual<=1||tileAtual>=5){ // terreno mudou sob a rota (pintura no mapa livre)
+      const nova=caminhoTerra(cla.cx,cla.cy,v.casa.x,v.casa.y);
+      if(nova&&nova.length>1){v.rota=nova;v.seg=0;v.sentido=1;v.x=nova[0][0];v.y=nova[0][1];v._px=v.x;v._py=v.y}
+      else{v.morto=true;continue}
+    }
+    if(v.espera>0){v.espera-=passo}
+    else{
+      let anda=VEICULO_VEL[era]*passo,guarda=0;
+      while(anda>0&&guarda++<60){
+        const b=v.rota[v.seg+1];
+        if(!b){ // chegou numa ponta: espera, vira e volta pelo mesmo caminho
+          v.rota.reverse();v.seg=0;v.sentido*=-1;v.espera=2.5;
+          if(v.sentido===1){v.entregas++;if((cla.comida||0)<180)cla.comida=Math.min(260,(cla.comida||0)+4)}
+          break;
+        }
+        const dx=b[0]-v.x,dy=b[1]-v.y,dist=Math.hypot(dx,dy);
+        if(dist<0.05){v.seg++;continue}
+        const passoSeg=Math.min(anda,dist);
+        v.x+=dx/dist*passoSeg;v.y+=dy/dist*passoSeg;v.s=(v.s||0)+passoSeg;
+        if(Math.abs(dx)>0.01)v.dir=dx>=0?1:-1;
+        anda-=passoSeg;
+        if(passoSeg>=dist-0.001)v.seg++;
+      }
+    }
+    // roda abre estrada, interpolando entre posicao anterior e atual (sem buraco a 16x)
+    const passosCarimbo=Math.max(1,Math.ceil(Math.hypot(v.x-v._px,v.y-v._py)*2));
+    for(let k=0;k<=passosCarimbo;k++){
+      const cx=v._px+(v.x-v._px)*k/passosCarimbo;
+      const cy=v._py+(v.y-v._py)*k/passosCarimbo;
+      const tx=Math.floor(cx),ty=Math.floor(cy);
+      if(tx<0||ty<0||tx>=LARG||ty>=ALT)continue;
+      const i=ty*LARG+tx;
+      if(mapa[i]===3||mapa[i]===2)usoSolo[i]=2; // estrada passa ate sobre roca/clareira
+      else if(mapa[i]===4){mapa[i]=3;usoSolo[i]=2;objetosChave='';pintarTileTerreno(tx,ty)} // abre caminho na mata
+    }
+    v._px=v.x;v._py=v.y;
+    if(era===5&&Math.random()<passo*2)particulas.push({x:v.x,y:v.y-0.8,vy:-1.4,vx:0,tempo:0,dur:1.4,tipo:'fumaca'});
+  }
+  veiculos=veiculos.filter(v=>!v.morto);
+}
+function desenharVeiculo(v,t){
+  const era=v.cla.era||0,px=camX+v.x*t,py=camY+v.y*t,s=Math.max(0.4,t/16);
+  const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+(v.dir>0?x:-x-w)*s,py+y*s,w*s,h*s)};
+  r(-8,-0.6,16,1.8,'rgba(20,40,25,0.30)');
+  if(era===7){r(-8,-6,16,4.6,'#cfd8ff');r(-8,-6,16,1.4,'#54e0ff');r(-5,-4.4,10,2,'#54e0ff');return}
+  if(era===6){r(-9,-8.6,18,7.6,'#eceff1');r(-9,-8.6,18,2,v.cla.cor);
+    for(let k=0;k<4;k++)r(-7.4+k*4,-6,3,2.8,(horaDia>18||horaDia<6)?'#FFE9A8':'#7fb3c8');
+    r(-6,-1.4,3.4,3.4,'#263238');r(3.4,-1.4,3.4,3.4,'#263238');
+    if(horaDia>17.5||horaDia<6.5){ctx.fillStyle='rgba(255,230,150,0.35)';ctx.beginPath();ctx.ellipse(px+v.dir*15*s,py-3*s,9*s,3.4*s,0,0,6.29);ctx.fill()}
+    return}
+  if(era===5){r(-9,-7.6,12,6.6,'#b85e42');r(3,-6.4,6,5.4,v.cla.cor);r(4,-5.4,3.4,2.4,'#7fb3c8');
+    r(-6.4,-1.4,3.4,3.4,'#263238');r(3.6,-1.4,3.4,3.4,'#263238');return}
+  // carroça/charrete com cavalo
+  r(-8,-5.6,11,4.4,'#a97c50');r(-8,-5.6,11,1.4,v.cla.cor);
+  if(v.sentido<0){r(-6.4,-8.2,3.6,2.8,'#c9a13a');r(-2,-8.2,3.6,2.8,'#8a5a33')} // carga na volta
+  r(-6.4,-1.8,3,3,'#5a4632');r(0.4,-1.8,3,3,'#5a4632');
+  const trote=Math.sin(tempo*9+v.s*40)*1.4;
+  r(4.6,-6.4,6,3.6,'#7a5230');r(9.6,-8.6,3.4,3,'#7a5230');r(12.2,-7.6,1.6,1.4,'#5a4632');
+  r(5.4,-3+trote*0.4,1.7,3.4,'#6e4a2a');r(8.6,-3-trote*0.4,1.7,3.4,'#6e4a2a');
+  if(era===3)r(-1,-12,1.2,6.6,'#5a4632'),r(0.2,-12,4.4,2.6,v.cla.cor);
+}
+const territorioCanvas=document.createElement('canvas');territorioCanvas.width=LARG;territorioCanvas.height=ALT;
+let territorioSujo=true;
+function pintarTerritorio(){
+  const g=territorioCanvas.getContext('2d'),img=g.createImageData(LARG,ALT),d=img.data;
+  for(let i=0;i<LARG*ALT;i++){const dono=territorio[i];if(dono<0||!clas[dono])continue;
+    const x=i%LARG,y=(i/LARG)|0,cor=clas[dono].cor;
+    const borda=(x+1<LARG&&territorio[i+1]!==dono)||(y+1<ALT&&territorio[i+LARG]!==dono);
+    let a=borda?95:18+58*Math.min(1,territorioForca[i]/6);
+    if(mapa[i]===2||mapa[i]===5)a*=0.55;
+    const p=i*4;d[p]=parseInt(cor.slice(1,3),16);d[p+1]=parseInt(cor.slice(3,5),16);d[p+2]=parseInt(cor.slice(5,7),16);d[p+3]=a}
+  g.putImageData(img,0,0);territorioSujo=false;
+}let objetivoEtapa=0;let diario=[];let seguindo=null;let horaDia=9,somLigado=false,audioCtx=null;
+let ano=0,eraAtual=0,velocidade=1,ciclo=1,tensao=0,guerra=null,bomba=null,poderArmado=null,selecionado=null,miraMundo=null;
 let relogioHud=0;
+let recordes={maiorPop:0,conquistas:0,guerras:0,bombas:0};
 function terraEm(x,y){const tx=Math.floor(x),ty=Math.floor(y);return tx>=0&&ty>=0&&tx<LARG&&ty<ALT&&mapa[ty*LARG+tx]>=2&&mapa[ty*LARG+tx]<=5}
 function tilePerto(u,v,raio){
   const cx=Math.floor(u*LARG),cy=Math.floor(v*ALT);
@@ -694,6 +884,17 @@ function regiaoNome(x,y){
 }
 const RITMOS=[1.7,0.8,1.15,0.9,1.45,0.85,1.0,1.3];
 function novoCla(nome,cor,x,y){
+  // centro encaixa no chao habitavel mais perto (grama/mata), nunca no topo da serra
+  if(mapa[Math.floor(y)*LARG+Math.floor(x)]!==3&&mapa[Math.floor(y)*LARG+Math.floor(x)]!==4){
+    let melhor=null,md=1e9;
+    for(let dy=-20;dy<=20;dy++)for(let dx=-20;dx<=20;dx++){
+      const nx=Math.floor(x)+dx,ny=Math.floor(y)+dy;
+      if(nx<0||ny<0||nx>=LARG||ny>=ALT)continue;
+      const t=mapa[ny*LARG+nx];
+      if(t===3||t===4){const d=dx*dx+dy*dy;if(d<md){md=d;melhor=[nx+0.5,ny+0.5]}}
+    }
+    if(melhor){x=melhor[0];y=melhor[1]}
+  }
   const ritmo=RITMOS[Math.floor(Math.random()*RITMOS.length)]*(0.85+Math.random()*0.3);
   const cla={nome:nome,cor:cor,cx:x,cy:y,lider:null,ritmo:ritmo,progresso:0,era:0,madeira:0,comida:0,fogueira:false};
   lancarBarcos(cla,2);
@@ -733,7 +934,7 @@ function povoarAngra(){
     for(let k=0;k<9;k++){const pos=tilePerto(cla.cx/LARG,cla.cy/ALT,10);criarPessoa(cla,pos.x+(Math.random()-0.5)*3,pos.y+(Math.random()-0.5)*3)}
     elegerLider(cla);
   }
-  atualizarHud();
+  recalcularTerritorio();atualizarHud();
   if(fundados===0)mostrarEvento('🌊 Não deu pra povoar aqui: não há terra firme nos pontos dos clãs neste mapa. Pinte terra ou volte ao Mapa de Angra.',6500);
   return fundados;
 }
@@ -766,7 +967,8 @@ function animaisSelvagens(){
   }
 }
 function reiniciarSim(){
-  territorio.fill(-1);territorioForca.fill(0);usoSolo.fill(0);crescimento.fill(0);fogos.clear();projeteis=[];
+  recordes={maiorPop:0,conquistas:0,guerras:0,bombas:0};
+  territorio.fill(-1);territorioForca.fill(0);usoSolo.fill(0);crescimento.fill(0);totalRocas=0;fogos.clear();projeteis=[];veiculos=[];
   pessoas=[];clas=[];casas=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;bomba=null;selecionado=null;horaDia=9;ciclo=1;diario=[];seguindo=null;poderArmado=null;avisosTensao={};
   barcos=[];
   for(let k=0;k<5;k++){
@@ -794,7 +996,8 @@ function profissaoDaEra(cla,p){
   if(era===1){if(r<42)return'agricultor';if(r<62)return'caçador';if(r<80)return'pescador';return'construtor'}
   if(r<38)return'caçador';if(r<66)return'coletor';if(r<84)return'pescador';return'lenhador';
 }
-function elegerLider(cla){
+function elegerLider(cla,eleicao){
+  if(eleicao&&cla.lider&&cla.lider.vivo)mostrarEvento('🗳 Eleição no '+cla.nome+'! O povo escolheu seu '+ERAS[cla.era||0].titulo+'.',6000);
   const membros=pessoas.filter(p=>p.cla===cla&&p.vivo&&p.idade>=18);
   if(!membros.length){cla.lider=null;return}
   for(const p of pessoas)if(p.cla===cla)p.lider=false;
@@ -814,24 +1017,45 @@ const OBJETIVOS=[
 function mostrarObjetivo(){
   const el=document.getElementById('objetivo');if(!el)return;
   if(objetivoEtapa>=OBJETIVOS.length){el.style.display='none';return}
-  el.textContent='Objetivo: '+OBJETIVOS[objetivoEtapa];
+  el.textContent='Objetivo '+(objetivoEtapa+1)+'/'+OBJETIVOS.length+': '+OBJETIVOS[objetivoEtapa];
   el.style.display='block';
 }
+let objetivosFeitos=new Set();
 function avancarObjetivo(etapa){
-  if(objetivoEtapa===etapa){objetivoEtapa++;mostrarObjetivo()}
+  objetivosFeitos.add(etapa);
+  while(objetivosFeitos.has(objetivoEtapa))objetivoEtapa++;
+  mostrarObjetivo();
 }
 
-function mostrarEvento(txt,ms){
+let eventoAlvo=null;
+function mostrarEvento(txt,ms,alvo){
   diario.unshift({ano:Math.floor(ano),txt:txt});diario=diario.slice(0,30);
   const el=document.getElementById('evento');if(!el)return;
-  el.textContent=txt;el.style.display='block';
+  eventoAlvo=alvo||null;
+  el.textContent=txt+(alvo?'  👆 toque pra ver':'');el.style.display='block';
   clearTimeout(mostrarEvento._t);
   mostrarEvento._t=setTimeout(()=>el.style.display='none',ms||5200);
+}
+let relogioMinimapa=0;
+function desenharMinimapa(){
+  const mm=document.getElementById('minimapa');if(!mm)return;
+  const g=mm.getContext('2d');
+  g.imageSmoothingEnabled=true;
+  g.drawImage(terrenoCanvas,0,0,LARG,ALT);
+  if(territorioSujo)pintarTerritorio();
+  g.drawImage(territorioCanvas,0,0,LARG,ALT);
+  for(const c of casas)if(c.pronta){g.fillStyle='#B85E42';g.fillRect(c.x-1.5,c.y-1.5,3,3)}
+  for(const c of clas){g.strokeStyle=c.cor;g.lineWidth=3;g.beginPath();g.arc(c.cx,c.cy,5,0,6.29);g.stroke();g.fillStyle='#fff';g.fillRect(c.cx-1.5,c.cy-1.5,3,3)}
+  for(const f of fogos.values()){g.fillStyle='#ff7043';g.fillRect(f.x-2,f.y-2,4,4)}
+  const t=TILE*zoom;
+  g.strokeStyle='rgba(255,255,255,0.95)';g.lineWidth=5;
+  {const vx=Math.max(0,-camX/t),vy=Math.max(0,-camY/t);
+   g.strokeRect(vx,vy,Math.min(LARG,-camX/t+larguraTela()/t)-vx,Math.min(ALT,-camY/t+alturaTela()/t)-vy);}
 }
 function atualizarHud(){
   const a=document.getElementById('hud-ano'),e=document.getElementById('hud-era'),p=document.getElementById('hud-pop');
   if(a)a.textContent='Ano '+Math.floor(ano)+(ciclo>1?' · Ciclo '+ciclo:'');
-  if(e)e.textContent=clas.length?('Mais avançado: '+ERAS[eraAtual].nome):'Sem povo ainda';
+  if(e)e.textContent=clas.length?ERAS[eraAtual].nome:'Sem povo ainda';
   const ht=document.getElementById('hud-tensao');
   if(ht){
     if(tensao>4||guerra||bomba){ht.style.display='inline-flex';ht.innerHTML='⚠ Tensão <span class="barra-t"><i style="width:'+Math.min(100,Math.round(bomba?100:tensao))+'%"></i></span>'}
@@ -848,7 +1072,10 @@ function atualizarHud(){
         const prox=c.era<7?ERAS[c.era+1]:null;
         const frac=prox?Math.max(0,Math.min(1,(c.progresso-ERAS[c.era].ano)/(prox.ano-ERAS[c.era].ano))):1;
         const b=document.createElement('button');b.className='chip-cla';b.style.borderColor=c.cor;
-        b.innerHTML='<b style="color:'+c.cor+'">●</b> '+c.nome.replace('Clã ','')+' · '+ERAS[c.era].nome.replace('Era ','')
+        const popC=pessoas.filter(x=>x.cla===c&&x.vivo).length;
+        const etaSeg=prox?Math.ceil((prox.ano-c.progresso)/(0.25*c.ritmo*(0.75+Math.min(30,popC)/60)*Math.max(1,velocidade))):0;
+        const etaTxt=prox?(' · ⏳'+(etaSeg>=120?Math.ceil(etaSeg/60)+'min':etaSeg+'s')):'';
+        b.innerHTML='<b style="color:'+c.cor+'">●</b> '+c.nome.replace('Clã ','')+' · '+ERAS[c.era].nome.replace('Era ','')+etaTxt
           +'<br>'+pessoas.filter(x=>x.cla===c&&x.vivo).length+' pessoas · 🏴 '+(c.territorioTiles||0)
           +'<span class="prog"><i style="width:'+Math.round(frac*100)+'%;background:'+c.cor+'"></i></span>';
         b.onclick=()=>{zoom=Math.max(zoom,0.9);camX=larguraTela()/2-c.cx*TILE*zoom;camY=alturaTela()/2-c.cy*TILE*zoom;seguindo=null};
@@ -877,7 +1104,7 @@ function alvoComida(p){
 
 // ===== OBRA DE VERDADE: cortar árvore -> carregar madeira -> construir por etapas =====
 const CUSTO_CASA=[5,6,9,15,11,13,18,18]; // troncos por era
-const ESCALA_CASA=[0.85,1,1.25,2.3,1.35,1.9,2.7,2.3]; // castelo e prédio ENORMES
+const ESCALA_CASA=[1.3,1.45,1.55,2.3,1.6,1.95,2.7,2.3]; // castelo e prédio ENORMES
 function casasDoCla(cla){return casas.filter(c=>c.cla===cla)}
 function capacidadeCla(cla){return casasDoCla(cla).filter(c=>c.pronta).reduce((s,c)=>s+6+(c.era>=3?5:0)+(c.era>=6?12:0),0)}
 function loteLivre(cla){
@@ -934,6 +1161,7 @@ function arvorePerto(p){
   return melhor;
 }
 function trabalharNaObra(p){
+  if(p.fome<55)return false; // faminto come primeiro, nao morre carregando madeira
   const obra=obraAtual(p.cla);
   if(!obra)return false;
   const naObra=pessoas.filter(o=>o.vivo&&o!==p&&o.tarefa&&o.tarefa.obra===obra).length;
@@ -959,7 +1187,7 @@ function aoChegar(p,passo){
       const i=t.arvore.ty*LARG+t.arvore.tx;
       if(mapa[i]===4){mapa[i]=3;objetosChave='';pintarTileTerreno(t.arvore.tx,t.arvore.ty);tocos.push({x:t.arvore.tx,y:t.arvore.ty,tempo:0});
         // desmatou = abriu espaço: clareira vira roça (era agrícola+) ou quintal da vila
-        if((p.cla.era||0)>=1&&Math.hypot(t.arvore.tx-p.cla.cx,t.arvore.ty-p.cla.cy)<24){usoSolo[i]=1;crescimento[i]=8}
+        if((p.cla.era||0)>=1&&totalRocas<460&&Math.hypot(t.arvore.tx-p.cla.cx,t.arvore.ty-p.cla.cy)<13&&Math.random()<0.4){usoSolo[i]=1;crescimento[i]=8;totalRocas++}
         else usoSolo[i]=3;
         for(let k=0;k<6;k++)particulas.push({x:t.arvore.tx+Math.random(),y:t.arvore.ty,vy:-0.8-Math.random(),vx:(Math.random()-0.5)*1.4,tempo:0,dur:1,tipo:'folha'})}
       p.carregando='madeira';p.estado='carregando madeira pra obra';
@@ -979,25 +1207,27 @@ function aoChegar(p,passo){
     }else if(p.acaoTempo<=0){p.tarefa=null;p.espera=0.3}
     return true;
   }
-  if(p.estado==='apagando incêndio 🚒'){
+  if(p.estado==='apagando incêndio 🚒'&&Math.hypot(p.tx-p.x,p.ty-p.y)<3.4){
     let apagou=false;
     for(const [i,f] of [...fogos])if(Math.hypot(f.x+0.5-p.x,f.y+0.5-p.y)<3.2){fogos.delete(i);apagou=true;
       for(let k=0;k<7;k++)particulas.push({x:f.x+Math.random(),y:f.y,vy:-1.2,vx:(Math.random()-0.5),tempo:0,dur:0.8,tipo:'agua'})}
-    if(apagou)mostrarEvento('🚒 Bombeiros do '+p.cla.nome+' apagaram um foco de incêndio!',4200);
-    p.espera=0.4;return true;
+    if(apagou){mostrarEvento('🚒 Bombeiros do '+p.cla.nome+' apagaram um foco de incêndio!',4200);
+      p.estado='incêndio apagado';p.espera=0.4;p._chegou=false;return true}
+    p.estado='procurando foco de incêndio';p.espera=0;p._chegou=false;return false; // libera decidir()
   }
-  if(p.estado==='curando ferido 🩺'){
-    const ferido=pessoas.find(o=>o.vivo&&o!==p&&o.cla===p.cla&&o.hp<96&&Math.hypot(o.x-p.x,o.y-p.y)<2.4);
-    if(ferido){ferido.hp=Math.min(100,ferido.hp+passo*16);ferido.sangrando=0;p.acaoTempo-=passo;
-      if(ferido.hp>=96){p.estado='ferido curado';p.espera=1}return true}
-    p.espera=0.3;return true;
+  if(p.estado==='curando ferido 🩺'&&Math.hypot(p.tx-p.x,p.ty-p.y)<3.2){
+    const ferido=pessoas.find(o=>o.vivo&&o!==p&&o.cla===p.cla&&o.hp<96&&Math.hypot(o.x-p.x,o.y-p.y)<3.4);
+    if(ferido){p.tx=ferido.x;p.ty=ferido.y;ferido.hp=Math.min(100,ferido.hp+passo*16);ferido.sangrando=0;p.acaoTempo-=passo;
+      if(ferido.hp>=96){p.estado='ferido curado';p.espera=1;p._chegou=false}return true}
+    p.estado='procurando feridos';p.espera=0;p._chegou=false;return false; // libera decidir()
   }
-  if(p.estado==='colhendo na roça'){
+  if(p.estado==='colhendo na roça'&&Math.hypot(p.tx-p.x,p.ty-p.y)<0.9){
     p.acaoTempo-=passo;
     if(p.acaoTempo<=0){
-      const i=Math.floor(p.y)*LARG+Math.floor(p.x);
-      if(usoSolo[i]===1&&crescimento[i]>=70){crescimento[i]=18;p.cla.comida=(p.cla.comida||0)+26;p.carregando='cesto'}
-      p.estado='levando colheita pra vila';p.tx=p.cla.cx;p.ty=p.cla.cy;
+      const i=Math.floor(p.ty)*LARG+Math.floor(p.tx); // colhe a roça alvo, nao o tile sob os pes
+      if(usoSolo[i]===1&&crescimento[i]>=70){crescimento[i]=18;p.cla.comida=(p.cla.comida||0)+26;p.carregando='cesto';
+        p.estado='levando colheita pra vila';p.tx=p.cla.cx;p.ty=p.cla.cy}
+      else{p.estado='roça já colhida';p.espera=0.3;p._chegou=false;return false}
     }
     return true;
   }
@@ -1009,7 +1239,8 @@ function aoChegar(p,passo){
       let ganho=p.estado==='pescando'?40:29+(p.cla.era>=1?7:0)+(p.cla.era>=4?5:0);
       if(p._semComida)ganho=Math.min(ganho,13);
       p.fome=Math.min(100,p.fome+ganho);
-      p.cla.comida=Math.min(260,(p.cla.comida||0)+Math.max(0,ganho-38)*0.6); // excedente vira estoquep.estado=p.fome<38?'ainda com fome':'satisfeito';p.espera=0.8;
+      p.cla.comida=Math.min(260,(p.cla.comida||0)+Math.max(0,ganho-38)*0.6); // excedente vira estoque
+      p.estado=p.fome<38?'ainda com fome':'satisfeito';p.espera=0.8;
     }
     return true;
   }
@@ -1048,7 +1279,8 @@ function decidir(p){
   if(p.hp<45){ // ferido recua pra fogueira/hospital do clã
     p.estado='ferido, voltando pra vila';p.tx=p.cla.cx+(Math.random()-0.5)*3;p.ty=p.cla.cy+(Math.random()-0.5)*3;return;
   }
-  if(guerra&&(p.coragem>0.4||prof==='soldado'||prof==='cavaleiro'||prof==='legionário')&&p.idade>=16&&p.idade<58){
+  if(guerra&&(guerra.a===p.cla||guerra.b===p.cla)&&(p.coragem>0.4||prof==='soldado'||prof==='cavaleiro'||prof==='legionário')&&p.idade>=16&&p.idade<58){
+    if(guerra.a!==p.cla&&guerra.b!==p.cla){/* neutro não marcha */}
     const inimigo=guerra.a===p.cla?guerra.b:guerra.a;
     p.estado='guerreando';p.tx=inimigo.cx+(Math.random()-0.5)*8;p.ty=inimigo.cy+(Math.random()-0.5)*8;return;
   }
@@ -1068,7 +1300,7 @@ function decidir(p){
       if(x<0||y<0||x>=LARG||y>=ALT)continue;
       const i=y*LARG+x;
       if(usoSolo[i]===1&&crescimento[i]>=70)roca={x:x+0.5,y:y+0.5};
-      else if(usoSolo[i]===3&&mapa[i]===3){usoSolo[i]=1;crescimento[i]=8} // quintal vira roça
+      else if(usoSolo[i]===3&&mapa[i]===3&&totalRocas<460){usoSolo[i]=1;crescimento[i]=8;totalRocas++} // quintal vira roça
     }
     if(roca){p.estado='colhendo na roça';p.tx=roca.x;p.ty=roca.y;p.acaoTempo=2.6;return}
   }
@@ -1094,9 +1326,19 @@ function armaDaEra(era){
 }
 function atualizarProjeteis(passo){
   for(const pr of projeteis){
-    pr.x+=pr.vx*passo;pr.y+=pr.vy*passo;pr.tempo+=passo;
+    const sub=Math.max(1,Math.ceil(passo/0.02));
+    for(let k=0;k<sub&&pr.tempo<90;k++){
+      pr.x+=pr.vx*passo/sub;pr.y+=pr.vy*passo/sub;pr.tempo+=passo/sub;
+      const alvo0=pr.alvo;
+      if(alvo0&&alvo0.vivo&&Math.hypot(alvo0.x-pr.x,(alvo0.y-0.5)-pr.y)<0.9){
+        ferir(alvo0,pr.dano,'tiro de '+armaDaEra(pr.era));
+        alvo0.estado='ferido, recuando';alvo0.tx=alvo0.x+(alvo0.x-pr.x)*3;alvo0.ty=alvo0.y+(alvo0.y-pr.y)*3;
+        pr.tempo=99;break;
+      }
+    }
+    if(pr.tempo>=90)continue;
     const alvo=pr.alvo;
-    if(alvo&&alvo.vivo&&Math.hypot(alvo.x-pr.x,alvo.y-pr.y)<0.85){
+    if(false&&alvo&&alvo.vivo){
       ferir(alvo,pr.dano,'tiro de '+armaDaEra(pr.era));
       alvo.estado='ferido, recuando';alvo.tx=alvo.x+(alvo.x-pr.x)*3;alvo.ty=alvo.y+(alvo.y-pr.y)*3;
       pr.tempo=99;
@@ -1129,7 +1371,7 @@ function combater(p,passo){
     p.passo+=2.2;
     if(era>=4){ // TIRO com projétil visível
       const d=Math.max(0.1,md),vel=26;
-      projeteis.push({x:p.x,y:p.y-0.5,vx:(alvo.x-p.x)/d*vel,vy:(alvo.y-0.5-p.y)/d*vel,tempo:0,alvo:alvo,era:era,dano:era>=6?34:26});
+      projeteis.push({x:p.x,y:p.y-0.5,vx:(alvo.x-p.x)/d*vel,vy:((alvo.y-0.5)-(p.y-0.5))/d*vel,tempo:0,alvo:alvo,era:era,dano:era>=6?34:26});
       tocarTom(era>=6?1400:300,0.09,'square');
       particulas.push({x:p.x+p.dir*0.7,y:p.y-0.6,vy:-0.4,vx:p.dir*0.6,tempo:0,dur:0.5,tipo:'fumaca'});
     }else{ // faca/clava/espada: golpe corpo a corpo
@@ -1145,13 +1387,24 @@ function atualizarFogo(passo){
   if(!fogos.size)return;
   relogioFogo+=passo;
   const apagar=[];
+  const chuvas=efeitos.filter(e=>e.tipo==='chuva'&&e.tempo>1.8);
   for(const [i,f] of fogos){
+    if(chuvas.some(e=>Math.hypot(e.x-f.x,e.y-f.y)<9)){apagar.push(i);continue} // chuva apaga incêndio
     f.tempo+=passo;
     if(Math.random()<passo*2.2)particulas.push({x:f.x+Math.random(),y:f.y,vy:-1.6-Math.random(),vx:(Math.random()-0.5)*0.5,tempo:0,dur:1.6+Math.random(),tipo:'fumaca'});
     if(Math.random()<passo*1.4)particulas.push({x:f.x+Math.random(),y:f.y+Math.random()*0.5,vy:-0.9,vx:0,tempo:0,dur:0.7,tipo:'fogo'});
     // dano: quem está no fogo se queima
-    for(const p of pessoas)if(p.vivo&&Math.hypot(p.x-(f.x+0.5),p.y-(f.y+0.5))<1.3){ferir(p,passo*7,'queimadura');p.estado='fugindo do incêndio';const t=tilePerto(p.x/LARG,p.y/ALT,14);p.tx=t.x;p.ty=t.y}
-    if(relogioFogo>0.55&&Math.random()<0.5){ // espalha pra mata vizinha
+    for(const p of pessoas)if(p.vivo&&Math.hypot(p.x-(f.x+0.5),p.y-(f.y+0.5))<1.3){
+      ferir(p,passo*7,'queimadura',true);
+      const profF=profissaoDaEra(p.cla,p);
+      if(profF!=='bombeiro'){ // bombeiro enfrenta; os outros fogem pra longe do foco, em terra
+        p.estado='fugindo do incêndio';
+        let fx=p.x+(p.x-(f.x+0.5))*5+ (Math.random()-0.5)*3, fy=p.y+(p.y-(f.y+0.5))*5+(Math.random()-0.5)*3;
+        if(!terraEm(fx,fy)){const t=tilePerto(fx/LARG,fy/ALT,18);fx=t.x;fy=t.y}
+        p.tx=fx;p.ty=fy;p.espera=0;p._chegou=false;
+      }
+    }
+    if(relogioFogo>0.55&&fogos.size<90&&Math.random()<0.16){ // espalha devagar pra mata vizinha
       const dx=[1,-1,0,0][Math.floor(Math.random()*4)],dy=[0,0,1,-1][Math.floor(Math.random()*4)];
       acenderFogo(f.x+dx,f.y+dy,f.forca);
     }
@@ -1168,9 +1421,9 @@ function atualizarFogo(passo){
   for(const i of apagar)fogos.delete(i);
   if(relogioFogo>0.55)relogioFogo=0;
 }
-function ferir(p,dano,motivo){
+function ferir(p,dano,motivo,semSangrar){
   if(!p.vivo)return;
-  p.hp=Math.max(0,p.hp-dano);p.sangrando=Math.min(6,p.sangrando+1.5);
+  p.hp=Math.max(0,p.hp-dano);if(!semSangrar&&dano>=4)p.sangrando=Math.min(5,p.sangrando+1.2);
   if(p.hp<=0){p.vivo=false;if(p.lider)elegerLider(p.cla);
     mostrarEvento('🕯 '+p.nome+' ('+profissaoDaEra(p.cla,p)+', '+p.cla.nome+') morreu de '+motivo+'.',6000)}
 }
@@ -1178,6 +1431,7 @@ function recalcularTerritorio(){
   territorio.fill(-1);territorioForca.fill(0);
   clas.forEach((cla,idx)=>{
     const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
+    cla.territorioTiles=0;
     if(pop===0)return;
     const nCasas=casas.filter(c=>c.cla===cla&&!c.ruina).length;
     const raio=Math.min(21,6+Math.sqrt(pop)*1.35+nCasas*0.55+(cla.era||0)*0.8);
@@ -1197,18 +1451,20 @@ function recalcularTerritorio(){
     cla.territorioTiles=0;
   });
   for(let i=0;i<territorio.length;i++)if(territorio[i]>=0&&clas[territorio[i]])clas[territorio[i]].territorioTiles++;
+  territorioSujo=true;
 }
 function conquistarVila(vencedor,perdedor){
+  recordes.conquistas++;
   // conquista assimila: casas e parte do povo mudam de bandeira, não é só matar
   let casasTomadas=0,assimilados=0;
-  for(const c of casas)if(c.cla===perdedor&&!c.ruina){c.cla=vencedor;casasTomadas++}
+  for(const c of casas)if(c.cla===perdedor&&!c.ruina){c.cla=vencedor;delete c._semRota;casasTomadas++}
   for(const p of pessoas)if(p.vivo&&p.cla===perdedor){
     if(Math.random()<0.72){p.cla=vencedor;p.estado='assimilado pelo '+vencedor.nome;p.tarefa=null;p.espera=2;assimilados++}
     else{p.estado='fugindo da conquista';const t=tilePerto(p.x/LARG,p.y/ALT,26);p.tx=t.x;p.ty=t.y;p.espera=0}
   }
   perdedor.progresso=Math.min(perdedor.progresso,ERAS[Math.max(0,(perdedor.era||0)-1)].ano);
   recalcularTerritorio();
-  mostrarEvento('🏴 CONQUISTA! O '+vencedor.nome+' tomou o território do '+perdedor.nome+': '+casasTomadas+' construções e '+assimilados+' pessoas assimiladas. A fronteira mudou no mapa!',10000);
+  mostrarEvento('🏴 CONQUISTA! O '+vencedor.nome+' tomou o território do '+perdedor.nome+': '+casasTomadas+' construções e '+assimilados+' pessoas assimiladas. A fronteira mudou no mapa!',10000,{x:perdedor.cx,y:perdedor.cy});
   diario.unshift({ano:Math.floor(ano),txt:'🏴 '+vencedor.nome+' conquistou e assimilou o '+perdedor.nome+'.'});
   tocarTom(523,0.5,'triangle');setTimeout(()=>tocarTom(784,0.6,'triangle'),260);
 }
@@ -1221,9 +1477,14 @@ function atualizarSim(dt){
   }
   const passo=dt*velocidade;
   relogioTerritorio+=passo;
-  if(relogioTerritorio>2.2){relogioTerritorio=0;recalcularTerritorio()}
-  atualizarFogo(passo);atualizarProjeteis(passo);
+  if(relogioTerritorio>2.2){relogioTerritorio=0;recalcularTerritorio();totalRocas=0;for(const u of usoSolo)if(u===1)totalRocas++}
+  atualizarFogo(passo);atualizarProjeteis(passo);atualizarVeiculos(passo);
   ano+=passo*0.25;horaDia=(horaDia+passo*0.35)%24;
+  if(Math.random()<passo*0.0011&&pessoas.length){ // raio natural raro: pode pegar fogo na mata
+    const x=10+Math.random()*(LARG-20),y=10+Math.random()*(ALT-20);
+    efeitos.push({tipo:'raio',x:x,y:y,tempo:0,dur:0.7});acenderFogo(x,y,1);
+    if(fogos.size)mostrarEvento('⚡🌩 Um raio de tempestade caiu e pegou fogo na mata!',6000);
+  }
   if(Math.random()<passo*0.004&&pessoas.length){ // chuva natural: nuvem forma sozinha sobre uma vila
     const cla=clas[Math.floor(Math.random()*clas.length)];
     if(cla)efeitos.push({tipo:'chuva',x:cla.cx+(Math.random()-0.5)*14,y:cla.cy+(Math.random()-0.5)*10,tempo:0,dur:9});
@@ -1248,7 +1509,7 @@ function atualizarSim(dt){
   if(eraAtual>=5&&vivosCla.length>=2&&!guerra&&!bomba){
     const eras=vivosCla.map(c=>c.era);
     const diferenca=Math.max(...eras)-Math.min(...eras);
-    tensao+=passo*(0.10+eraAtual*0.035+diferenca*0.055);
+    tensao+=passo*(0.055+eraAtual*0.02+diferenca*0.032);
     for(const marca of [50,75,90]){
       if(tensao>=marca&&!avisosTensao[marca]){
         avisosTensao[marca]=true;
@@ -1260,10 +1521,10 @@ function atualizarSim(dt){
     }
     if(tensao>100){
       const ordenados=[...vivosCla].sort((a,b)=>b.era-a.era);
-      guerra={a:ordenados[0],b:ordenados[ordenados.length-1],tempo:0};
+      recordes.guerras++;guerra={a:ordenados[0],b:ordenados[ordenados.length-1],tempo:0,duracao:34+Math.hypot(ordenados[0].cx-ordenados[ordenados.length-1].cx,ordenados[0].cy-ordenados[ordenados.length-1].cy)*0.55};
       if(guerra.a===guerra.b)guerra.b=ordenados[1];
       avisosTensao={};
-      avancarObjetivo(6);mostrarEvento('⚔ GUERRA! '+guerra.a.nome+' ('+ERAS[guerra.a.era].nome+') atacou o '+guerra.b.nome+' ('+ERAS[guerra.b.era].nome+')!',8000);
+      avancarObjetivo(6);mostrarEvento('⚔ GUERRA! '+guerra.a.nome+' ('+ERAS[guerra.a.era].nome+') atacou o '+guerra.b.nome+' ('+ERAS[guerra.b.era].nome+')!',8000,{x:guerra.b.cx,y:guerra.b.cy});
       tocarTom(160,0.8,'sawtooth');
     }
   }else if(!guerra&&!bomba)tensao=Math.max(0,tensao-passo*0.35);
@@ -1272,22 +1533,23 @@ function atualizarSim(dt){
     // mortes vêm do combate de verdade (HP/dano), não de sorteio
     const popA=pessoas.filter(p=>p.vivo&&p.cla===guerra.a).length;
     const popB=pessoas.filter(p=>p.vivo&&p.cla===guerra.b).length;
-    if(guerra.tempo>26&&((popA>=popB*2.6&&popB<20)||(popB>=popA*2.6&&popA<20))){
+    if(guerra.tempo>45&&((popA>=popB*2.6&&popB<20)||(popB>=popA*2.6&&popA<20))){
       const vencedor=popA>popB?guerra.a:guerra.b,perdedor=vencedor===guerra.a?guerra.b:guerra.a;
       guerra=null;tensao=18;avisosTensao={};
       conquistarVila(vencedor,perdedor);
     }
     const atacante=guerra?(guerra.a.era>=guerra.b.era?guerra.a:guerra.b):null;
     const alvo=atacante?(atacante===guerra.a?guerra.b:guerra.a):null;
-    if(guerra&&guerra.tempo>24&&atacante.era>=7&&!bomba){
+    if(guerra&&guerra.tempo>40&&atacante.era>=7&&!bomba){
       // a bomba NÃO vem do nada: sirene, avião atravessa a baía, míssil cai
       bomba={x:alvo.cx,y:alvo.cy,tempo:0,explodiu:false,atacante:atacante,alvo:alvo,
              aviaoX:atacante.cx,aviaoY:atacante.cy};
       guerra=null;
       mostrarEvento('🚨 SIRENES! O '+atacante.nome+' lançou um avião bombardeiro rumo ao '+alvo.nome+'! Todos aos abrigos!',9000);
       tocarTom(880,0.7,'square');setTimeout(()=>tocarTom(660,0.7,'square'),750);setTimeout(()=>tocarTom(880,0.9,'square'),1500);
-    }else if(guerra&&guerra.tempo>30){
+    }else if(guerra&&guerra.tempo>(guerra.duracao||34)){
       guerra=null;tensao=25;avisosTensao={};
+      for(const p of pessoas)if(p.vivo&&(p.estado.includes('lutando')||p.estado.includes('atirando')||p.estado==='guerreando')){p.estado='voltando pra casa';p.tx=p.cla.cx;p.ty=p.cla.cy;p.espera=0}
       mostrarEvento('🕊 Trégua! Os clãs depuseram as armas e as ilhas respiram.');
     }
   }
@@ -1295,7 +1557,8 @@ function atualizarSim(dt){
     bomba.tempo+=passo;
     if(bomba.tempo>2.6&&bomba.tempo<2.75)mostrarEvento('✈ O bombardeiro está sobre a baía... dá pra ver ele chegando!',4200);
     if(bomba.tempo>5.2&&!bomba.explodiu){
-      bomba.explodiu=true;
+      bomba.explodiu=true;recordes.bombas++;
+      veiculos=[];barcos=barcos.filter(b=>!b.cla); // frota some na explosao, nao so no novo ciclo
       for(const p of pessoas){
         const d=Math.hypot(p.x-bomba.x,p.y-bomba.y);
         if(d<17&&Math.random()<0.72)p.vivo=false;
@@ -1324,9 +1587,9 @@ function atualizarSim(dt){
       // novo ciclo NÃO apaga o mapa: casas fora do raio ficam como ruínas da era
       // anterior, que o povo novo pode reconstruir por cima (obra mais barata)
       for(const c of casas){c.ruina=true;c.pronta=false;c.progresso=0;c.madeira=0;delete c.eraAlvo}
-      barcos=barcos.filter(b=>!b.cla).slice(0,5);
+      barcos=barcos.filter(b=>!b.cla).slice(0,5);veiculos=[];
       for(const b of barcos)b.era=0;
-      for(const cla of clas){cla.progresso=0;cla.era=0;cla.madeira=0;elegerLider(cla)}
+      for(const cla of clas){cla.progresso=0;cla.era=0;cla.madeira=0;cla._veiculoAnunciado=false;elegerLider(cla)}
       eraAtual=0;
       mostrarEvento('🌱 Novo ciclo: os sobreviventes recomeçam na Era da Caverna, cada clã no seu ritmo de novo.',9000);
       montarAlmanaque();
@@ -1335,14 +1598,15 @@ function atualizarSim(dt){
   // pessoas
   for(const p of pessoas){
     if(!p.vivo)continue;
+    if(p.embarcado&&terraEm(p.x,p.y)){p.embarcado=false;p.estado=p.estado.replace(' (de barco)','')} // barco nao fica em terra
     p.idade+=passo*0.25;
     p.fome=Math.max(0,p.fome-passo*(1.95+p.curiosidade*0.7+(p.idade<14?0.35:0)));
     p.energia=Math.max(0,p.energia-passo*(p.estado==='descansando'?-6:1.1+p.preguica+(p.fome<25?1.3:0)));
     p.social=Math.max(0,p.social-passo*(1.6-p.sociavel));
-    if(p.sangrando>0){p.sangrando-=passo;ferir(p,passo*1.1,'ferimento');if(!p.vivo)continue;
+    if(p.sangrando>0){p.sangrando-=passo;ferir(p,passo*0.55,'ferimento',true);if(!p.vivo)continue;
       if(Math.random()<passo*3)particulas.push({x:p.x,y:p.y,vy:0.3,vx:0,tempo:0,dur:1.4,tipo:'sangue'})}
     else if(p.hp<100&&p.fome>35)p.hp=Math.min(100,p.hp+passo*1.5); // corpo se recupera alimentado
-    if(p.doente>0){p.doente-=passo;ferir(p,passo*0.8,'doença');if(!p.vivo)continue;
+    if(p.doente>0){p.doente-=passo;ferir(p,passo*0.8,'doença',true);if(!p.vivo)continue;
       if(Math.random()<passo*0.05){const viz=pessoas.find(o=>o.vivo&&o!==p&&!o.doente&&Math.hypot(o.x-p.x,o.y-p.y)<2.6);
         if(viz&&Math.random()<0.4){viz.doente=26;viz.estado='doente 🤒'}}}
     else if(Math.random()<passo*0.00035&&(p.cla.era||0)<6){p.doente=26;p.estado='doente 🤒';
@@ -1364,18 +1628,26 @@ function atualizarSim(dt){
     }else{
       p._chegou=false;
       const feridoVel=p.hp<55?0.45+0.55*(p.hp/55):1; // ferido anda devagar
-      const vel=(2.1-p.preguica*0.9)*(p.idade<14?0.75:1)*(p.fome<25?0.55:(p.fome<45?0.8:1))*feridoVel*(p.embarcado?1.9:1);
+      const vel=(2.1-p.preguica*0.9)*(usoSolo[Math.floor(p.y)*LARG+Math.floor(p.x)]===2?1.35:1)*(p.idade<14?0.75:1)*(p.fome<25?0.55:(p.fome<45?0.8:1))*feridoVel*(p.embarcado?1.9:1);
       const nx=p.x+dx/dist*vel*passo,ny=p.y+dy/dist*vel*passo;
       p.dir=dx>=0?1:-1;
       if(p.embarcado){
         // no barco: navega; desembarca ao alcançar terra perto do destino
         p.x=nx;p.y=ny;p.passo+=passo*4;
-        if(terraEm(p.x,p.y)&&dist<7){p.embarcado=false;p.estado=p.estado.replace(' (de barco)','')}
+        if(terraEm(p.x,p.y)){
+          // tocou terra: desembarca e segue a pé (barco não anda sobre a terra);
+          // se o destino ainda é longe e do outro lado, anda até a costa de novo
+          p.embarcado=false;p.estado=p.estado.replace(' (de barco)','');
+          if(dist>=7){p._reembarcar=1}
+        }
       }
-      else if(terraEm(nx,ny)){p.x=nx;p.y=ny;p.passo+=passo*9}
+      else if(terraEm(nx,ny)){p.x=nx;p.y=ny;p.passo+=passo*9;
+        const iSolo=Math.floor(ny)*LARG+Math.floor(nx);
+        if(mapa[iSolo]===3&&usoSolo[iSolo]===0&&Math.random()<passo*0.014)usoSolo[iSolo]=2; // caminho pisado vira estrada
+        if(p._reembarcar)p._reembarcar=Math.max(0,p._reembarcar-passo*0.25);if(p._reembarcar===0)delete p._reembarcar}
       else if(terraEm(nx,p.y)){p.x=nx;p.passo+=passo*9}
       else if(terraEm(p.x,ny)){p.y=ny;p.passo+=passo*9}
-      else if(dist>5&&terraEm(p.tx,p.ty)){
+      else if(dist>5&&terraEm(p.tx,p.ty)&&!p._reembarcar){
         // destino do outro lado da água: EMBARCA (canoa/barco), nunca anda sobre o mar
         p.embarcado=true;
         if(!p.estado.includes('barco'))p.estado=p.estado+' (de barco)';
@@ -1391,16 +1663,19 @@ function atualizarSim(dt){
   // clã pequeno NÃO se repovoa sozinho: quem coloca gente é o jogador
   for(const cla of clas)if(!cla.lider||!cla.lider.vivo)elegerLider(cla);
   // nascimento por clã, respeitando o teto das casas dele (nenhum clã monopoliza o mapa)
+  let totalVivos=vivos.length;
   for(const cla of clas){
     const popCla=vivos.filter(p=>p.cla===cla).length;
-    if(popCla<2||popCla>=capacidadeCla(cla)+4||vivos.length>=132)continue;
-    if(Math.random()>=passo*(0.16+((cla.comida||0)>60?0.10:0)))continue; // estoque cheio = família cresce
+    if(popCla<2||popCla>=capacidadeCla(cla)+4||totalVivos>=132)continue;
+    if(Math.random()>=passo*(0.115+((cla.comida||0)>20?0.06:0)))continue; // estoque cheio = família cresce
     const adultos=vivos.filter(p=>p.cla===cla&&p.idade>=18&&p.idade<48&&p.fome>35);
     if(adultos.length>=2){
       const pai=adultos[Math.floor(Math.random()*adultos.length)];let mae=adultos[Math.floor(Math.random()*adultos.length)];if(mae===pai)mae=adultos[(adultos.indexOf(pai)+1)%adultos.length];
-      criarPessoa(cla,pai.x,pai.y,pai,mae);
+      criarPessoa(cla,pai.x,pai.y,pai,mae);totalVivos++;
     }
   }
+  // política: era moderna tem eleição periódica; eras antigas, sucessão quando líder morre
+  if(Math.random()<passo*0.004)for(const cla of clas)if((cla.era||0)>=6&&pessoas.some(p=>p.cla===cla&&p.vivo))elegerLider(cla,true);
   if(clas.length&&vivos.length<24&&Math.random()<passo*0.03){
     const cla=clas[Math.floor(Math.random()*clas.length)];
     const praia=tilePerto(cla.cx/LARG,cla.cy/ALT,16);const pos=terraEm(praia.x,praia.y)?praia:{x:cla.cx,y:cla.cy};
@@ -1425,17 +1700,17 @@ function atualizarSim(dt){
     const chovendo=efeitos.some(e=>e.tipo==='chuva');
     for(let k=0;k<160;k++){
       const i=Math.floor(Math.random()*LARG*ALT);
-      if(usoSolo[i]===1&&crescimento[i]<100)crescimento[i]=Math.min(100,crescimento[i]+(chovendo?7:3));
+      if(usoSolo[i]===1&&crescimento[i]<100)crescimento[i]=Math.min(100,crescimento[i]+(chovendo?10:6));
       if(usoSolo[i]===4&&Math.random()<0.02){usoSolo[i]=3} // queimado vira clareira fértil
     }
   }
   // comércio: clã com estoque sobrando manda caravana pro vizinho faminto
   if(Math.random()<passo*0.008&&clas.length>=2){
-    const rico=clas.find(c=>(c.comida||0)>150&&pessoas.some(p=>p.cla===c&&p.vivo));
-    const pobre=clas.find(c=>c!==rico&&(c.comida||0)<25&&pessoas.some(p=>p.cla===c&&p.vivo));
+    const rico=clas.find(c=>(c.comida||0)>40&&pessoas.some(p=>p.cla===c&&p.vivo));
+    const pobre=clas.find(c=>c!==rico&&(c.comida||0)<10&&pessoas.some(p=>p.cla===c&&p.vivo));
     if(rico&&pobre){
       const mensageiro=pessoas.find(p=>p.vivo&&p.cla===rico&&p.idade>=16&&p.idade<50&&!p.embarcado);
-      if(mensageiro){rico.comida-=60;pobre.comida=(pobre.comida||0)+55;
+      if(mensageiro){rico.comida-=25;pobre.comida=(pobre.comida||0)+23;
         mensageiro.carregando='cesto';mensageiro.estado='caravana de comércio';mensageiro.tx=pobre.cx;mensageiro.ty=pobre.cy;mensageiro.espera=0;
         mostrarEvento('🧺 Caravana: o '+rico.nome+' mandou comida pro '+pobre.nome+'. Comércio aproxima os povos e baixa a tensão.',6500);
         tensao=Math.max(0,tensao-9);}
@@ -1516,13 +1791,14 @@ function atualizarSim(dt){
   // barcos navegam pela baía, desviando da terra
   for(const b of barcos){
     if(b.cla)b.era=b.cla.era||0; // frota acompanha a era do clã, sempre
+    if(mapa[Math.floor(b.y)*LARG+Math.floor(b.x)]>=2){const pos=aguaPerto(b.x,b.y);if(pos){b.x=pos.x;b.y=pos.y}} // encalhou: reflutua
     const nx=b.x+Math.cos(b.ang)*b.vel*passo,ny=b.y+Math.sin(b.ang)*b.vel*passo;
     const tipo=(nx>=0&&ny>=0&&nx<LARG&&ny<ALT)?mapa[Math.floor(ny)*LARG+Math.floor(nx)]:9;
     if(tipo<=1&&nx>4&&nx<LARG-4&&ny>4&&ny<ALT-4){b.x=nx;b.y=ny}
     else b.ang+=1.9+Math.random();
     if(Math.random()<passo*0.02)b.ang+=(Math.random()-0.5)*0.8;
   }
-  relogioHud+=dt;
+  relogioHud+=dt;recordes.maiorPop=Math.max(recordes.maiorPop,pessoas.filter(p=>p.vivo).length);relogioMinimapa+=dt;if(relogioMinimapa>0.8){relogioMinimapa=0;desenharMinimapa()}
   if(relogioHud>0.25){relogioHud=0;atualizarHud();if(selecionado&&!selecionado.vivo){mostrarEvento('🕯 '+selecionado.nome+' morreu. A ficha foi fechada.',4000);fecharFicha()}else if(selecionado)mostrarFicha(selecionado)}
 }
 function bombaNome(){return clas[0]?clas[0].nome:'clã'}
@@ -1537,6 +1813,7 @@ function desenharCasa(casa,t){
     return;
   }
   const eraIdx=(casa.era!==undefined?casa.era:(casa.cla.era||0));
+  const sem=casa.semente||0, tomTelhado=['#B85E42','#a94f36','#c96a4a','#9c5a3c'][Math.floor(sem*7)%4];
   const era=ERAS[eraIdx],px=camX+casa.x*t,py=camY+casa.y*t;
   const esc=ESCALA_CASA[eraIdx],s=t/16*esc;
   const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+x*s,py+y*s,w*s,h*s)};
@@ -1559,9 +1836,9 @@ function desenharCasa(casa,t){
     ctx.beginPath();ctx.rect(px-16*s,py-30*s*altFrac-6*s,32*s,30*s*altFrac+7*s);ctx.clip();
     if(era.casa==='caverna'){r(-9,-10,18,10,'#777B70');r(-6,-13,12,4,'#8b8f84');r(-3.4,-7,6.8,7,'#2b2118')}
     else if(era.casa==='cabana'){r(-8,-9,16,9,'#a97c50');if(prog>=75){r(-10,-14,20,5,'#c9a13a');r(-7,-16,14,3,'#b8912f')}r(-2,-6,4,6,'#5a3d24')}
-    else if(era.casa==='romana'){r(-9,-11,18,11,'#EBD9B5');if(prog>=75)r(-10,-15,20,4,'#B85E42');for(let k=-3;k<=3;k++)r(k*2.6-0.7,-10,1.4,10,'#fff6de');r(-2,-7,4,7,'#5a3d24')}
+    else if(era.casa==='romana'){r(-9,-11,18,11,'#EBD9B5');if(prog>=75)r(-10,-15,20,4,tomTelhado);for(let k=-3;k<=3;k++)r(k*2.6-0.7,-10,1.4,10,'#fff6de');r(-2,-7,4,7,'#5a3d24')}
     else if(era.casa==='castelo'){r(-8,-16,16,16,'#9aa0a6');r(-10,-20,5,20,'#8b9096');r(5,-20,5,20,'#8b9096');if(prog>=75){r(-10,-22,5,3,'#6f757c');r(5,-22,5,3,'#6f757c');r(-1,-24,2,5,'#5a4632');r(1,-24,5,3,casa.cla.cor)}r(-2.4,-8,4.8,8,'#3a2c1e');r(-5.4,-13,2,3,'#FFE9A8');r(3.4,-13,2,3,'#FFE9A8')}
-    else if(era.casa==='colonial'){r(-9,-12,18,12,'#fff3d6');if(prog>=75)r(-10,-17,20,5,'#B85E42');r(-7,-9,4,5,'#7fb3c8');r(3,-9,4,5,'#7fb3c8');r(-2,-7,4,7,'#6b4a2b')}
+    else if(era.casa==='colonial'){r(-9,-12,18,12,'#fff3d6');if(prog>=75)r(-10,-17,20,5,tomTelhado);r(-7,-9,4,5,'#7fb3c8');r(3,-9,4,5,'#7fb3c8');r(-2,-7,4,7,'#6b4a2b')}
     else if(era.casa==='fabrica'){r(-10,-12,20,12,'#a9603c');r(5,-24,4,13,'#777B70');if(casa.pronta)r(4,-27,6,3,'rgba(240,240,240,0.8)');for(let k=0;k<4;k++)r(-8+k*4.6,-9,3,4,'#ffe9a8');r(-2,-6,4,6,'#3a2c1e')}
     else if(era.casa==='predio'){r(-7,-26,14,26,'#dfe7ec');if(prog>=75)r(-7,-26,14,3,casa.cla.cor);for(let fy=0;fy<5;fy++)for(let fx=0;fx<3;fx++)r(-5+fx*4,-21+fy*4.4,2.6,2.8,(horaDia>18||horaDia<6)?'#FFE9A8':'#7fb3c8');r(-2,-6,4,6,'#40505c')}
     else{r(-8,-18,16,18,'#cfd8ff');if(prog>=75)r(-6,-23,12,5,'#8e44ad');for(let fy=0;fy<3;fy++)r(-6,-15+fy*5,12,2.4,'#54e0ff');r(-2,-6,4,6,'#4a3a6b')}
@@ -1594,7 +1871,7 @@ function desenharFogueira(cla,t){
 function desenharPessoa(p,t){
   const px=camX+p.x*t,py=camY+p.y*t;
   const escalaIdade=p.idade<6?0.45:(p.idade<12?0.62:(p.idade<16?0.8:1));
-  const s=Math.max(0.34,t/16)*0.92*escalaIdade;
+  const s=Math.max(0.22,t/16)*0.68*escalaIdade;
   const balanco=Math.sin(p.passo)*1.6;
   const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+x*s,py+y*s,w*s,h*s)};
   if(p.embarcado){ // desenhado NO barco, nunca andando sobre a água
@@ -1623,8 +1900,8 @@ function desenharPessoa(p,t){
   else if(profP==='médico'){r(-2.8,-18.4,5.6,2.6,'#ffffff');r(-0.7,-18.2,1.4,2.2,'#e74c3c');r(-1.6,-17.5,3.2,1,'#e74c3c')}
   else if(profP==='bombeiro'){r(-3.8,-18,7.6,2.6,'#c0392b');r(-3.8,-16,7.6,1,'#FFD166')}
   else if(profP==='cavaleiro'||profP==='legionário'){r(4.4,-15,1.5,8,'#cfd8dc');r(3.8,-8.6,2.8,1.2,'#8a5a33')} // espada/gládio
-  if(p.hp<99&&t>=6){ // barra de VIDA visível
-    const bw=13*s;ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(px-bw/2,py-25.5*s,bw,3.4);
+  if(p.hp<99&&t>=10){ // barra de VIDA visível
+    const bw=Math.max(14,13*s);ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(px-bw/2,py-25.5*s,bw,3.4);
     ctx.fillStyle=p.hp>55?'#7CFC9A':(p.hp>28?'#FFD166':'#e74c3c');ctx.fillRect(px-bw/2,py-25.5*s,bw*p.hp/100,3.4);
   }
   if(p.lider){r(-3,-21.6,6,2.2,'#FFD166');r(-3,-23,1.6,1.8,'#FFD166');r(-0.8,-23.4,1.6,2.2,'#FFD166');r(1.4,-23,1.6,1.8,'#FFD166')}
@@ -1706,7 +1983,10 @@ function desenharNuvemChuva(e,t){
   }
 }
 function desenharSim(t){
-  if(t<4){ // zoom afastado/deitado: vida simplificada, mas visível
+  if(t<4){ // zoom afastado/deitado: vida simplificada, mas visível (território incluso)
+    if(territorioSujo)pintarTerritorio();
+    ctx.imageSmoothingEnabled=true;ctx.drawImage(territorioCanvas,camX,camY,LARG*t,ALT*t);
+    for(const f of fogos.values()){ctx.fillStyle='#ff7043';ctx.fillRect(camX+f.x*t-2,camY+f.y*t-2,4,4)}
     for(const c of casas){ctx.fillStyle=c.ruina?'#777B70':(c.pronta?'#B85E42':'#cbb98f');ctx.fillRect(camX+c.x*t-2.5,camY+c.y*t-2.5,5,5)}
     for(const b of barcos){ctx.fillStyle='#f5f0e1';ctx.fillRect(camX+b.x*t-2,camY+b.y*t-1,4,2)}
     for(const a of animais)if(a.vivo){ctx.fillStyle='#8a6a42';ctx.fillRect(camX+a.x*t-1.2,camY+a.y*t-1.2,2.4,2.4)}
@@ -1716,16 +1996,12 @@ function desenharSim(t){
   { // TERRITÓRIO visível: cor do clã + fronteira; roça/estrada/clareira/queimado
     const vx0=Math.max(0,Math.floor(-camX/t)),vx1=Math.min(LARG-1,Math.ceil((larguraTela()-camX)/t));
     const vy0=Math.max(0,Math.floor(-camY/t)),vy1=Math.min(ALT-1,Math.ceil((alturaTela()-camY)/t));
+    if(territorioSujo)pintarTerritorio();
+    ctx.imageSmoothingEnabled=true;ctx.drawImage(territorioCanvas,camX,camY,LARG*t,ALT*t);
     for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){
-      const i=y*LARG+x,dono=territorio[i];
-      if(dono>=0&&clas[dono]){
-        ctx.fillStyle=clas[dono].cor+'2e';ctx.fillRect(camX+x*t,camY+y*t,t+0.6,t+0.6);
-        ctx.fillStyle=clas[dono].cor;
-        if(x+1<LARG&&territorio[i+1]!==dono)ctx.fillRect(camX+(x+1)*t-1.4,camY+y*t,2.8,t);
-        if(y+1<ALT&&territorio[i+LARG]!==dono)ctx.fillRect(camX+x*t,camY+(y+1)*t-1.4,t,2.8);
-      }
+      const i=y*LARG+x;
       const uso=usoSolo[i];
-      if(uso===1){const g=crescimento[i]/100;ctx.fillStyle=g>0.7?'rgba(242,209,61,0.75)':'rgba(112,185,87,0.7)';
+      if(uso===1){const g=crescimento[i]/100;ctx.fillStyle=g>0.7?'rgba(242,209,61,0.55)':'rgba(112,185,87,0.55)';
         ctx.fillRect(camX+x*t+1,camY+y*t+t*0.55,t-2,t*0.32);
         ctx.fillStyle='rgba(122,82,48,0.8)';ctx.fillRect(camX+x*t,camY+y*t+t*0.82,t,t*0.18)}
       else if(uso===2){ctx.fillStyle='rgba(196,172,138,0.75)';ctx.fillRect(camX+x*t,camY+y*t+t*0.36,t,t*0.3)}
@@ -1737,25 +2013,37 @@ function desenharSim(t){
       ctx.fillStyle='rgba(255,190,60,0.9)';ctx.beginPath();ctx.ellipse(fx,fy-t*0.15,t*0.3*fl,t*0.5*fl,0,0,6.29);ctx.fill();
     }
   }
-  for(const c of casas){ // trilha pisada da casa até a fogueira
-    ctx.strokeStyle='rgba(196,172,138,0.5)';ctx.lineWidth=Math.max(2,t*0.34);ctx.lineCap='round';
+  if(t>=8)for(const c of casas){ // trilha pisada da casa até a fogueira
+    if(Math.hypot(c.x-c.cla.cx,c.y-c.cla.cy)>18)continue;
+    ctx.strokeStyle='rgba(196,172,138,0.25)';ctx.lineWidth=Math.max(1.5,t*0.2);ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(camX+c.x*t,camY+c.y*t);
     ctx.quadraticCurveTo(camX+(c.x+c.cla.cx)/2*t,camY+(c.y+c.cla.cy)/2*t+t*0.6,camX+c.cla.cx*t,camY+c.cla.cy*t);ctx.stroke();
   }
   for(const cla of clas)desenharFogueira(cla,t);
+  if(t>=6)for(const cla of clas){ // porto/estaleiro na costa a partir das Navegações
+    if((cla.era||0)<4||!pessoas.some(p=>p.cla===cla&&p.vivo))continue;
+    const agua=aguaPerto(cla.cx,cla.cy);if(!agua||Math.hypot(agua.x-cla.cx,agua.y-cla.cy)>22)continue;
+    const px=camX+agua.x*t,py=camY+agua.y*t,s=t/16;
+    ctx.fillStyle='#8a6a42';ctx.fillRect(px-14*s,py-2*s,28*s,3*s);
+    ctx.fillStyle='#6e5433';for(let k=-3;k<=3;k++)ctx.fillRect(px+k*4*s,py+1*s,2*s,5*s);
+    ctx.fillStyle=cla.cor;ctx.fillRect(px-2*s,py-16*s,4*s,14*s);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(px+2*s,py-16*s);ctx.lineTo(px+10*s,py-13.5*s);ctx.lineTo(px+2*s,py-11*s);ctx.closePath();ctx.fill(); // bandeira do porto
+  }
   const itens=[];
-  for(const c of casas)itens.push({y:c.y,f:()=>desenharCasa(c,t)});
-  for(const p of pessoas)if(p.vivo)itens.push({y:p.y,f:()=>desenharPessoa(p,t)});
-  for(const a of animais)if(a.vivo)itens.push({y:a.y+(a.especie==='passaro'?0.01:0),f:()=>desenharAnimal(a,t)});
-  for(const b of barcos)itens.push({y:b.y,f:()=>desenharBarco(b,t)});
+  const mg=Math.max(90,3.2*t);const naTela=(x,y)=>{const sx=camX+x*t,sy=camY+y*t;return sx>-mg&&sy>-mg*1.4&&sx<larguraTela()+mg&&sy<alturaTela()+mg};
+  for(const c of casas)if(naTela(c.x,c.y))itens.push({y:c.y,f:()=>desenharCasa(c,t)});
+  for(const p of pessoas)if(p.vivo&&naTela(p.x,p.y))itens.push({y:p.y,f:()=>desenharPessoa(p,t)});
+  for(const a of animais)if(a.vivo&&naTela(a.x,a.y))itens.push({y:a.y+(a.especie==='passaro'?0.01:0),f:()=>desenharAnimal(a,t)});
+  for(const b of barcos)if(naTela(b.x,b.y))itens.push({y:b.y,f:()=>desenharBarco(b,t)});
+  for(const v of veiculos)if(naTela(v.x,v.y))itens.push({y:v.y,f:()=>desenharVeiculo(v,t)});
   itens.sort((a,b)=>a.y-b.y);
   for(const it of itens)it.f();
   // nomes dos clãs e líderes
-  if(t>=4.6)for(const cla of clas){if(!pessoas.some(p=>p.cla===cla&&p.vivo))continue;
+  if(t>=7)for(const cla of clas){if(!pessoas.some(p=>p.cla===cla&&p.vivo))continue;
     const px=camX+cla.cx*t,py=camY+cla.cy*t;
     ctx.font='bold '+Math.max(11,t*0.62)+'px monospace';ctx.textAlign='center';
     ctx.fillStyle='rgba(0,0,0,0.55)';
-    const rotulo=cla.nome+' · '+ERAS[cla.era||0].nome.replace('Era ','')+(cla.lider?' · '+ERAS[cla.era||0].titulo+' '+cla.lider.nome:'');
+    const rotulo=cla.nome+' · '+ERAS[cla.era||0].nome.replace('Era ','')+(t>=11&&cla.lider?' · '+ERAS[cla.era||0].titulo+' '+cla.lider.nome:'');
     const w=ctx.measureText(rotulo).width+14;
     ctx.fillRect(px-w/2,py-t*2.15,w,Math.max(17,t*0.85));
     ctx.fillStyle='#fff';ctx.fillText(rotulo,px,py-t*1.55);
@@ -1797,8 +2085,20 @@ function desenharSim(t){
   const estacao=(ano%4)/4;
   if(estacao>0.5&&estacao<0.75){ctx.fillStyle='rgba(255,170,60,0.07)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // outono dourado
   if(estacao>=0.75){ctx.fillStyle='rgba(90,140,200,0.08)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // inverno frio
-  const noite=horaDia<5.5||horaDia>18.5?0.34:(horaDia<7||horaDia>17.2?0.16:0);
-  if(noite>0){ctx.fillStyle='rgba(10,18,52,'+noite+')';ctx.fillRect(0,0,larguraTela(),alturaTela())}
+  const chaveNoite=[[0,0.36],[5,0.36],[6.5,0.14],[8,0],[16.5,0],[18,0.13],[19.5,0.36],[24,0.36]];
+  let noite=0.36;
+  for(let k=0;k<chaveNoite.length-1;k++){const [h0,v0]=chaveNoite[k],[h1,v1]=chaveNoite[k+1];
+    if(horaDia>=h0&&horaDia<=h1){noite=v0+(v1-v0)*(horaDia-h0)/(h1-h0);break}}
+  if(noite>0.01){ctx.fillStyle='rgba(10,18,52,'+noite.toFixed(3)+')';ctx.fillRect(0,0,larguraTela(),alturaTela())}
+  if(horaDia>17&&horaDia<19.5){ctx.fillStyle='rgba(255,140,50,0.10)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // entardecer dourado
+  if(horaDia>5&&horaDia<7.5){ctx.fillStyle='rgba(255,190,90,0.08)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // amanhecer
+  // brilho das fogueiras DEPOIS do véu da noite
+  if(noite>0.12)for(const cla of clas){if(!pessoas.some(p=>p.cla===cla&&p.vivo))continue;
+    const gx=camX+cla.cx*t,gy=camY+cla.cy*t;
+    if(gx<-t*4||gy<-t*4||gx>larguraTela()+t*4||gy>alturaTela()+t*4)continue;
+    const g=ctx.createRadialGradient(gx,gy,2,gx,gy,t*3.2);
+    g.addColorStop(0,'rgba(255,170,60,0.30)');g.addColorStop(1,'rgba(255,170,60,0)');
+    ctx.fillStyle=g;ctx.fillRect(gx-t*3.2,gy-t*3.2,t*6.4,t*6.4)}
   if(bomba&&!bomba.explodiu){
     const f=Math.min(1,bomba.tempo/5.2);
     const ax=camX+(bomba.aviaoX+(bomba.x-bomba.aviaoX)*f)*t;
@@ -1894,6 +2194,37 @@ function mostrarFichaCasa(c){
   el.style.display='block';
 }
 
+
+/* mira do poder armado: raio de efeito + qualidade do local de fundacao */
+function desenharMira(t){
+  if(!poderArmado||!miraMundo)return;
+  const raios={chuva:14,raio:2.2,meteoro:6,terremoto:8,bencao:15,arvore:3.2,humano:2,cla:4};
+  const raio=raios[poderArmado]||1.6;
+  const px=camX+miraMundo.x*t,py=camY+miraMundo.y*t;
+  let cor='#FFD166';
+  if(poderArmado==='cla'||poderArmado==='humano'){
+    const tx=Math.floor(miraMundo.x),ty=Math.floor(miraMundo.y);
+    const tipo=(tx>=0&&ty>=0&&tx<LARG&&ty<ALT)?mapa[ty*LARG+tx]:9;
+    if(tipo<=1||tipo>=5)cor='#e74c3c'; // mar ou topo de serra: ruim
+    else{
+      let mata=0,agua=0;
+      for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
+        const nx=tx+dx,ny=ty+dy;if(nx<0||ny<0||nx>=LARG||ny>=ALT)continue;
+        const tt=mapa[ny*LARG+nx];if(tt===4)mata++;if(tt<=1)agua++;
+      }
+      cor=(mata>12&&agua>0)?'#7CFC9A':(mata>4?'#FFD166':'#ff9f43'); // verde: mata+agua perto
+    }
+  }
+  ctx.save();
+  ctx.strokeStyle=cor;ctx.lineWidth=2.4;ctx.setLineDash([7,6]);
+  ctx.beginPath();ctx.arc(px,py,Math.max(10,raio*t),0,6.29);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=cor;ctx.globalAlpha=0.10;
+  ctx.beginPath();ctx.arc(px,py,Math.max(10,raio*t),0,6.29);ctx.fill();
+  ctx.globalAlpha=1;
+  ctx.beginPath();ctx.arc(px,py,3,0,6.29);ctx.fill();
+  ctx.restore();
+}
 function toqueNoMundo(sx,sy){
   const t=TILE*zoom;
   const wx=(sx-camX)/t,wy=(sy-camY)/t;
@@ -1937,16 +2268,56 @@ function tocarTom(freq,dur,tipo){
     o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
   }catch(e){}
 }
+
+/* ruido filtrado: mare, chuva e estalo de fogueira sem arquivo de som */
+let bufferRuido=null;
+function tocarRuido(dur,freqFiltro,ganho,tipoFiltro){
+  if(!somLigado||vozesAtivas>=7)return;
+  vozesAtivas++;setTimeout(()=>vozesAtivas--,Math.max(60,dur*1000));
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(!bufferRuido){
+      bufferRuido=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate);
+      const d=bufferRuido.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    const fonte=audioCtx.createBufferSource();fonte.buffer=bufferRuido;fonte.loop=true;
+    const filtro=audioCtx.createBiquadFilter();filtro.type=tipoFiltro||'lowpass';filtro.frequency.value=freqFiltro;
+    const g=audioCtx.createGain();const t0=audioCtx.currentTime;
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(ganho,t0+dur*0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    fonte.connect(filtro).connect(g).connect(audioCtx.destination);
+    fonte.start(t0,Math.random()*1.5);fonte.stop(t0+dur+0.05);
+  }catch(e){}
+}
 let ambienteTimer=null;
 function iniciarAmbiente(){
   pararAmbiente();
   ambienteTimer=setInterval(()=>{
     if(!somLigado)return;
-    tocarTom(140+Math.random()*60,1.8,'sine'); // maré
+    tocarRuido(2.4,420+Math.random()*220,0.05,'lowpass'); // maré de verdade: ruido grave que incha e recua
+    if(efeitos.some(e=>e.tipo==='chuva'))tocarRuido(2.6,2600,0.045,'highpass'); // chuva caindo
+    if(clas.some(c=>c.fogueira)&&Math.random()<0.7)setTimeout(()=>tocarRuido(0.09,1800+Math.random()*1600,0.05,'bandpass'),Math.random()*1600); // estalo da fogueira
     if(horaDia>6&&horaDia<18&&Math.random()<0.6)setTimeout(()=>tocarTom(1800+Math.random()*900,0.16,'sine'),400+Math.random()*900); // pássaro
+    if((horaDia<5.5||horaDia>19)&&Math.random()<0.65)setTimeout(()=>{tocarTom(4200,0.05,'sine');setTimeout(()=>tocarTom(4200,0.05,'sine'),130)},Math.random()*1200); // grilos da noite
   },2600);
 }
 function pararAmbiente(){if(ambienteTimer){clearInterval(ambienteTimer);ambienteTimer=null}}
+let musicaTimer=null,notaIdx=0;
+function iniciarMusica(){
+  pararMusica();
+  const escalas=[[196,220,261,293,329],[220,261,293,329,392],[261,293,329,392,440],[293,329,392,440,523]];
+  musicaTimer=setInterval(()=>{
+    if(!somLigado||!pessoas.some(p=>p.vivo))return;
+    if(Math.random()<0.35)return; // respiro
+    const esc=escalas[Math.min(3,Math.floor(eraAtual/2))];
+    const nota=esc[notaIdx++%esc.length]*(Math.random()<0.18?2:1);
+    tocarTom(nota,1.4,eraAtual>=6?'sine':'triangle');
+    if(tensao>55&&Math.random()<0.4)tocarTom(98,0.5,'sawtooth'); // tambor de tensão
+  },1900);
+}
+function pararMusica(){if(musicaTimer){clearInterval(musicaTimer);musicaTimer=null}}
 function aplicarPoder(poder,wx,wy){
   if(poder==='humano'||poder==='cla'){
     if(!terraEm(wx,wy)){mostrarEvento('Coloque na terra firme — humano não nasce no mar. 🌊',3000);return}
@@ -1956,7 +2327,7 @@ function aplicarPoder(poder,wx,wy){
       const pos=qtd===1?{x:wx,y:wy}:tilePerto(wx/LARG,wy/ALT,9);
       criarPessoa(cla,pos.x+(Math.random()-0.5)*2,pos.y+(Math.random()-0.5)*2);
     }
-    elegerLider(cla);atualizarHud();tocarTom(660,0.25);avancarObjetivo(0);
+    elegerLider(cla);recalcularTerritorio();atualizarHud();tocarTom(660,0.25);avancarObjetivo(0);
     zoom=Math.max(zoom,0.85);camX=larguraTela()/2-cla.cx*TILE*zoom;camY=alturaTela()/2-cla.cy*TILE*zoom;document.getElementById('inicio').style.display='none';
     mostrarEvento((poder==='cla'?'🏕 Novo clã fundado: ':'🧍 Humano colocado no ')+cla.nome+'. Continue tocando pra colocar mais, ou toque no botão de novo pra soltar a ferramenta.',4200);
     return;
@@ -1977,7 +2348,7 @@ function aplicarPoder(poder,wx,wy){
     mostrarEvento('🌧 As nuvens estão se formando... a chuva vem aí.',3600);avancarObjetivo(4);
   }else if(poder==='raio'){
     efeitos.push({tipo:'raio',x:wx,y:wy,tempo:0,dur:0.7});
-    for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<2.2&&Math.random()<0.6)p.vivo=false;
+    for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<2.2)ferir(p,55+Math.random()*40,'raio');
     for(const a of animais)if(Math.hypot(a.x-wx,a.y-wy)<2.2)a.vivo=false;
     tensao=Math.max(0,tensao-12);tocarTom(90,0.5,'sawtooth');
     acenderFogo(wx,wy,1.4);acenderFogo(wx+1,wy,1);acenderFogo(wx,wy+1,1);
@@ -1986,7 +2357,7 @@ function aplicarPoder(poder,wx,wy){
     efeitos.push({tipo:'meteoro',x:wx,y:wy,tempo:0,dur:0.9});
     setTimeout(()=>{
       efeitos.push({tipo:'explosao',x:wx,y:wy,tempo:0,dur:2.6});
-      for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<6&&Math.random()<0.8)p.vivo=false;
+      for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<6)ferir(p,60+Math.random()*45,'meteoro');
       for(const a of animais)if(Math.hypot(a.x-wx,a.y-wy)<6)a.vivo=false;casas=casas.filter(c=>Math.hypot(c.x-wx,c.y-wy)>6);
       acenderFogo(wx,wy,2);acenderFogo(wx+2,wy+1,1.4);acenderFogo(wx-2,wy,1.4);
       tocarTom(60,0.9,'sawtooth');
@@ -2028,9 +2399,9 @@ function salvarMundo(){
     const dados={
       v:1,mapa:mapaParaTexto(),mapaTravado:mapaTravado,
       ano:ano,ciclo:ciclo,tensao:tensao,horaDia:horaDia,objetivoEtapa:objetivoEtapa,
-      diario:diario,camX:camX,camY:camY,zoom:zoom,
-      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1})),
-      pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0})),
+      diario:diario,recordes:recordes,camX:camX,camY:camY,zoom:zoom,
+      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1})),
+      pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0,embarcado:!!p.embarcado})),
       casas:casas.map(c=>({x:c.x,y:c.y,cla:idxCla(c.cla),era:c.era,progresso:c.progresso,madeira:c.madeira,custo:c.custo,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0})),
       animais:animais.filter(a=>a.vivo).map(a=>({especie:a.especie,x:a.x,y:a.y,idade:a.idade,vidaMax:a.vidaMax,femea:!!a.femea})),
       barcos:barcos.map(b=>({x:b.x,y:b.y,ang:b.ang,vel:b.vel,cor:b.cor,cla:b.cla?idxCla(b.cla):-1,era:b.era||0})),
@@ -2054,14 +2425,14 @@ function carregarMundo(){
     for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++)variacao[y*LARG+x]=ruido(x,y,57);
     mapaTravado=!!d.mapaTravado;atualizarBarra();
     ano=d.ano||0;ciclo=d.ciclo||1;tensao=d.tensao||0;horaDia=d.horaDia==null?9:d.horaDia;
-    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];
-    clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_liderIdx:c.liderIdx}));
+    objetivoEtapa=d.objetivoEtapa||0;diario=d.diario||[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0,bombas:0};
+    clas=(d.clas||[]).map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,lider:null,ritmo:c.ritmo,progresso:c.progresso||0,era:c.era||0,madeira:c.madeira||0,comida:c.comida||0,fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx}));
     pessoas=(d.pessoas||[]).filter(p=>clas[p.cla]).map(p=>({
       id:p.id||proximaPessoaId++,nome:p.nome,cla:clas[p.cla],x:p.x,y:p.y,tx:p.x,ty:p.y,idade:p.idade,
       fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,
       sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,
       pele:p.pele,estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,
-      lider:!!p.lider,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:p.hp==null?100:p.hp,doente:p.doente||0,profissao:'coletor',embarcado:false,dir:1,sangrando:0}));
+      lider:!!p.lider,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:p.hp==null?100:p.hp,doente:p.doente||0,profissao:'coletor',embarcado:!!p.embarcado,dir:1,sangrando:0}));
     proximaPessoaId=pessoas.reduce((m,p)=>Math.max(m,(p.id||0)+1),proximaPessoaId);
     for(const c of clas){
       const lider=pessoas[c._liderIdx];
@@ -2075,7 +2446,7 @@ function carregarMundo(){
     tocos=d.tocos||[];
     try{if(d.usoSolo){const b=atob(d.usoSolo);for(let i=0;i<Math.min(b.length,usoSolo.length);i++)usoSolo[i]=b.charCodeAt(i)}
         if(d.crescimento){const b=atob(d.crescimento);for(let i=0;i<Math.min(b.length,crescimento.length);i++)crescimento[i]=b.charCodeAt(i)}}catch(e){}
-    fogos.clear();projeteis=[];recalcularTerritorio();
+    fogos.clear();projeteis=[];veiculos=[];totalRocas=0;for(const u of usoSolo)if(u===1)totalRocas++;recalcularTerritorio();
     efeitos=[];particulas=[];guerra=null;bomba=null;selecionado=null;seguindo=null;poderArmado=null;avisosTensao={};
     eraAtual=clas.reduce((m,c)=>Math.max(m,c.era||0),0);
     terrenoSujo=true;objetosChave='';
@@ -2108,10 +2479,14 @@ function montarAlmanaque(){
     +'<h3>Animais das ilhas</h3><p>Capivara pasta perto da água, macaco-prego vive na mata, papagaio voa sobre a baía, tartaruga e peixe nadam no mar. Solte mais pelo painel CRIAR.</p>'
     +'<h3>Como o povo vive</h3><p>Cada pessoa tem personalidade própria: coragem, preguiça, sociabilidade e curiosidade. Com fome, procura fruteira ou pesca; cansada, descansa; sozinha, conversa. Toque num bonequinho, animal ou casa para ver a ficha.</p>'
     +'<h3>Obra de verdade</h3><p>Nenhuma casa nasce pronta. O povo corta a árvore (ela cai e a mata se regenera depois), carrega o tronco nas costas até o lote e constrói por etapas: fundação, paredes subindo no andaime e telhado. Na virada de era, as casas entram em reforma e crescem — castelo e prédio ficam enormes. Sem teto, a família não cresce: nascimento respeita a capacidade das casas prontas.</p>'
+    +'<h3>Livro de Recordes</h3><p>Maior população: '+recordes.maiorPop+' · Conquistas: '+recordes.conquistas+' · Guerras: '+recordes.guerras+' · Bombas: '+recordes.bombas+' · Ciclo atual: '+ciclo+'</p>'
     +'<h3>Diário das Ilhas</h3>'+(diario.length?diario.map(d=>'<p><b>Ano '+d.ano+'</b> — '+d.txt+'</p>').join(''):'<p>Nada aconteceu ainda. Funde um clã!</p>')
     +'<h3>As eras</h3>'+eras
     +'<h3>Fome e animais</h3><p>Comida não é infinita: fruta rende pouco, pesca rende mais e a agricultura ajuda. Quem fica fraco de fome anda devagar, não trabalha e pode morrer — clã pequeno tem reserva da comunidade e não some fácil. Os animais também envelhecem, morrem e têm filhotes: capivara vive uns 11 anos, tartaruga passa dos 50.</p>'
     +'<h3>Seu mundo fica salvo</h3><p>O jogo salva sozinho no navegador a cada poucos segundos. Fechou a aba? Ao voltar, o mundo continua de onde parou. Pra recomeçar: Ferramentas → 🆕 Mundo novo.</p>'
+    +'<h3>Território e conquista</h3><p>Cada clã tem território colorido no mapa, com fronteira visível. Conforme o povo e as casas crescem, a vila propaga pelo terreno: desmata pra abrir clareira, quintal e roça, e os caminhos pisados viram estrada. Na guerra, quem vence de verdade conquista: toma as construções e assimila parte do povo vencido — a fronteira muda.</p>'
+    +'<h3>Combate, vida e profissões</h3><p>Todo mundo tem vida (HP) e pode se ferir: clava e lança nas eras antigas, gládio em Roma, espada medieval, mosquete, fuzil e arma de energia depois — com tiro visível. Ferido anda devagar e sangra; médico cura. Na era moderna há forças armadas, médicos e bombeiros profissionais. Raio pode pegar fogo na mata: o incêndio se espalha, chuva e bombeiros apagam.</p>'
+    +'<h3>Economia e cultura</h3><p>Roça plantada na clareira cresce e é colhida pra encher o estoque de comida da vila. Clã com sobra manda caravana pro vizinho faminto. Doença se espalha por contato e médico ajuda. À noite, a festa da fogueira reúne o clã.</p>'
     +'<h3>Guerra e bomba</h3><p>Da Era Industrial em diante a tensão entre clãs cresce. Se virar guerra e a tecnologia avançar, um clã pode lançar a bomba atômica — e um novo ciclo recomeça das cinzas.</p>';
 }
 document.querySelectorAll('#hud button').forEach(b=>{
@@ -2149,15 +2524,42 @@ document.getElementById('ficha').addEventListener('click',e=>{
     mostrarEvento('📍 Seguindo '+selecionado.nome+'. Arraste o mapa ou feche a ficha pra soltar.',4000);
   }
 });
+document.getElementById('minimapa').addEventListener('pointerdown',e=>{
+  const r=e.target.getBoundingClientRect();
+  const wx=(e.clientX-r.left)/r.width*LARG,wy=(e.clientY-r.top)/r.height*ALT;
+  zoom=Math.max(zoom,0.75);camX=larguraTela()/2-wx*TILE*zoom;camY=alturaTela()/2-wy*TILE*zoom;seguindo=null;
+});
+document.getElementById('evento').addEventListener('click',()=>{
+  if(!eventoAlvo)return;
+  zoom=Math.max(zoom,0.9);camX=larguraTela()/2-eventoAlvo.x*TILE*zoom;camY=alturaTela()/2-eventoAlvo.y*TILE*zoom;seguindo=null;
+  document.getElementById('evento').style.display='none';
+});
 document.getElementById('chip-cancelar').onclick=()=>{poderArmado=null;document.querySelectorAll('#poderes button').forEach(b=>b.classList.remove('ativo'));atualizarHud()};
 document.getElementById('ficha-fechar').onclick=fecharFicha;
 document.getElementById('ficha-fechar-2').onclick=fecharFicha;
 document.getElementById('btn-som').onclick=function(){
   somLigado=!somLigado;
   this.textContent=somLigado?'🔊 Som':'🔇 Som';
-  if(somLigado){tocarTom(784,0.3);iniciarAmbiente()}else pararAmbiente();
+  if(somLigado){tocarTom(784,0.3);iniciarAmbiente();iniciarMusica()}else{pararAmbiente();pararMusica()}
 };
 document.getElementById('almanaque').addEventListener('click',e=>{if(e.target.id==='almanaque')e.target.style.display='none'});
+document.getElementById('btn-foto').onclick=()=>{
+  desenharMinimapa();
+  const mm=document.getElementById('minimapa');
+  const foto=document.createElement('canvas');foto.width=960;foto.height=640;
+  const g=foto.getContext('2d');
+  g.fillStyle='#083a56';g.fillRect(0,0,960,640);
+  g.imageSmoothingEnabled=false;g.drawImage(mm,40,40,880,550);
+  g.fillStyle='#FFD166';g.font='bold 30px system-ui';g.textAlign='center';
+  g.fillText('365 Ilhas · Angra dos Reis · Ano '+Math.floor(ano)+' · '+ERAS[eraAtual].nome,480,625);
+  foto.toBlob(async blob=>{
+    try{
+      const arq=new File([blob],'365-ilhas-ano'+Math.floor(ano)+'.png',{type:'image/png'});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[arq]}))await navigator.share({files:[arq],title:'365 Ilhas'});
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=arq.name;a.click()}
+    }catch(e){}
+  });
+};
 document.getElementById('btn-novo-mundo').onclick=()=>{
   const pop=pessoas.filter(p=>p.vivo).length;
   if(!confirm('Começar um mundo novo apaga o mundo salvo'+(pop?' ('+pop+' pessoas, '+clas.length+' clãs)':'')+'. Continuar?'))return;
@@ -2248,8 +2650,14 @@ const ponteiros=new Map();
 let ultimoPinca=0;
 let gestoPintando=false;
 let gestoTeveSegundoDedo=false;
+canvas.addEventListener('pointermove',e=>{
+  if(!poderArmado){miraMundo=null;return}
+  const t=TILE*zoom;miraMundo={x:(e.clientX-camX)/t,y:(e.clientY-camY)/t};
+});
+canvas.addEventListener('pointerleave',()=>{miraMundo=null});
 canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId);
+  if(poderArmado){const t=TILE*zoom;miraMundo={x:(e.clientX-camX)/t,y:(e.clientY-camY)/t}}
   ponteiros.set(e.pointerId,{x:e.clientX,y:e.clientY,botao:e.button,inicioX:e.clientX,inicioY:e.clientY});
   if(ponteiros.size>1){gestoPintando=false;gestoTeveSegundoDedo=true} // segundo dedo: gesto vira navegação, sem pintar
 });
