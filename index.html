@@ -38,7 +38,8 @@ let mapa=new Uint8Array(LARG*ALT);
 let variacao=new Float32Array(LARG*ALT);
 const canvas=document.getElementById('jogo'), ctx=canvas.getContext('2d');
 let camX=0,camY=0,zoom=1,tempo=0;
-let mapaTravado=true; // no mapa de Angra o terreno não pode ser pintado
+let mapaTravado=true;
+let profundidade=new Float32Array(240*150); // distância do mar até a terra, pra fundura gradual // no mapa de Angra o terreno não pode ser pintado
 
 function redimensionar(){canvas.width=innerWidth;canvas.height=innerHeight}
 addEventListener('resize',redimensionar);redimensionar();
@@ -112,6 +113,24 @@ function limpar(){
   for(let i=0;i<mapa.length;i++){mapa[i]=0;variacao[i]=Math.random()}
   centralizar();
 }
+function calcularProfundidade(){
+  profundidade.fill(999);
+  const fila=[];
+  for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+    const i=y*LARG+x;
+    if(mapa[i]>=2){profundidade[i]=0;fila.push(i)}
+  }
+  let cabeca=0;
+  while(cabeca<fila.length){
+    const i=fila[cabeca++],x=i%LARG,y=(i/LARG)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(nx<0||ny<0||nx>=LARG||ny>=ALT)continue;
+      const ni=ny*LARG+nx;
+      if(profundidade[ni]>profundidade[i]+1){profundidade[ni]=profundidade[i]+1;fila.push(ni)}
+    }
+  }
+}
 function garantirPraia(){
   terrenoSujo=true;
   const copia=new Uint8Array(mapa);
@@ -149,11 +168,20 @@ const CORES={
 const terrenoCanvas=document.createElement('canvas');
 terrenoCanvas.width=LARG;terrenoCanvas.height=ALT;
 let terrenoSujo=true;
+function corDaAgua(d){
+  const t=Math.min(1,d/16);
+  const suave=t*t*(3-2*t);
+  const r=Math.round(64+(8-64)*suave);
+  const g=Math.round(196+(62-196)*suave);
+  const b=Math.round(205+(110-205)*suave);
+  return `rgb(${r},${g},${b})`;
+}
 function redesenharTerreno(){
+  calcularProfundidade();
   const tc=terrenoCanvas.getContext('2d');
   for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
     const i=y*LARG+x;
-    tc.fillStyle=corDoTile(mapa[i],variacao[i]);
+    tc.fillStyle=mapa[i]<=1?corDaAgua(profundidade[i]):corDoTile(mapa[i],variacao[i]);
     tc.fillRect(x,y,1,1);
   }
   terrenoSujo=false;
@@ -176,41 +204,35 @@ function desenhar(){
     const i=y*LARG+x,tipo=mapa[i],v=variacao[i];
     const px=camX+x*t,py=camY+y*t;
     // textura fina: pontinhos de luz/sombra espalhados, diferentes por tile
-    if(t>=7){
+    if(t>=7&&tipo>=2){
       const n1=ruido(x*3+1,y*3+2,91),n2=ruido(x*3+7,y*3+4,92);
       ctx.fillStyle=tipo<=1?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
       ctx.fillRect(px+n1*t*0.8,py+n2*t*0.8,Math.max(1,t*0.14),Math.max(1,t*0.14));
       ctx.fillStyle=tipo<=1?'rgba(0,0,0,0.07)':'rgba(255,255,230,0.07)';
       ctx.fillRect(px+n2*t*0.8,py+n1*t*0.8,Math.max(1,t*0.12),Math.max(1,t*0.12));
     }
-    // água viva: a cor ondula e cristas de onda viajam pela superfície
-    if(tipo<=1){
-      const ondulacao=Math.sin(tempo*1.8+x*0.45+y*0.30+v*3.0);
-      ctx.fillStyle=ondulacao>0?`rgba(120,220,255,${ondulacao*0.13})`:`rgba(0,30,70,${-ondulacao*0.13})`;
-      ctx.fillRect(px,py,t+1,t+1);
-      if(t>=7){
-        const crista=Math.sin(tempo*2.6-(x*0.8+y*0.45)+v*4.0);
-        if(crista>0.86){
-          ctx.fillStyle=`rgba(255,255,255,${(crista-0.86)*3.2})`;
-          ctx.fillRect(px+t*0.1,py+t*0.46,t*0.8,Math.max(1,t*0.10));
+    // mar e praia: a onda vai e vem na costa, subindo na areia e voltando
+    if(tipo<=1||tipo===2){
+      const d=profundidade[i];
+      if(d<=4){
+        const ciclo=Math.sin(tempo*1.15-d*1.05);
+        const espuma=Math.max(0,ciclo-0.55)/0.45;
+        if(espuma>0){
+          ctx.fillStyle=`rgba(255,255,255,${espuma*0.55})`;
+          ctx.fillRect(px,py,t+1,t+1);
         }
-        const crista2=Math.sin(tempo*2.6-(x*0.8+y*0.45)+2.4+v*4.0);
-        if(crista2>0.90){
-          ctx.fillStyle=`rgba(255,255,255,${(crista2-0.90)*2.4})`;
-          ctx.fillRect(px+t*0.25,py+t*0.72,t*0.5,Math.max(1,t*0.08));
+        if(tipo===2){
+          const molhada=Math.max(0,Math.sin(tempo*1.15-0.9)-0.35)/0.65;
+          ctx.fillStyle=`rgba(160,120,70,${molhada*0.28})`;
+          ctx.fillRect(px,py,t+1,t+1);
         }
       }
-    }
-    // espuma na beira: areia/grama encostando no mar raso ganha brilho; mar raso encostando na areia ganha espuma animada
-    if(tipo===1){
-      const vizinhoTerra=(x>0&&mapa[i-1]>=2)||(x<LARG-1&&mapa[i+1]>=2)||(y>0&&mapa[i-LARG]>=2)||(y<ALT-1&&mapa[i+LARG]>=2);
-      if(vizinhoTerra){
-        const pulso=0.35+0.30*Math.sin(tempo*2.2+v*6.28);
-        ctx.fillStyle=`rgba(255,255,255,${pulso})`;
-        ctx.fillRect(px,py,t+1,t+1);
-      }else if(v>0.93){
-        ctx.fillStyle='rgba(255,255,255,0.25)';
-        ctx.fillRect(px+t*0.2,py+t*0.45,t*0.6,Math.max(1,t*0.08));
+      if(tipo<=1){
+        const luz=Math.sin(tempo*0.9-d*0.55+x*0.02);
+        if(luz>0){
+          ctx.fillStyle=`rgba(190,240,255,${luz*0.07})`;
+          ctx.fillRect(px,py,t+1,t+1);
+        }
       }
     }
     // sombra do relevo: terreno alto projeta sombra pra baixo e pra direita (sol de fim de tarde)
