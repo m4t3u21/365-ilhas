@@ -9,14 +9,14 @@
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;overflow:hidden;background:#0b2a3f;font-family:'Press Start 2P',monospace}
   #jogo{position:fixed;inset:0;touch-action:none;display:block}
-  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:8px;background:rgba(8,30,45,.85);padding:8px;border-radius:16px;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:5}
-  .ferramenta{width:84px;min-height:56px;padding:6px 2px;word-break:break-word;line-height:1.25;border-radius:12px;border:2px solid transparent;background:rgba(10,35,55,.88);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:14px;font-family:inherit;font-weight:600;gap:2px;transition:transform .12s}
+  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:6px;max-width:calc(100vw - 16px);overflow-x:auto;background:rgba(8,30,45,.85);padding:8px;border-radius:16px;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:5}
+  .ferramenta{flex:0 0 auto;min-width:56px;min-height:56px;padding:6px 8px;white-space:nowrap;line-height:1.25;border-radius:12px;border:2px solid transparent;background:rgba(10,35,55,.88);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:14px;font-family:inherit;font-weight:600;gap:2px;transition:transform .12s}
   .ferramenta:active{transform:scale(.92)}
   .ferramenta.ativa{border-color:#ffd166;transform:translateY(-4px)}
   .ferramenta .cor{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
-  #titulo{position:fixed;top:12px;left:14px;color:#fff;z-index:5;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
+  #titulo{position:fixed;top:12px;left:14px;max-width:46vw;color:#fff;z-index:5;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
   #titulo h1{font-size:16px;letter-spacing:.5px}
-  #titulo p{font-size:14px;opacity:.85}
+  #titulo p{font-size:14px;opacity:.85;line-height:1.5;margin-top:6px}
   #acoes{position:fixed;top:12px;right:14px;display:flex;gap:8px;z-index:5}
   .acao{background:rgba(8,30,45,.85);color:#fff;border:none;padding:10px 14px;border-radius:12px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
   .acao:active{transform:scale(.95)}
@@ -24,7 +24,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v23</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v24</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -324,8 +324,10 @@ function corRGBDoTile(i){
   }
   const tx=i%LARG,ty=(i/LARG)|0;
   if(tipo===5){
-    const n=ruidoSuave(tx/9,ty/9,999);
-    return n>0.62?[119,123,112]:(n>0.42?[36,92,56]:[67,140,69]);
+    const n=ruidoSuave(tx/7,ty/7,999);
+    const base=[93,168,94],topo=[140,150,140];
+    const f=Math.max(0,Math.min(1,(n-0.35)/0.45));
+    return [base[0]+(topo[0]-base[0])*f,base[1]+(topo[1]-base[1])*f,base[2]+(topo[2]-base[2])*f];
   }
   if(mapaTravado&&(tipo===3||tipo===4)&&ehRua(tx,ty))return [196,172,138];
   const hex=CORES[tipo][Math.floor(variacao[i]*3)%3];
@@ -444,7 +446,7 @@ function desenhar(agora){
           const sprite=[SPRITES.mangueira,SPRITES.embauba,SPRITES.mata,SPRITES.bananeira,SPRITES.mata][esp];
           desenharSprite(sprite,px+t/2,py+t*0.95,zoom);
         }
-      }else if(false){ // expansão bloqueada: árvore nova só no Centro e Contorno
+      }else if(tipo===4&&v>0.30&&celulaLivre&&!(mapaTravado&&x/LARG>0.405&&x/LARG<0.585&&y/ALT>0.10&&y/ALT<0.44)){
         if(t<8){
           ctx.fillStyle='#174B35';ctx.fillRect(px+t*0.14,py+t*0.14,t*0.72,t*0.72);
           ctx.fillStyle='#9ACB58';ctx.fillRect(px+t*0.24,py+t*0.2,t*0.34,t*0.24);
@@ -455,7 +457,7 @@ function desenhar(agora){
         }
       }else if(naAreaTeste&&tipo===2&&v>0.80&&profundidade[i]===0){
         if(t>=8)desenharSprite(SPRITES.coqueiro,px+t/2,py+t*0.95,zoom);
-      }else if(false){ // expansão bloqueada: coqueiro novo só no Centro e Contorno
+      }else if(tipo===2&&v>0.86&&celulaLivre&&profundidade[i]===0){
         if(t>=8)desenharSprite(SPRITES.coqueiro,px+t/2,py+t*0.95,zoom);
       }else if(tipo===3&&v>0.90){ // florzinha / moita
         ctx.fillStyle=v>0.96?'#ffd1e8':'#fff3a0';
