@@ -148,8 +148,11 @@ function garantirPraia(){
     if(t===0&&vizinhoTerra)mapa[i]=1;              // encostou na terra, é raso
   }
 }
+function zoomMinimo(){
+  return Math.max(canvas.width/(LARG*TILE),canvas.height/(ALT*TILE));
+}
 function centralizar(){
-  zoom=Math.min(canvas.width/(LARG*TILE),canvas.height/(ALT*TILE))*1.02;
+  zoom=zoomMinimo();
   camX=(canvas.width-LARG*TILE*zoom)/2;
   camY=(canvas.height-ALT*TILE*zoom)/2;
 }
@@ -165,6 +168,8 @@ const CORES={
   6:['#f6f8f8','#fbfcfc','#f1f5f5']
 };
 // terreno pré-desenhado pequeno e ampliado com suavização: a costa perde o quadradão
+const espumaCanvas=document.createElement('canvas');
+espumaCanvas.width=LARG;espumaCanvas.height=ALT;
 const terrenoCanvas=document.createElement('canvas');
 terrenoCanvas.width=LARG;terrenoCanvas.height=ALT;
 let terrenoSujo=true;
@@ -203,38 +208,7 @@ function desenhar(){
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const i=y*LARG+x,tipo=mapa[i],v=variacao[i];
     const px=camX+x*t,py=camY+y*t;
-    // textura fina: pontinhos de luz/sombra espalhados, diferentes por tile
-    if(t>=7&&tipo>=2){
-      const n1=ruido(x*3+1,y*3+2,91),n2=ruido(x*3+7,y*3+4,92);
-      ctx.fillStyle=tipo<=1?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
-      ctx.fillRect(px+n1*t*0.8,py+n2*t*0.8,Math.max(1,t*0.14),Math.max(1,t*0.14));
-      ctx.fillStyle=tipo<=1?'rgba(0,0,0,0.07)':'rgba(255,255,230,0.07)';
-      ctx.fillRect(px+n2*t*0.8,py+n1*t*0.8,Math.max(1,t*0.12),Math.max(1,t*0.12));
-    }
-    // mar e praia: a onda vai e vem na costa, subindo na areia e voltando
-    if(tipo<=1||tipo===2){
-      const d=profundidade[i];
-      if(d<=4){
-        const ciclo=Math.sin(tempo*1.15-d*1.05);
-        const espuma=Math.max(0,ciclo-0.55)/0.45;
-        if(espuma>0){
-          ctx.fillStyle=`rgba(255,255,255,${espuma*0.55})`;
-          ctx.fillRect(px,py,t+1,t+1);
-        }
-        if(tipo===2){
-          const molhada=Math.max(0,Math.sin(tempo*1.15-0.9)-0.35)/0.65;
-          ctx.fillStyle=`rgba(160,120,70,${molhada*0.28})`;
-          ctx.fillRect(px,py,t+1,t+1);
-        }
-      }
-      if(tipo<=1){
-        const luz=Math.sin(tempo*0.9-d*0.55+x*0.02);
-        if(luz>0){
-          ctx.fillStyle=`rgba(190,240,255,${luz*0.07})`;
-          ctx.fillRect(px,py,t+1,t+1);
-        }
-      }
-    }
+    // (espuma e luz do mar vão pra camada suavizada, fora do laço de tiles)
     // sombra do relevo: terreno alto projeta sombra pra baixo e pra direita (sol de fim de tarde)
     if(tipo>=4){
       if(y<ALT-1&&mapa[i+LARG]<tipo){
@@ -245,11 +219,6 @@ function desenhar(){
         ctx.fillStyle='rgba(20,40,20,0.20)';
         ctx.fillRect(px+t*0.80,py,t*0.20,t+1);
       }
-    }
-    // sombra dentro da floresta: chão mais escuro entre as árvores
-    if(tipo===4){
-      ctx.fillStyle='rgba(10,50,20,0.22)';
-      ctx.fillRect(px,py,t+1,t+1);
     }
     // detalhes por terreno quando o zoom permite
     if(t>=9){
@@ -291,15 +260,34 @@ function desenhar(){
       }
     }
   }
-  // sombras de nuvem passeando sobre o mapa
-  for(let n=0;n<5;n++){
-    const nx=((tempo*14+n*520)%(canvas.width+700))-350;
-    const ny=(n*197)%Math.max(200,canvas.height-160)+40+Math.sin(tempo*0.3+n)*24;
-    const grad=ctx.createRadialGradient(nx,ny,10,nx,ny,190);
-    grad.addColorStop(0,'rgba(10,30,50,0.20)');
-    grad.addColorStop(1,'rgba(10,30,50,0)');
-    ctx.fillStyle=grad;
-    ctx.beginPath();ctx.ellipse(nx,ny,220,95,0,0,6.29);ctx.fill();
+  // camada do mar e da praia, suavizada: onda vai e vem sem nenhum quadradinho
+  {
+    const ec=espumaCanvas.getContext('2d');
+    const img=ec.createImageData(LARG,ALT);
+    const dados=img.data;
+    for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+      const i=y*LARG+x,tipo=mapa[i],d=profundidade[i];
+      let r=255,g=255,b=255,a=0;
+      if(d<=4&&(tipo<=1||tipo===2)){
+        const ciclo=Math.sin(tempo*1.15-d*1.05);
+        const espuma=Math.max(0,ciclo-0.55)/0.45;
+        a=Math.max(a,espuma*140);
+        if(tipo===2){
+          const molhada=Math.max(0,Math.sin(tempo*1.15-0.9)-0.35)/0.65;
+          if(molhada*72>a){r=170;g=128;b=78;a=molhada*72}
+        }
+      }
+      if(tipo<=1){
+        const luz=Math.sin(tempo*0.9-d*0.55+x*0.02);
+        if(luz>0&&luz*20>a){r=190;g=240;b=255;a=luz*20}
+      }
+      const p=i*4;
+      dados[p]=r;dados[p+1]=g;dados[p+2]=b;dados[p+3]=a;
+    }
+    ec.putImageData(img,0,0);
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(espumaCanvas,camX,camY,LARG*t,ALT*t);
   }
   requestAnimationFrame(desenhar);
 }
@@ -391,7 +379,7 @@ canvas.addEventListener('pointerup',soltar);
 canvas.addEventListener('pointercancel',soltar);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 function aplicarZoom(fator,mx,my){
-  const novo=Math.min(4,Math.max(0.15,zoom*fator));
+  const novo=Math.min(4,Math.max(zoomMinimo(),zoom*fator));
   const real=novo/zoom;
   camX=mx-(mx-camX)*real;
   camY=my-(my-camY)*real;
