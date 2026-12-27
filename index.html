@@ -6,7 +6,7 @@
 <title>365 Ilhas</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden;background:#0b2a3f;font-family:system-ui,sans-serif}
+  html,body{height:100%;overflow:hidden;background:#0b2a3f;font-family:'Courier New',monospace}
   #jogo{position:fixed;inset:0;touch-action:none;display:block}
   #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:8px;background:rgba(8,30,45,.85);padding:8px;border-radius:16px;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:5}
   .ferramenta{width:52px;height:52px;border-radius:12px;border:2px solid transparent;background:rgba(10,35,55,.88);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:600;gap:2px;transition:transform .12s}
@@ -14,16 +14,16 @@
   .ferramenta.ativa{border-color:#ffd166;transform:translateY(-4px)}
   .ferramenta .cor{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
   #titulo{position:fixed;top:12px;left:14px;color:#fff;z-index:5;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
-  #titulo h1{font-size:20px;letter-spacing:.5px}
-  #titulo p{font-size:11px;opacity:.85}
+  #titulo h1{font-size:16px;letter-spacing:.5px}
+  #titulo p{font-size:14px;opacity:.85}
   #acoes{position:fixed;top:12px;right:14px;display:flex;gap:8px;z-index:5}
-  .acao{background:rgba(8,30,45,.85);color:#fff;border:none;padding:10px 14px;border-radius:12px;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+  .acao{background:rgba(8,30,45,.85);color:#fff;border:none;padding:10px 14px;border-radius:12px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
   .acao:active{transform:scale(.95)}
 </style>
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v19</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v20</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -214,19 +214,19 @@ function copaSprite(g,cx,cy,r,cor,corClara){
 const SPRITES={
   casaP:criarSprite(32,24,(g)=>{
     sombraSprite(g,17,21,13,3);
-    g.fillStyle='#f4ecd9';g.strokeStyle='rgba(90,65,40,0.6)';g.lineWidth=1.2;
+    g.fillStyle='#EBD9B5';g.strokeStyle='rgba(90,65,40,0.6)';g.lineWidth=1.2;
     g.fillRect(5,11,20,9);g.strokeRect(5,11,20,9);
     g.fillStyle='#d9cbae';g.fillRect(25,9,4,11);
-    g.fillStyle='#c65a3a';g.beginPath();g.moveTo(3,12);g.lineTo(15,4);g.lineTo(27,12);g.lineTo(30,10);g.lineTo(17,2);g.lineTo(6,10);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#B85E42';g.beginPath();g.moveTo(3,12);g.lineTo(15,4);g.lineTo(27,12);g.lineTo(30,10);g.lineTo(17,2);g.lineTo(6,10);g.closePath();g.fill();g.stroke();
     g.fillStyle='#5a4632';g.fillRect(13,14,5,6);
     g.fillStyle='#9fd4e8';g.fillRect(7,13,4,4);g.fillRect(20,13,4,4);
   }),
   casaG:criarSprite(48,40,(g)=>{
     sombraSprite(g,26,36,19,4);
-    g.fillStyle='#f7f0de';g.strokeStyle='rgba(90,65,40,0.6)';g.lineWidth=1.4;
+    g.fillStyle='#EBD9B5';g.strokeStyle='rgba(90,65,40,0.6)';g.lineWidth=1.4;
     g.fillRect(7,18,30,16);g.strokeRect(7,18,30,16);
     g.fillStyle='#dccfb4';g.fillRect(37,15,6,19);
-    g.fillStyle='#b84a32';g.beginPath();g.moveTo(4,19);g.lineTo(22,7);g.lineTo(40,19);g.lineTo(45,16);g.lineTo(26,4);g.lineTo(9,16);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#B85E42';g.beginPath();g.moveTo(4,19);g.lineTo(22,7);g.lineTo(40,19);g.lineTo(45,16);g.lineTo(26,4);g.lineTo(9,16);g.closePath();g.fill();g.stroke();
     g.fillStyle='rgba(255,255,255,0.22)';g.beginPath();g.moveTo(4,19);g.lineTo(22,7);g.lineTo(26,4);g.lineTo(9,16);g.closePath();g.fill();
     g.fillStyle='#5a4632';g.fillRect(19,24,7,10);
     g.fillStyle='#9fd4e8';g.fillRect(10,21,6,6);g.fillRect(29,21,6,6);g.fillRect(10,29,6,4);g.fillRect(29,29,6,4);
@@ -263,14 +263,14 @@ const SPRITES={
   }),
   mangueira:criarSprite(32,32,(g)=>{
     sombraSprite(g,17,29,13,3);
-    g.strokeStyle='#5d4028';g.lineWidth=4;g.lineCap='round';
+    g.strokeStyle='#805033';g.lineWidth=4;g.lineCap='round';
     g.beginPath();g.moveTo(16,29);g.lineTo(16,18);g.stroke();
     g.lineWidth=2.4;
     g.beginPath();g.moveTo(16,21);g.lineTo(8,14);g.stroke();
     g.beginPath();g.moveTo(16,20);g.lineTo(24,13);g.stroke();
-    copaSprite(g,16,12,10,'#2e7d32','#45b04e');
+    copaSprite(g,16,12,10,'#174B35','#9ACB58');
     for(const [fx,fy] of [[8,15],[14,19],[22,16],[18,10],[11,9]]){
-      g.strokeStyle='#5d4028';g.lineWidth=1;
+      g.strokeStyle='#805033';g.lineWidth=1;
       g.beginPath();g.moveTo(fx,fy-3);g.lineTo(fx,fy);g.stroke();
       g.fillStyle='#ffb74d';g.beginPath();g.ellipse(fx,fy+2,2.4,3.2,0.3,0,6.29);g.fill();
       g.fillStyle='#ff8a65';g.beginPath();g.ellipse(fx-0.8,fy+1,1.1,1.6,0.3,0,6.29);g.fill();
@@ -290,12 +290,12 @@ const SPRITES={
   }),
   mata:criarSprite(32,40,(g)=>{
     sombraSprite(g,17,37,13,3.2);
-    g.strokeStyle='#5d4028';g.lineWidth=4.4;g.lineCap='round';
+    g.strokeStyle='#805033';g.lineWidth=4.4;g.lineCap='round';
     g.beginPath();g.moveTo(16,37);g.lineTo(16,22);g.stroke();
     g.lineWidth=2.6;
     g.beginPath();g.moveTo(16,26);g.lineTo(8,18);g.stroke();
     g.beginPath();g.moveTo(16,25);g.lineTo(24,17);g.stroke();
-    copaSprite(g,16,14,11,'#27793a','#3da34d');
+    copaSprite(g,16,14,11,'#174B35','#9ACB58');
     g.fillStyle='rgba(255,255,220,0.20)';
     g.beginPath();g.arc(11,8,4,0,6.29);g.fill();
   })
@@ -309,12 +309,12 @@ function desenharSprite(sprite,centroX,baseY,zoomAtual){
 
 // ===== desenho =====
 const CORES={
-  0:['#0E6E8C','#0E6E8C','#0E6E8C'],
-  1:['#47C3C8','#47C3C8','#47C3C8'],
-  2:['#E8D19A','#E8D19A','#E8D19A'],
-  3:['#7DCB57','#4CA44F','#7DCB57'],
-  4:['#1E5C3A','#1E5C3A','#1E5C3A'],
-  5:['#8A8F97','#8A8F97','#8A8F97'],
+  0:['#12638D','#12638D','#12638D'],
+  1:['#42B9C0','#42B9C0','#42B9C0'],
+  2:['#E9D49A','#E9D49A','#E9D49A'],
+  3:['#438C45','#70B957','#245C38'],
+  4:['#174B35','#174B35','#174B35'],
+  5:['#777B70','#777B70','#777B70'],
   6:['#f6f8f8','#fbfcfc','#f1f5f5']
 };
 // terreno pré-desenhado pequeno e ampliado com suavização: a costa perde o quadradão
@@ -351,7 +351,7 @@ function corRGBDoTile(i){
   if(tipo<=1){
     const faixa=Math.min(1,profundidade[i]/20);
     const suave=faixa*faixa*(3-2*faixa);
-    return [71+(14-71)*suave,195+(110-195)*suave,200+(140-200)*suave];
+    return [66+(18-66)*suave,185+(99-185)*suave,192+(141-192)*suave];
   }
   const tx=i%LARG,ty=(i/LARG)|0;
   if(mapaTravado&&(tipo===3||tipo===4)&&ehRua(tx,ty))return [196,172,138];
@@ -557,7 +557,7 @@ function desenhar(agora){
       }else if(tipo===5&&v>0.55){ // módulo de rocha: pedra arredondada com sombra
         ctx.fillStyle='rgba(20,40,25,0.25)';
         ctx.beginPath();ctx.ellipse(px+t*0.55,py+t*0.78,t*0.34,t*0.12,0,0,6.29);ctx.fill();
-        ctx.fillStyle='#8A8F97';
+        ctx.fillStyle='#777B70';
         ctx.beginPath();ctx.ellipse(px+t*0.5,py+t*0.58,t*0.34,t*0.26,0,0,6.29);ctx.fill();
         ctx.fillStyle='#A7ADB5';
         ctx.beginPath();ctx.ellipse(px+t*0.4,py+t*0.48,t*0.2,t*0.14,-0.4,0,6.29);ctx.fill();
