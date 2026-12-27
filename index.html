@@ -145,7 +145,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v55</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v56</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -1944,8 +1944,10 @@ function desenharCasa(casa,t){
     const px=camX+casa.x*t,py=camY+casa.y*t,s=t/16*ESCALA_CASA[casa.era||0];
     const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+x*s,py+y*s,w*s,h*s)};
     r(-11,-1,22,2.6,'rgba(20,40,25,0.30)');
-    r(-9,-5,7,5,'#8b8f84');r(-2,-3.4,8,3.4,'#777B70');r(4,-6.4,4.4,6.4,'#9aa0a6');
-    r(-7,-7.6,3,2.8,'#6f757c');r(0,-5,3.4,1.8,'#5f6359');
+    r(-9,-9,3.2,9,'#a8a29a');r(-9,-9,9,2.6,'#98928a');r(-5.8,-6.4,2.6,2,'#7d766c'); // parede quebrada em L
+    r(3.5,-7,3,7,'#9aa0a6');r(3.5,-7,3,1.8,'#6f757c');r(4.3,-4.6,1.4,2.2,'#3a342c'); // resto de parede com buraco
+    ctx.save();ctx.translate(px,py-1*s);ctx.rotate(0.5);ctx.fillStyle='#5a4632';ctx.fillRect(-8*s,-1*s,13*s,1.8*s);ctx.restore(); // viga caída
+    r(-4,-2.6,5,2.6,'#8b8f84');r(1,-1.8,4,1.8,'#777B70');r(-7,-1.6,3,1.6,'#6f6359');r(5.5,-2.2,2.6,2.2,'#8a7a68'); // entulho
     r(-10,-2.2,4,2,'#438C45');r(5,-2,5,1.8,'#70B957');r(-3,-4.6,2.4,1.6,'#438C45');
     return;
   }
@@ -2322,11 +2324,21 @@ function desenharSim(t){
       const uso=usoSolo[i];
       const donoEra=territorio[i]>=0&&clas[territorio[i]]?(clas[territorio[i]].era||0):0;
       if(uso===1){const g=crescimento[i]/100;
-        if(donoEra>=6){ctx.fillStyle='rgba(84,160,220,0.35)';ctx.fillRect(camX+x*t,camY+y*t,t,t*0.3)} // irrigação
-        ctx.fillStyle=g>0.7?'rgba(242,209,61,0.6)':'rgba(112,185,87,0.6)';
-        const fileiras=donoEra>=5?3:1;
-        for(let f=0;f<fileiras;f++)ctx.fillRect(camX+x*t+1,camY+y*t+t*(0.3+f*0.24),t-2,t*0.16);
-        ctx.fillStyle='rgba(122,82,48,0.8)';ctx.fillRect(camX+x*t,camY+y*t+t*0.86,t,t*0.14);
+        const h1=ruido(x,y,991),h2=ruido(x,y,992);
+        // terra arada com variação, borda irregular (não cobre o tile inteiro chapado)
+        ctx.fillStyle=g>0.7?'rgba(150,110,60,0.75)':'rgba(122,82,48,0.78)';
+        ctx.fillRect(camX+x*t+t*0.06,camY+y*t+t*0.08,t*0.88,t*0.84);
+        ctx.fillStyle='rgba(90,58,32,0.55)';
+        for(let f=0;f<3;f++)ctx.fillRect(camX+x*t+t*0.1,camY+y*t+t*(0.24+f*0.26),t*0.8,Math.max(1,t*0.05));
+        // plantinhas em touceiras desencontradas, tamanho/cor pelo estágio
+        const corPlanta=g>0.7?'#f2d13d':(g>0.4?'#70B957':'#9ACB58');
+        const tam=t*(0.08+g*0.16);
+        ctx.fillStyle=corPlanta;
+        for(let k=0;k<5;k++){
+          const ox=t*(0.16+((h1*7+k*0.19)%0.68)),oy=t*(0.18+((h2*5+k*0.23)%0.62));
+          ctx.beginPath();ctx.ellipse(camX+x*t+ox,camY+y*t+oy,tam,tam*0.72,0,0,6.29);ctx.fill();
+        }
+        if(donoEra>=6){ctx.fillStyle='rgba(84,160,220,0.30)';ctx.fillRect(camX+x*t+t*0.06,camY+y*t+t*0.08,t*0.88,t*0.12)} // irrigação
         if(donoEra>=5&&(x*7+y*13)%29===0&&t>=8){ // trator na fazenda mecanizada
           ctx.fillStyle='#27ae60';ctx.fillRect(camX+x*t+t*0.14,camY+y*t+t*0.3,t*0.62,t*0.34);
           ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(camX+x*t+t*0.3,camY+y*t+t*0.72,t*0.17,0,6.29);ctx.fill();
@@ -2344,7 +2356,11 @@ function desenharSim(t){
           ctx.fillStyle=(horaDia>18||horaDia<6)?(donoEra>=7?'#54e0ff':'#FFE9A8'):'#b0bec5';
           ctx.beginPath();ctx.arc(camX+x*t+t*0.48,camY+y*t-t*0.56,Math.max(2,t*0.14),0,6.29);ctx.fill()}
       }
-      else if(uso===4){ctx.fillStyle='rgba(38,32,28,0.72)';ctx.fillRect(camX+x*t,camY+y*t,t,t)}
+      else if(uso===4){const hq=ruido(x,y,993);
+        ctx.fillStyle='rgba(70,62,55,0.55)';ctx.beginPath();ctx.ellipse(camX+(x+0.5)*t,camY+(y+0.5)*t,t*0.52,t*0.44,hq*3,0,6.29);ctx.fill();
+        ctx.fillStyle='rgba(45,40,36,0.65)';ctx.beginPath();ctx.ellipse(camX+(x+0.3+hq*0.4)*t,camY+(y+0.35+hq*0.3)*t,t*0.28,t*0.2,0,0,6.29);ctx.fill();
+        ctx.fillStyle='rgba(140,135,128,0.5)';ctx.fillRect(camX+x*t+t*(0.15+hq*0.5),camY+y*t+t*0.6,t*0.18,Math.max(1.5,t*0.07));
+        ctx.fillStyle='rgba(112,185,87,0.55)';ctx.beginPath();ctx.ellipse(camX+(x+0.75)*t,camY+(y+0.8)*t,t*0.16,t*0.11,0,0,6.29);ctx.fill()}
     }
     for(const f of fogos.values()){ // incêndio visível: chama + brilho
       const fx=camX+(f.x+0.5)*t,fy=camY+(f.y+0.5)*t,fl=1+Math.sin(tempo*13+f.x*3+f.y)*0.3;
