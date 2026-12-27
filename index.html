@@ -510,10 +510,11 @@ function pintar(px,py){
 // ===== controles: pintar (1 dedo / botão esquerdo), navegar (2 dedos / botão direito), zoom (pinça / roda) =====
 const ponteiros=new Map();
 let ultimoPinca=0;
+let gestoPintando=false;
 canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId);
-  ponteiros.set(e.pointerId,{x:e.clientX,y:e.clientY,botao:e.button});
-  if(ponteiros.size===1&&e.button===0)pintar(e.clientX,e.clientY);
+  ponteiros.set(e.pointerId,{x:e.clientX,y:e.clientY,botao:e.button,inicioX:e.clientX,inicioY:e.clientY});
+  if(ponteiros.size>1)gestoPintando=false; // segundo dedo: gesto vira navegação, sem pintar
 });
 canvas.addEventListener('pointermove',e=>{
   const p=ponteiros.get(e.pointerId);if(!p)return;
@@ -531,10 +532,11 @@ canvas.addEventListener('pointermove',e=>{
   }else if(p.botao===2||p.botao===1){
     camX+=dx;camY+=dy;
   }else{
-    pintar(e.clientX,e.clientY);
+    if(!gestoPintando&&Math.hypot(e.clientX-p.inicioX,e.clientY-p.inicioY)>6)gestoPintando=true;
+    if(gestoPintando)pintar(e.clientX,e.clientY);
   }
 });
-function soltar(e){ponteiros.delete(e.pointerId);if(ponteiros.size<2)ultimoPinca=0}
+function soltar(e){ponteiros.delete(e.pointerId);if(ponteiros.size<2)ultimoPinca=0;if(ponteiros.size===0)gestoPintando=false}
 canvas.addEventListener('pointerup',soltar);
 canvas.addEventListener('pointercancel',soltar);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
