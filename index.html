@@ -102,7 +102,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v52</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v53</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -677,7 +677,7 @@ const CLAS_BASE=[
  {nome:'Clã da Ponta Sul',cor:'#f39c12',u:0.19,v:0.26},
  {nome:'Clã da Ponta Leste',cor:'#2980b9',u:0.79,v:0.17}
 ];
-let pessoas=[],clas=[],casas=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];
+let pessoas=[],clas=[],casas=[],obras=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];
 let territorio=new Int16Array(LARG*ALT).fill(-1),territorioForca=new Float32Array(LARG*ALT);
 let usoSolo=new Uint8Array(LARG*ALT),crescimento=new Uint8Array(LARG*ALT); // 1 roça,2 estrada,3 clareira/quintal,4 queimado
 let fogos=new Map(),projeteis=[],relogioTerritorio=0,relogioFogo=0,totalRocas=0;
@@ -909,7 +909,7 @@ function aguaPerto(x,y){
   return null;
 }
 function lancarBarcos(cla,qtd){
-  if(barcos.filter(b=>b.cla===cla).length>=4)return;
+  if(barcos.filter(b=>b.cla===cla).length>=(obraPronta(cla,'porto')&&(cla.era||0)>=4?6:4))return;
   for(let k=0;k<qtd;k++){
     const pos=aguaPerto(cla.cx,cla.cy);if(!pos)return;
     barcos.push({x:pos.x,y:pos.y,ang:Math.random()*6.28,vel:0.7+Math.random()*0.8,cor:cla.cor,cla:cla,era:cla.era||0});
@@ -969,7 +969,7 @@ function animaisSelvagens(){
 function reiniciarSim(){
   recordes={maiorPop:0,conquistas:0,guerras:0,bombas:0};
   territorio.fill(-1);territorioForca.fill(0);usoSolo.fill(0);crescimento.fill(0);totalRocas=0;fogos.clear();projeteis=[];veiculos=[];
-  pessoas=[];clas=[];casas=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;bomba=null;selecionado=null;horaDia=9;ciclo=1;diario=[];seguindo=null;poderArmado=null;avisosTensao={};
+  pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];objetivoEtapa=0;mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;bomba=null;selecionado=null;horaDia=9;ciclo=1;diario=[];seguindo=null;poderArmado=null;avisosTensao={};
   barcos=[];
   for(let k=0;k<5;k++){
     let pos=null,guard=0;
@@ -1116,7 +1116,83 @@ function loteLivre(cla){
     const tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];
     if(tipo<3||tipo>4)continue;
     if(casas.some(c=>Math.hypot(c.x-x,c.y-y)<3.4))continue;
+    if(obras.some(c=>Math.hypot(c.x-x,c.y-y)<4.2))continue;
     return{x:x,y:y};
+  }
+  return null;
+}
+// ===== CIDADE QUE EVOLUI: obras especiais construídas pelo povo, por era =====
+const OBRAS_TIPOS=[
+ {tipo:'porto',eraMin:1,popMin:6,custo:8,emoji:'⚓'},
+ {tipo:'templo',eraMin:2,popMin:10,custo:12,emoji:'⛪'},
+ {tipo:'escola',eraMin:3,popMin:12,custo:12,emoji:'🏫'},
+ {tipo:'farol',eraMin:4,popMin:12,custo:10,emoji:'🗼'},
+ {tipo:'hospital',eraMin:5,popMin:16,custo:16,emoji:'🏥'},
+ {tipo:'quartel',eraMin:5,popMin:16,custo:16,emoji:'🎖'},
+ {tipo:'bombeiros',eraMin:5,popMin:16,custo:14,emoji:'🚒'},
+ {tipo:'energia',eraMin:5,popMin:15,custo:18,emoji:'⚡'},
+ {tipo:'aeroporto',eraMin:6,popMin:17,custo:24,emoji:'✈'}
+];
+function nomeObra(tipo,era){
+  const N={
+   porto:['Embarcadouro de canoas','Embarcadouro de canoas','Porto romano','Porto medieval','Porto das Navegações','Porto industrial','Terminal portuário','Porto do futuro'],
+   templo:['','','Templo','Igreja','Igreja colonial','Igreja da cidade','Catedral','Templo de luz'],
+   escola:['','','','Escola da vila','Escola colonial','Escola técnica','Universidade','Universidade do futuro'],
+   farol:['','','','','Farol','Farol industrial','Farol moderno','Farol do futuro'],
+   hospital:['','','','','','Posto de saúde','Hospital','Centro médico do futuro'],
+   quartel:['','','','','','Quartel','Base das forças armadas','Base do futuro'],
+   bombeiros:['','','','','','Quartel de bombeiros','Corpo de bombeiros','Bombeiros robôs'],
+   energia:['','','','','','Usina a vapor','Usina elétrica','Usina solar e eólica'],
+   aeroporto:['','','','','','','Aeroporto','Vertiporto de drones']
+  };
+  return (N[tipo]&&N[tipo][era])||tipo;
+}
+function obraDoCla(cla,tipo){return obras.find(o=>o.cla===cla&&o.tipo===tipo)}
+function obraPronta(cla,tipo){const o=obraDoCla(cla,tipo);return !!(o&&o.pronta&&!o.ruina)}
+function costaPerto(cla){
+  let melhor=null,md=1e9;
+  for(let y=Math.max(1,Math.floor(cla.cy-26));y<Math.min(ALT-1,cla.cy+26);y++)
+  for(let x=Math.max(1,Math.floor(cla.cx-26));x<Math.min(LARG-1,cla.cx+26);x++){
+    const tipo=mapa[y*LARG+x];if(tipo<2||tipo>4)continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      if(mapa[(y+dy)*LARG+x+dx]<=1){
+        const d=Math.hypot(x-cla.cx,y-cla.cy);
+        if(d<md&&!casas.some(c=>Math.hypot(c.x-x,c.y-y)<3)&&!obras.some(c=>Math.hypot(c.x-x,c.y-y)<4))
+          {md=d;melhor={x:x+0.5,y:y+0.5,dirx:dx,diry:dy}}
+      }
+    }
+  }
+  return melhor;
+}
+function planejarObraEspecial(cla){
+  const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
+  if(pop===0)return null;
+  const emObra=obras.find(o=>o.cla===cla&&!o.pronta&&!o.ruina);
+  if(emObra)return emObra;
+  const ruina=obras.find(o=>o.cla===cla&&o.ruina);
+  if(ruina&&pop>=6){ruina.ruina=false;ruina.era=cla.era;ruina.progresso=22;ruina.madeira=0;
+    ruina.custo=Math.max(4,Math.ceil(ruina.custo/2));return ruina}
+  if(!casasDoCla(cla).some(c=>c.pronta))return null; // primeiro teto, depois cidade
+  if(capacidadeCla(cla)<pop+2)return null; // sem teto pra todo mundo, casa vem antes de obra especial
+  for(const def of OBRAS_TIPOS){
+    if((cla.era||0)<def.eraMin||pop<def.popMin)continue;
+    if(obraDoCla(cla,def.tipo))continue;
+    let pos=null;
+    if(def.tipo==='porto'||def.tipo==='farol'){pos=costaPerto(cla);if(!pos)continue}
+    else{pos=loteLivre(cla);if(!pos)continue;pos.dirx=1;pos.diry=0}
+    const obra={tipo:def.tipo,x:pos.x,y:pos.y,dirx:pos.dirx,diry:pos.diry,cla:cla,era:cla.era,
+      progresso:0,madeira:0,custo:def.custo+cla.era*2,pronta:false,semente:Math.random()*10};
+    obras.push(obra);
+    mostrarEvento(def.emoji+' '+cla.nome+' começou a construir: '+nomeObra(def.tipo,cla.era)+'! O povo corta, carrega e levanta a obra.',6500);
+    return obra;
+  }
+  // reforma gradual: uma obra antiga por vez sobe de era (porto, escola, hospital...)
+  const antiga=obras.find(o=>o.cla===cla&&o.pronta&&o.era<cla.era);
+  if(antiga){
+    antiga.eraAlvo=cla.era;antiga.pronta=false;antiga.progresso=60;antiga.madeira=0;
+    antiga.custo=6+cla.era*2;
+    mostrarEvento('🏗 '+cla.nome+' está reformando: '+nomeObra(antiga.tipo,antiga.era)+' vai virar '+nomeObra(antiga.tipo,cla.era)+'!',6000);
+    return antiga;
   }
   return null;
 }
@@ -1162,7 +1238,7 @@ function arvorePerto(p){
 }
 function trabalharNaObra(p){
   if(p.fome<55)return false; // faminto come primeiro, nao morre carregando madeira
-  const obra=obraAtual(p.cla);
+  const obra=planejarObraEspecial(p.cla)||obraAtual(p.cla);
   if(!obra)return false;
   const naObra=pessoas.filter(o=>o.vivo&&o!==p&&o.tarefa&&o.tarefa.obra===obra).length;
   if(naObra>=5)return false; // até 5 trabalhadores por obra
@@ -1202,7 +1278,7 @@ function aoChegar(p,passo){
     if(Math.random()<passo*1.6)tocarTom(240+Math.random()*80,0.06,'triangle');
     if(obra.progresso>=100&&!obra.pronta){
       obra.pronta=true;if(obra.eraAlvo!==undefined){obra.era=obra.eraAlvo;delete obra.eraAlvo}p.tarefa=null;p.estado='admirando a casa pronta';p.espera=1.6;
-      avancarObjetivo(2);mostrarEvento('🏠 '+p.cla.nome+' terminou uma construção da '+ERAS[obra.era].nome+'! A vila cresce de verdade.',5200);
+      avancarObjetivo(2);mostrarEvento(obra.tipo?('🎉 '+p.cla.nome+' inaugurou: '+nomeObra(obra.tipo,obra.era)+'! A cidade muda de cara a cada era.'):('🏠 '+p.cla.nome+' terminou uma construção da '+ERAS[obra.era].nome+'! A vila cresce de verdade.'),5600);
       tocarTom(784,0.35);setTimeout(()=>tocarTom(1046,0.4),180);
     }else if(p.acaoTempo<=0){p.tarefa=null;p.espera=0.3}
     return true;
@@ -1413,6 +1489,7 @@ function atualizarFogo(passo){
       apagar.push(i);
       if(mapa[i]===4){mapa[i]=3;usoSolo[i]=4;objetosChave='';pintarTileTerreno(f.x,f.y);tocos.push({x:f.x,y:f.y,tempo:20})}
       if(usoSolo[i]===1){usoSolo[i]=4;crescimento[i]=0}
+      for(const o of obras)if(o.pronta&&Math.hypot(o.x-(f.x+0.5),o.y-(f.y+0.5))<2.6&&Math.random()<0.4){o.ruina=true;o.pronta=false;o.progresso=0;mostrarEvento('🔥 '+nomeObra(o.tipo,o.era)+' do '+o.cla.nome+' pegou fogo e virou ruína!',6000)}
       for(const c of casas)if(c.pronta&&Math.hypot(c.x-(f.x+0.5),c.y-(f.y+0.5))<2.2&&Math.random()<0.55){
         c.ruina=true;c.pronta=false;c.progresso=0;mostrarEvento('🔥 Uma construção do '+c.cla.nome+' pegou fogo e virou ruína!',6000);
       }
@@ -1458,6 +1535,7 @@ function conquistarVila(vencedor,perdedor){
   // conquista assimila: casas e parte do povo mudam de bandeira, não é só matar
   let casasTomadas=0,assimilados=0;
   for(const c of casas)if(c.cla===perdedor&&!c.ruina){c.cla=vencedor;delete c._semRota;casasTomadas++}
+  for(const o of obras)if(o.cla===perdedor&&!o.ruina){o.cla=vencedor;casasTomadas++}
   for(const p of pessoas)if(p.vivo&&p.cla===perdedor){
     if(Math.random()<0.72){p.cla=vencedor;p.estado='assimilado pelo '+vencedor.nome;p.tarefa=null;p.espera=2;assimilados++}
     else{p.estado='fugindo da conquista';const t=tilePerto(p.x/LARG,p.y/ALT,26);p.tx=t.x;p.ty=t.y;p.espera=0}
@@ -1493,7 +1571,8 @@ function atualizarSim(dt){
   eraAtual=0;
   for(const cla of clas){
     const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
-    if(pop>0)cla.progresso+=passo*0.25*cla.ritmo*(0.75+Math.min(30,pop)/60);
+    if(pop>0)cla.progresso+=passo*0.25*cla.ritmo*(0.75+Math.min(30,pop)/60)*(obraPronta(cla,'escola')?1.16:1);
+    if(pop>0&&obraPronta(cla,'porto')&&(cla.era||0)>=4)cla.comida=Math.min(260,(cla.comida||0)+passo*0.05); // porto traz peixe e mercadoria
     let nova=cla.era;
     while(nova<ERAS.length-1&&cla.progresso>=ERAS[nova+1].ano)nova++;
     if(nova!==cla.era){
@@ -1572,6 +1651,7 @@ function atualizarSim(dt){
         else if(d<17){c.ruina=true;c.pronta=false;c.progresso=0;c.madeira=0;delete c.eraAlvo}
       }
       casas=casas.filter(c=>!c.apagada);
+      for(const o of obras){const d=Math.hypot(o.x-bomba.x,o.y-bomba.y);if(d<17){o.ruina=true;o.pronta=false;o.progresso=0;o.madeira=0;delete o.eraAlvo}}
       for(const p of pessoas)if(p.tarefa&&p.tarefa.obra&&(p.tarefa.obra.ruina||p.tarefa.obra.apagada)){p.tarefa=null;p.carregando=null;p.estado='fugindo da explosão';p.espera=1}
       // sempre sobra gente pra recomeçar: quem estava longe ou abrigado sobrevive
       let sobreviventes=pessoas.filter(p=>p.vivo);
@@ -1587,6 +1667,7 @@ function atualizarSim(dt){
       // novo ciclo NÃO apaga o mapa: casas fora do raio ficam como ruínas da era
       // anterior, que o povo novo pode reconstruir por cima (obra mais barata)
       for(const c of casas){c.ruina=true;c.pronta=false;c.progresso=0;c.madeira=0;delete c.eraAlvo}
+      for(const o of obras){o.ruina=true;o.pronta=false;o.progresso=0;o.madeira=0;delete o.eraAlvo}
       barcos=barcos.filter(b=>!b.cla).slice(0,5);veiculos=[];
       for(const b of barcos)b.era=0;
       for(const cla of clas){cla.progresso=0;cla.era=0;cla.madeira=0;cla._veiculoAnunciado=false;elegerLider(cla)}
@@ -1605,8 +1686,8 @@ function atualizarSim(dt){
     p.social=Math.max(0,p.social-passo*(1.6-p.sociavel));
     if(p.sangrando>0){p.sangrando-=passo;ferir(p,passo*0.55,'ferimento',true);if(!p.vivo)continue;
       if(Math.random()<passo*3)particulas.push({x:p.x,y:p.y,vy:0.3,vx:0,tempo:0,dur:1.4,tipo:'sangue'})}
-    else if(p.hp<100&&p.fome>35)p.hp=Math.min(100,p.hp+passo*1.5); // corpo se recupera alimentado
-    if(p.doente>0){p.doente-=passo;ferir(p,passo*0.8,'doença',true);if(!p.vivo)continue;
+    else if(p.hp<100&&p.fome>35)p.hp=Math.min(100,p.hp+passo*(obraPronta(p.cla,'hospital')?4.2:1.5)); // hospital acelera a recuperação
+    if(p.doente>0){p.doente-=passo*(obraPronta(p.cla,'hospital')?1.9:1);ferir(p,passo*0.8,'doença',true);if(!p.vivo)continue;
       if(Math.random()<passo*0.05){const viz=pessoas.find(o=>o.vivo&&o!==p&&!o.doente&&Math.hypot(o.x-p.x,o.y-p.y)<2.6);
         if(viz&&Math.random()<0.4){viz.doente=26;viz.estado='doente 🤒'}}}
     else if(Math.random()<passo*0.00035&&(p.cla.era||0)<6){p.doente=26;p.estado='doente 🤒';
@@ -1694,6 +1775,7 @@ function atualizarSim(dt){
     }
   }
   // casas são obras persistentes: nascem do trabalho do povo, não da população
+  if(obras.length>44)obras=obras.filter((o,i)=>!o.ruina||i>obras.length-20);
   for(const tc of tocos){tc.tempo+=passo;if(tc.tempo>55&&mapa[tc.y*LARG+tc.x]===3){mapa[tc.y*LARG+tc.x]=4;objetosChave='';pintarTileTerreno(tc.x,tc.y)}}
   tocos=tocos.filter(tc=>tc.tempo<=55);
   if(Math.random()<passo*2.2){ // roça cresce com o tempo (chuva acelera)
@@ -1705,7 +1787,7 @@ function atualizarSim(dt){
     }
   }
   // comércio: clã com estoque sobrando manda caravana pro vizinho faminto
-  if(Math.random()<passo*0.008&&clas.length>=2){
+  if(Math.random()<passo*(clas.some(c=>obraPronta(c,'porto')&&(c.era||0)>=4)?0.016:0.008)&&clas.length>=2){
     const rico=clas.find(c=>(c.comida||0)>40&&pessoas.some(p=>p.cla===c&&p.vivo));
     const pobre=clas.find(c=>c!==rico&&(c.comida||0)<10&&pessoas.some(p=>p.cla===c&&p.vivo));
     if(rico&&pobre){
@@ -1853,6 +1935,181 @@ function desenharCasa(casa,t){
     ctx.fillStyle='#FFD166';ctx.fillRect(px-bw/2,py+2.6*s,bw*Math.max(0.04,prog/100),4);
   }
 }
+function desenharObra(o,t){
+  const era=o.era||0,px=camX+o.x*t,py=camY+o.y*t,s=t/16;
+  const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+x*s,py+y*s,w*s,h*s)};
+  if(o.ruina){r(-10,-1,20,2.4,'rgba(20,40,25,0.3)');r(-8,-5,7,5,'#8b8f84');r(0,-3.4,8,3.4,'#777B70');r(-6,-2,4,1.8,'#438C45');return}
+  const prog=o.pronta?100:(o.progresso||0);
+  if(!o.pronta){ // canteiro igual ao das casas: troncos, fundação, andaime, barra
+    r(-12,-2.2,24,2.2,'rgba(150,116,72,0.55)');
+    for(let k=0;k<Math.min(6,o.madeira||0);k++)r(-14,-2-k*1.7,6,1.5,k%2?'#8a5a33':'#77572f');
+    if(prog<18){r(-10,-3.4,20,2.6,'#9a8a72');for(const sx of [-9,-3,3,9])r(sx,-9,1.5,6.4,'#805033');r(-10,-9.8,20,1.3,'#8a5a33')}
+    else{r(-12,-15,1.4,15,'#a97c50');r(10.6,-15,1.4,15,'#a97c50');r(-12,-15,24,1.3,'#c9a06a');r(-12,-8,24,1.1,'#c9a06a')}
+  }
+  if(prog<18){if(t>=6){const bw=24*s;ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(px-bw/2,py+3*s,bw,4);ctx.fillStyle='#FFD166';ctx.fillRect(px-bw/2,py+3*s,bw*Math.max(0.04,prog/100),4)}return}
+  const noite=horaDia>18||horaDia<6,jan=noite?'#FFE9A8':'#7fb3c8';
+  if(o.tipo==='porto'){
+    const dx=o.dirx||1,dy=o.diry||0,comp=[0,10,16,18,24,30,38,40][era];
+    // píer/cais avançando pra água na direção da costa
+    for(let k=0;k<comp;k+=4){
+      const qx=px+dx*k*s,qy=py+dy*k*s;
+      ctx.fillStyle=era>=5?'#9aa0a6':(era>=2?'#8b8f84':'#8a6a42');
+      ctx.fillRect(qx-3*s,qy-2*s,7*s,3.4*s);
+      ctx.fillStyle='#5f6359';ctx.fillRect(qx-2.6*s,qy+1.4*s,1.6*s,4*s);ctx.fillRect(qx+1.6*s,qy+1.4*s,1.6*s,4*s);
+    }
+    if(era<=1){ // embarcadouro: estaca + canoa amarrada
+      r(-1,-9,2,9,'#5a4632');r(dx*8-7,dy*8-2,15,3,'#7a5230');r(dx*8-7,dy*8-2,15,1.2,'#9a6a42');
+    }else if(era<=3){ // armazém pequeno + barris + bandeira
+      r(-9,-11,15,11,'#EBD9B5');r(-10,-15,17,4.4,'#B85E42');r(-3,-7,5,7,'#5a3d24');
+      r(7,-4.6,3.4,4.6,'#8a5a33');r(11,-4.6,3.4,4.6,'#77572f');
+      r(4,-17,1.6,17,'#5a4632');ctx.fillStyle=o.cla.cor;ctx.beginPath();ctx.moveTo(px+5.6*s,py-17*s);ctx.lineTo(px+13*s,py-14.6*s);ctx.lineTo(px+5.6*s,py-12.4*s);ctx.closePath();ctx.fill();
+    }else if(era===4){ // porto das navegações: armazém grande + guindaste de madeira
+      r(-12,-14,20,14,'#fff3d6');r(-13,-19,22,5.4,'#B85E42');
+      for(let k=0;k<3;k++)r(-9+k*6.4,-10,4,6,jan);
+      r(10,-22,2,22,'#5a4632');r(10,-22,15,2,'#5a4632');r(22,-20,1.2,8,'#3a2c1e');r(19.6,-12,6,5,'#c9a13a');
+    }else if(era===5){ // porto industrial: galpão + guindaste de ferro + contêineres
+      r(-14,-13,24,13,'#a9603c');r(-14,-16,24,3.4,'#777B70');
+      for(let k=0;k<4;k++)r(-11+k*6,-9,4,5,jan);
+      r(12,-26,2.4,26,'#37474f');r(12,-26,19,2.4,'#37474f');r(28,-24,1.4,10,'#263238');r(24,-14,9,6,'#d35400');
+      r(-16,-6,8,6,'#2980b9');r(-16,-11.6,8,5.6,'#27ae60');
+    }else if(era===6){ // terminal moderno: guindastes pórtico + pilha de contêineres
+      r(-16,-15,26,15,'#dfe7ec');r(-16,-18,26,3.4,o.cla.cor);
+      for(let k=0;k<4;k++)r(-13+k*6.4,-11,4.4,6,jan);
+      for(const gx of [14,26]){r(gx,-30,2.6,30,'#eceff1');r(gx,-30,20,2.6,'#eceff1');r(gx+15,-28,1.6,11,'#90a4ae');r(gx+11,-17,9,6,gx===14?'#e74c3c':'#2980b9')}
+      r(-20,-6.4,9,6.4,'#f39c12');r(-20,-12.4,9,6,'#16a085');r(-20,-18,9,5.6,'#8e44ad');
+    }else{ // porto do futuro: plataforma + guindaste robótico + luzes
+      r(-16,-13,28,13,'#cfd8ff');r(-16,-13,28,2.6,'#54e0ff');
+      for(let k=0;k<4;k++)r(-12+k*6.6,-9,4.6,5,'#54e0ff');
+      r(16,-28,3,28,'#8e44ad');r(16,-28,22,3,'#8e44ad');r(34,-25,2,12,'rgba(84,224,255,0.9)');r(29,-13,11,7,'#54e0ff');
+      if(noite){const g=ctx.createRadialGradient(px,py-8*s,2,px,py-8*s,t*3.4);g.addColorStop(0,'rgba(84,224,255,0.35)');g.addColorStop(1,'rgba(84,224,255,0)');ctx.fillStyle=g;ctx.fillRect(px-t*3.4,py-t*3.4,t*6.8,t*6.8)}
+    }
+  }
+  else if(o.tipo==='templo'){
+    if(era===2){r(-9,-12,18,12,'#EBD9B5');r(-11,-16,22,4.4,'#B85E42');for(let k=-3;k<=3;k++)r(k*2.7-0.8,-11,1.6,11,'#fff6de');r(-2,-7,4,7,'#5a3d24')}
+    else if(era<=4){r(-8,-14,16,14,'#fff3d6');r(-9,-18,18,4.6,'#B85E42');r(-2.6,-27,5.2,10,'#fff3d6');r(-3.4,-30,6.8,3.6,'#B85E42');r(-0.6,-34,1.2,4.4,'#FFD166');r(-1.8,-32.6,3.6,1.1,'#FFD166');r(-2,-8,4,8,'#6b4a2b');r(-6,-11,3,5,jan);r(3,-11,3,5,jan)}
+    else if(era===5){r(-9,-15,18,15,'#e8dcc4');r(-10,-19,20,4.6,'#8a5a44');r(-2.8,-30,5.6,12,'#e8dcc4');r(-3.6,-33.6,7.2,4,'#777B70');r(-0.6,-37,1.2,3.6,'#FFD166');r(-2,-8,4,8,'#5a4632');for(let k=0;k<3;k++)r(-7+k*5.4,-12,3,6,jan)}
+    else if(era===6){r(-10,-20,20,20,'#eceff1');r(-11,-24,22,4.4,'#90a4ae');r(-3,-36,6,13,'#eceff1');r(-3.8,-40,7.6,4.4,'#607d8b');r(-0.7,-44,1.4,4.4,'#FFD166');r(-2.2,-42.4,4.4,1.2,'#FFD166');for(let k=0;k<3;k++)r(-7.6+k*5.6,-15,3.4,9,jan);r(-2.4,-8,4.8,8,'#40505c')}
+    else{r(-9,-22,18,22,'#cfd8ff');r(-6,-30,12,8,'#8e44ad');r(-1,-38,2,9,'#54e0ff');for(let k=0;k<3;k++)r(-7+k*5.4,-17,3.4,12,'#54e0ff');r(-2.4,-8,4.8,8,'#4a3a6b')}
+  }
+  else if(o.tipo==='escola'){
+    if(era===3){r(-9,-11,18,11,'#d9c8a8');r(-10,-15,20,4.4,'#7a5230');r(-2,-7,4,7,'#5a3d24');r(-7,-9,3.4,4,jan);r(3.6,-9,3.4,4,jan);r(10,-16,1.4,16,'#5a4632');r(11.4,-16,5,3,o.cla.cor)}
+    else if(era===4){r(-10,-13,20,13,'#fff3d6');r(-11,-17.4,22,4.8,'#B85E42');for(let k=0;k<3;k++)r(-8+k*6,-10,4,5,jan);r(-2,-7,4,7,'#6b4a2b')}
+    else if(era===5){r(-11,-14,22,14,'#c96a4a');r(-11,-17,22,3.4,'#777B70');for(let k=0;k<4;k++)r(-8.6+k*5.2,-11,3.6,5,jan);r(-2,-7,4,7,'#3a2c1e')}
+    else if(era===6){r(-12,-22,24,22,'#eceff1');r(-12,-25,24,3.4,'#2471a3');for(let fy=0;fy<3;fy++)for(let fx=0;fx<4;fx++)r(-9.6+fx*5.4,-19+fy*6,3.8,4,jan);r(-3,-8,6,8,'#40505c');r(13,-24,1.6,24,'#90a4ae');r(14.6,-24,6.4,3.6,o.cla.cor)}
+    else{r(-12,-24,24,24,'#cfd8ff');r(-12,-24,24,3,'#54e0ff');for(let fy=0;fy<3;fy++)r(-9,-19+fy*6.4,18,3,'#54e0ff');r(-3,-8,6,8,'#4a3a6b')}
+  }
+  else if(o.tipo==='farol'){
+    const alt=[0,0,0,0,30,34,38,42][era];
+    for(let k=0;k<6;k++)r(-3.4+k*0.22,-alt+k*(alt/6),6.8-k*0.44,alt/6+0.4,k%2?'#e74c3c':'#ffffff');
+    r(-3,-alt-5,6,5,'#263238');r(-1.8,-alt-4,3.6,3,'#FFE9A8');r(-3.6,-alt-7,7.2,2.4,'#37474f');
+    if(noite){const ang=tempo*0.7+o.x;ctx.fillStyle='rgba(255,233,168,0.20)';ctx.beginPath();
+      ctx.moveTo(px,py-(alt+2.6)*s);
+      ctx.lineTo(px+Math.cos(ang)*t*7,py-(alt+2.6)*s+Math.sin(ang)*t*2.2-t*0.7);
+      ctx.lineTo(px+Math.cos(ang)*t*7,py-(alt+2.6)*s+Math.sin(ang)*t*2.2+t*0.7);ctx.closePath();ctx.fill()}
+  }
+  else if(o.tipo==='hospital'){
+    if(era===5){r(-10,-13,20,13,'#ffffff');r(-10,-16.4,20,3.6,'#c0392b');r(-1.4,-15.6,2.8,2.2,'#ffffff');r(-7,-10,4,5,jan);r(3,-10,4,5,jan);r(-2,-7,4,7,'#607d8b')}
+    else if(era===6){r(-11,-24,22,24,'#ffffff');r(-11,-27.4,22,3.8,'#c0392b');r(-1.8,-26.8,3.6,2.6,'#ffffff');for(let fy=0;fy<3;fy++)for(let fx=0;fx<4;fx++)r(-8.8+fx*5,-20+fy*6.2,3.6,4,jan);r(-3.4,-8,6.8,8,'#90a4ae');r(12,-6,7,6,'#ffffff');r(13.6,-5,3.8,2,'#e74c3c')}
+    else{r(-11,-26,22,26,'#e8f6ff');r(-11,-26,22,3,'#54e0ff');r(-2,-24,4,6,'#e74c3c');r(-3.4,-22.6,6.8,3.2,'#e74c3c');for(let fy=0;fy<3;fy++)r(-8,-16+fy*6.4,16,3,'#54e0ff');r(-3,-8,6,8,'#4a3a6b')}
+  }
+  else if(o.tipo==='quartel'){
+    if(era===5){r(-12,-12,24,12,'#8a7a5a');r(-12,-15,24,3.4,'#5a6b4a');for(let k=0;k<4;k++)r(-9.6+k*5.6,-9,3.6,4.4,jan);r(13,-20,1.6,20,'#5a4632');r(14.6,-20,7,4,'#2e4a2e')}
+    else if(era===6){r(-13,-16,26,16,'#a8b39a');r(-13,-19,26,3.4,'#2e4a2e');for(let k=0;k<5;k++)r(-10.6+k*5,-12,3.6,5,jan);r(-3,-8,6,8,'#37474f');r(14,-26,1.8,26,'#90a4ae');r(15.8,-26,8,4.4,o.cla.cor);r(-18,-5,7,5,'#4a5d3a');r(-16.4,-8,3.6,3.4,'#37474f')}
+    else{r(-13,-18,26,18,'#cfd8ff');r(-13,-18,26,3,'#54e0ff');for(let k=0;k<4;k++)r(-10+k*5.6,-13,4,6,'#54e0ff');r(-3,-8,6,8,'#4a3a6b')}
+  }
+  else if(o.tipo==='bombeiros'){
+    if(era===5){r(-11,-13,22,13,'#c0392b');r(-11,-16.4,22,3.6,'#7b241c');r(-8,-9,7,9,'#eceff1');r(2,-9,7,9,'#eceff1');r(12,-22,3.4,22,'#b03a2e');r(11,-24,5.4,3,'#7b241c')}
+    else if(era===6){r(-12,-15,24,15,'#d35450');r(-12,-18.4,24,3.8,'#922b21');for(let k=0;k<3;k++){r(-9.6+k*7.4,-10,6,10,'#eceff1');r(-9.6+k*7.4,-10,6,2,'#c0392b')}r(13,-26,3.6,26,'#b03a2e');r(12,-28.4,5.6,3,'#922b21')}
+    else{r(-12,-16,24,16,'#cfd8ff');r(-12,-16,24,3,'#e74c3c');for(let k=0;k<3;k++)r(-9.6+k*7.4,-11,6,11,'#54e0ff');r(-2,-22,4,6,'#e74c3c')}
+  }
+  else if(o.tipo==='energia'){
+    if(era===5){r(-12,-12,24,12,'#8a6a5a');r(6,-30,4.6,19,'#777B70');r(5,-33,6.6,3.4,'rgba(240,240,240,0.85)');r(-4,-26,4,15,'#8b8f84');for(let k=0;k<4;k++)r(-9.6+k*5.4,-9,3.6,5,'#FFE9A8')}
+    else if(era===6){r(-13,-15,26,15,'#b0bec5');r(-13,-18,26,3.4,'#607d8b');r(7,-34,5,20,'#90a4ae');r(6,-37,7,3.6,'rgba(240,240,240,0.8)');for(let k=0;k<4;k++)r(-10.6+k*5.6,-11,4,6,jan);r(-18,-8,1.8,8,'#5a4632');r(-21,-9.4,8,1.6,'#5a4632')}
+    else{ // solar + eólica
+      r(-14,-10,16,10,'#e8f6ff');for(let k=0;k<3;k++)r(-12.6+k*5,-8.4,4.2,6.4,'#2471a3');
+      for(const tx of [8,17]){r(tx,-30,1.8,30,'#eceff1');
+        for(let k=0;k<3;k++){const a=tempo*2.2+k*2.09+tx;ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1.6,1.8*s);ctx.beginPath();ctx.moveTo(px+(tx+0.9)*s,py-30*s);ctx.lineTo(px+(tx+0.9+Math.cos(a)*8)*s,py+(-30+Math.sin(a)*8)*s);ctx.stroke()}}
+    }
+  }
+  else if(o.tipo==='aeroporto'){
+    // pista longa no chão + terminal + torre; avião/drone circulando
+    ctx.fillStyle=era===7?'#5a6b8a':'#455a64';ctx.fillRect(px-30*s,py-3*s,60*s,7*s);
+    ctx.fillStyle='#ffffff';for(let k=0;k<7;k++)ctx.fillRect(px+(-27+k*8.6)*s,py-0.2*s,4.6*s,1.1*s);
+    if(era===6){r(-12,-18,20,15,'#dfe7ec');r(-12,-21,20,3.4,'#2471a3');for(let k=0;k<3;k++)r(-9.6+k*6.2,-14,4.4,6,jan);
+      r(11,-30,4.4,27,'#eceff1');r(9.4,-34,7.6,4.6,'#54b9d9');
+      const a=tempo*0.55+o.x,ax=px+Math.cos(a)*34*s,ay=py-30*s+Math.sin(a)*9*s,dir=Math.cos(a+1.57)>=0?1:-1;
+      ctx.fillStyle='#ffffff';ctx.fillRect(ax-9*s,ay-1.6*s,18*s,3.2*s);ctx.fillRect(ax-2*s,ay-6*s,5*s,5*s);ctx.fillStyle=o.cla.cor;ctx.fillRect(ax+(dir>0?-10:7)*s,ay-5*s,3*s,4*s);
+    }else{r(-12,-16,22,13,'#cfd8ff');r(-12,-16,22,3,'#54e0ff');for(let k=0;k<3;k++)r(-9.6+k*6.6,-11,4.6,6,'#54e0ff');
+      r(12,-26,4,23,'#8e44ad');r(10.4,-29,7.2,3.6,'#54e0ff');
+      for(let k=0;k<3;k++){const a=tempo*1.1+k*2.09,ax=px+Math.cos(a)*26*s,ay=py-24*s+Math.sin(a)*7*s;
+        ctx.fillStyle='#54e0ff';ctx.fillRect(ax-3.4*s,ay-1.2*s,6.8*s,2.4*s);ctx.fillRect(ax-0.8*s,ay-3*s,1.6*s,1.8*s)}}
+  }
+  if(!o.pronta&&t>=6){const bw=26*s;ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(px-bw/2,py+3.4*s,bw,4);
+    ctx.fillStyle='#FFD166';ctx.fillRect(px-bw/2,py+3.4*s,bw*Math.max(0.04,prog/100),4)}
+}
+function desenharCentro(cla,t){
+  // o coração da vila evolui: fogueira -> praça -> mercado -> centro -> shopping
+  if(!pessoas.some(p=>p.cla===cla&&p.vivo))return;
+  const era=cla.era||0;
+  if(era<=1){desenharFogueira(cla,t);
+    if(era===1){const px=camX+cla.cx*t,py=camY+cla.cy*t,s=t/16;
+      ctx.fillStyle='#8a5a33';ctx.fillRect(px+7*s,py-17*s,2.6*s,17*s);
+      ctx.fillStyle=cla.cor;ctx.fillRect(px+6*s,py-19*s,4.6*s,3*s);
+      ctx.fillStyle='#FFD166';ctx.fillRect(px+7.2*s,py-13*s,2.2*s,2.2*s)}
+    return}
+  const px=camX+cla.cx*t,py=camY+cla.cy*t,s=t/16,noite=horaDia>18||horaDia<6;
+  const r=(x,y,w,h,cor)=>{ctx.fillStyle=cor;ctx.fillRect(px+x*s,py+y*s,w*s,h*s)};
+  r(-15,-2.4,30,4.4,era>=6?'rgba(120,140,160,0.55)':'rgba(196,172,138,0.55)'); // praça no chão
+  if(era===2){ // praça romana com fonte
+    r(-3,-6,6,5,'#b8c4cc');r(-4,-2.4,8,2.2,'#8b8f84');r(-0.8,-10,1.6,4.6,'#90a4ae');
+    ctx.fillStyle='rgba(140,210,255,0.85)';ctx.beginPath();ctx.ellipse(px,py-6.4*s,3.4*s,1.6*s,0,0,6.29);ctx.fill();
+    for(const bx of [-12,8]){r(bx,-8,5,8,'#EBD9B5');r(bx-1,-11,7,3.2,'#B85E42')}
+  }else if(era===3){ // mercado medieval: barracas coloridas
+    const cores=['#c0392b','#2471a3','#27ae60','#f39c12'];
+    for(let k=0;k<4;k++){const bx=-15+k*8;r(bx,-8,6.4,8,'#d9c8a8');r(bx-1,-11.4,8.4,3.8,cores[k]);r(bx+0.6,-4.6,2,2,'#f2b134');r(bx+3.2,-4.6,2,2,'#e74c3c')}
+    r(-1,-17,2,17,'#5a4632');r(1,-17,6,3.4,cla.cor);
+  }else if(era===4){ // mercado colonial com arcadas
+    r(-14,-13,28,13,'#fff3d6');r(-15,-17.4,30,4.8,'#B85E42');
+    for(let k=0;k<5;k++)r(-11.6+k*5.4,-9,3.6,9,'#8a6a42');
+    r(-1,-24,2,7,'#5a4632');r(1,-24,6.4,3.6,cla.cor);
+  }else if(era===5){ // praça industrial: relógio + postes a gás
+    r(-13,-12,26,12,'#c96a4a');r(-13,-15,26,3.4,'#777B70');
+    for(let k=0;k<4;k++)r(-10.6+k*5.8,-9,4,5.4,noite?'#FFE9A8':'#7fb3c8');
+    r(-1.6,-26,3.2,12,'#8b8f84');r(-3,-30,6,4.6,'#ffffff');r(-0.5,-28.6,1,2.6,'#263238');
+    for(const lx of [-17,15]){r(lx,-13,1.4,13,'#37474f');r(lx-1.2,-15.4,3.8,2.8,noite?'#FFE9A8':'#b0bec5')}
+  }else if(era===6){ // centro comercial / shopping com letreiro
+    r(-16,-20,32,20,'#eceff1');r(-16,-24,32,4.4,cla.cor);
+    for(let fy=0;fy<2;fy++)for(let fx=0;fx<5;fx++)r(-13.6+fx*6,-16+fy*7,4.6,5.4,noite?'#FFE9A8':'#7fb3c8');
+    r(-4,-8,8,8,'#90a4ae');
+    if(t>=9){ctx.font='bold '+Math.max(10,7*s)+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffffff';ctx.fillText('SHOPPING',px,py-20.6*s);ctx.textAlign='left'}
+  }else{ // praça do futuro com holograma
+    r(-15,-16,30,16,'#cfd8ff');r(-15,-16,30,3,'#54e0ff');
+    for(let k=0;k<4;k++)r(-12+k*6.6,-11,4.6,8,'#54e0ff');
+    const flutua=Math.sin(tempo*1.8)*1.6;
+    ctx.fillStyle='rgba(84,224,255,0.75)';ctx.beginPath();ctx.arc(px,py+(-27+flutua)*s,5.4*s,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba(142,68,173,0.8)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(px,py+(-27+flutua)*s,8.6*s,2.6*s,0,0,6.29);ctx.stroke();
+  }
+  if(noite&&era>=4){const g=ctx.createRadialGradient(px,py-6*s,2,px,py-6*s,t*3.6);
+    g.addColorStop(0,era>=7?'rgba(84,224,255,0.30)':'rgba(255,200,110,0.30)');g.addColorStop(1,'rgba(255,200,110,0)');
+    ctx.fillStyle=g;ctx.fillRect(px-t*3.6,py-t*3.6,t*7.2,t*7.2)}
+}
+function desenharMuralha(cla,t){
+  const era=cla.era||0;if(era<3||!pessoas.some(p=>p.cla===cla&&p.vivo))return;
+  const raio=Math.min(15,7+(cla.raioTerritorio||9)*0.55),s=t/16;
+  for(let k=0;k<44;k++){
+    const a=k/44*6.283,x=cla.cx+Math.cos(a)*raio,y=cla.cy+Math.sin(a)*raio*0.8;
+    if(!terraEm(x,y))continue;
+    const px=camX+x*t,py=camY+y*t;
+    if(px<-40||py<-60||px>larguraTela()+40||py>alturaTela()+40)continue;
+    if(era===3){ctx.fillStyle='#9aa0a6';ctx.fillRect(px-2.6*s,py-7*s,5.2*s,7*s);ctx.fillStyle='#6f757c';ctx.fillRect(px-2.6*s,py-8.6*s,1.8*s,2*s);ctx.fillRect(px+0.8*s,py-8.6*s,1.8*s,2*s)}
+    else if(era===4){ctx.fillStyle='#8b9096';ctx.fillRect(px-2.6*s,py-6*s,5.2*s,6*s);ctx.fillStyle='#B85E42';ctx.fillRect(px-3*s,py-7.6*s,6*s,2*s)}
+    else if(era===5){ctx.fillStyle='#7a6a52';ctx.fillRect(px-2.6*s,py-4.6*s,5.2*s,4.6*s)}
+    else if(era===6){ctx.fillStyle='rgba(160,175,190,0.85)';ctx.fillRect(px-2.6*s,py-3.4*s,5.2*s,3.4*s)}
+    else{ctx.fillStyle='rgba(84,224,255,0.55)';ctx.fillRect(px-2.6*s,py-5.4*s,5.2*s,1.6*s)}
+    if(k%11===0&&era<=4){ctx.fillStyle=era===3?'#8b9096':'#7a7f86';ctx.fillRect(px-3.4*s,py-13*s,6.8*s,13*s);
+      ctx.fillStyle=cla.cor;ctx.fillRect(px-0.8*s,py-17*s,1.6*s,4.4*s);ctx.fillRect(px+0.8*s,py-17*s,4.6*s,2.8*s)}
+  }
+}
 function desenharFogueira(cla,t){
   if(!pessoas.some(p=>p.cla===cla&&p.vivo))return;
   const px=camX+cla.cx*t,py=camY+cla.cy*t,s=t/16;
@@ -1988,6 +2245,7 @@ function desenharSim(t){
     ctx.imageSmoothingEnabled=true;ctx.drawImage(territorioCanvas,camX,camY,LARG*t,ALT*t);
     for(const f of fogos.values()){ctx.fillStyle='#ff7043';ctx.fillRect(camX+f.x*t-2,camY+f.y*t-2,4,4)}
     for(const c of casas){ctx.fillStyle=c.ruina?'#777B70':(c.pronta?'#B85E42':'#cbb98f');ctx.fillRect(camX+c.x*t-2.5,camY+c.y*t-2.5,5,5)}
+    for(const o of obras){ctx.fillStyle=o.pronta?'#54b9d9':'#cbb98f';ctx.fillRect(camX+o.x*t-3,camY+o.y*t-3,6,6)}
     for(const b of barcos){ctx.fillStyle='#f5f0e1';ctx.fillRect(camX+b.x*t-2,camY+b.y*t-1,4,2)}
     for(const a of animais)if(a.vivo){ctx.fillStyle='#8a6a42';ctx.fillRect(camX+a.x*t-1.2,camY+a.y*t-1.2,2.4,2.4)}
     for(const p of pessoas)if(p.vivo){ctx.fillStyle=p.cla?p.cla.cor:'#fff';ctx.beginPath();ctx.arc(camX+p.x*t,camY+p.y*t,2.2,0,6.29);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1;ctx.stroke()}
@@ -2001,10 +2259,30 @@ function desenharSim(t){
     for(let y=vy0;y<=vy1;y++)for(let x=vx0;x<=vx1;x++){
       const i=y*LARG+x;
       const uso=usoSolo[i];
-      if(uso===1){const g=crescimento[i]/100;ctx.fillStyle=g>0.7?'rgba(242,209,61,0.55)':'rgba(112,185,87,0.55)';
-        ctx.fillRect(camX+x*t+1,camY+y*t+t*0.55,t-2,t*0.32);
-        ctx.fillStyle='rgba(122,82,48,0.8)';ctx.fillRect(camX+x*t,camY+y*t+t*0.82,t,t*0.18)}
-      else if(uso===2){ctx.fillStyle='rgba(196,172,138,0.75)';ctx.fillRect(camX+x*t,camY+y*t+t*0.36,t,t*0.3)}
+      const donoEra=territorio[i]>=0&&clas[territorio[i]]?(clas[territorio[i]].era||0):0;
+      if(uso===1){const g=crescimento[i]/100;
+        if(donoEra>=6){ctx.fillStyle='rgba(84,160,220,0.35)';ctx.fillRect(camX+x*t,camY+y*t,t,t*0.3)} // irrigação
+        ctx.fillStyle=g>0.7?'rgba(242,209,61,0.6)':'rgba(112,185,87,0.6)';
+        const fileiras=donoEra>=5?3:1;
+        for(let f=0;f<fileiras;f++)ctx.fillRect(camX+x*t+1,camY+y*t+t*(0.3+f*0.24),t-2,t*0.16);
+        ctx.fillStyle='rgba(122,82,48,0.8)';ctx.fillRect(camX+x*t,camY+y*t+t*0.86,t,t*0.14);
+        if(donoEra>=5&&(x*7+y*13)%29===0&&t>=8){ // trator na fazenda mecanizada
+          ctx.fillStyle='#27ae60';ctx.fillRect(camX+x*t+t*0.14,camY+y*t+t*0.3,t*0.62,t*0.34);
+          ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(camX+x*t+t*0.3,camY+y*t+t*0.72,t*0.17,0,6.29);ctx.fill();
+          ctx.beginPath();ctx.arc(camX+x*t+t*0.68,camY+y*t+t*0.72,t*0.12,0,6.29);ctx.fill();
+          ctx.fillStyle='#f2d13d';ctx.fillRect(camX+x*t+t*0.4,camY+y*t+t*0.12,t*0.3,t*0.2)}
+      }
+      else if(uso===2){
+        // trilha -> terra -> pedra romana -> calçamento -> asfalto -> avenida
+        const corEstrada=['rgba(196,172,138,0.55)','rgba(190,160,115,0.75)','rgba(170,175,180,0.85)','rgba(150,145,140,0.88)','rgba(130,120,110,0.9)','rgba(90,95,105,0.92)','rgba(55,60,70,0.95)','rgba(40,50,80,0.95)'][donoEra];
+        const largE=[0.22,0.3,0.42,0.46,0.52,0.6,0.72,0.8][donoEra];
+        ctx.fillStyle=corEstrada;ctx.fillRect(camX+x*t,camY+y*t+t*(0.5-largE/2),t,t*largE);
+        if(donoEra>=6&&(x+y)%2===0){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(camX+x*t+t*0.18,camY+y*t+t*0.47,t*0.5,Math.max(1.4,t*0.06))} // faixa da avenida
+        if(donoEra>=4&&(x*11+y*7)%23===0&&t>=8){ // poste: lamparina -> poste elétrico -> luz do futuro
+          ctx.fillStyle='#37474f';ctx.fillRect(camX+x*t+t*0.44,camY+y*t-t*0.5,Math.max(1.6,t*0.09),t*0.95);
+          ctx.fillStyle=(horaDia>18||horaDia<6)?(donoEra>=7?'#54e0ff':'#FFE9A8'):'#b0bec5';
+          ctx.beginPath();ctx.arc(camX+x*t+t*0.48,camY+y*t-t*0.56,Math.max(2,t*0.14),0,6.29);ctx.fill()}
+      }
       else if(uso===4){ctx.fillStyle='rgba(38,32,28,0.72)';ctx.fillRect(camX+x*t,camY+y*t,t,t)}
     }
     for(const f of fogos.values()){ // incêndio visível: chama + brilho
@@ -2019,19 +2297,11 @@ function desenharSim(t){
     ctx.beginPath();ctx.moveTo(camX+c.x*t,camY+c.y*t);
     ctx.quadraticCurveTo(camX+(c.x+c.cla.cx)/2*t,camY+(c.y+c.cla.cy)/2*t+t*0.6,camX+c.cla.cx*t,camY+c.cla.cy*t);ctx.stroke();
   }
-  for(const cla of clas)desenharFogueira(cla,t);
-  if(t>=6)for(const cla of clas){ // porto/estaleiro na costa a partir das Navegações
-    if((cla.era||0)<4||!pessoas.some(p=>p.cla===cla&&p.vivo))continue;
-    const agua=aguaPerto(cla.cx,cla.cy);if(!agua||Math.hypot(agua.x-cla.cx,agua.y-cla.cy)>22)continue;
-    const px=camX+agua.x*t,py=camY+agua.y*t,s=t/16;
-    ctx.fillStyle='#8a6a42';ctx.fillRect(px-14*s,py-2*s,28*s,3*s);
-    ctx.fillStyle='#6e5433';for(let k=-3;k<=3;k++)ctx.fillRect(px+k*4*s,py+1*s,2*s,5*s);
-    ctx.fillStyle=cla.cor;ctx.fillRect(px-2*s,py-16*s,4*s,14*s);
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(px+2*s,py-16*s);ctx.lineTo(px+10*s,py-13.5*s);ctx.lineTo(px+2*s,py-11*s);ctx.closePath();ctx.fill(); // bandeira do porto
-  }
+  for(const cla of clas){desenharMuralha(cla,t);desenharCentro(cla,t)}
   const itens=[];
   const mg=Math.max(90,3.2*t);const naTela=(x,y)=>{const sx=camX+x*t,sy=camY+y*t;return sx>-mg&&sy>-mg*1.4&&sx<larguraTela()+mg&&sy<alturaTela()+mg};
   for(const c of casas)if(naTela(c.x,c.y))itens.push({y:c.y,f:()=>desenharCasa(c,t)});
+  for(const o of obras)if(naTela(o.x,o.y))itens.push({y:o.y,f:()=>desenharObra(o,t)});
   for(const p of pessoas)if(p.vivo&&naTela(p.x,p.y))itens.push({y:p.y,f:()=>desenharPessoa(p,t)});
   for(const a of animais)if(a.vivo&&naTela(a.x,a.y))itens.push({y:a.y+(a.especie==='passaro'?0.01:0),f:()=>desenharAnimal(a,t)});
   for(const b of barcos)if(naTela(b.x,b.y))itens.push({y:b.y,f:()=>desenharBarco(b,t)});
@@ -2179,6 +2449,18 @@ function mostrarFichaAnimal(a){
   corpo.innerHTML='<h2>'+ESPECIES[a.especie].nome+'</h2>'+Math.floor(a.idade)+' anos'+(a.idade<ESPECIES[a.especie].maturidade?' (filhote)':'')+'<br>'+curiosidades[a.especie];
   el.style.display='block';
 }
+function mostrarFichaObra(o){
+  selecionado=null;
+  const el=document.getElementById('ficha'),corpo=document.getElementById('ficha-corpo');
+  const def=OBRAS_TIPOS.find(d=>d.tipo===o.tipo);
+  const beneficios={porto:'Barcos maiores, mais comércio e comida chegando pelo mar.',templo:'O povo se reúne, casa e celebra aqui.',escola:'Conhecimento acelera a evolução do clã.',farol:'Guia os navios à noite com seu feixe de luz.',hospital:'Feridos e doentes se recuperam bem mais rápido.',quartel:'Casa das forças armadas do clã.',bombeiros:'Bombeiros saem daqui pra apagar incêndios.',energia:'Luz nas ruas e força pras máquinas da cidade.',aeroporto:'Aviões e drones ligam as ilhas pelo céu.'};
+  corpo.dataset.chave='obra';
+  corpo.innerHTML='<h2>'+(def?def.emoji:'🏗')+' '+(o.ruina?'Ruína de ':'')+nomeObra(o.tipo,o.era)+'</h2>'
+    +o.cla.nome+' · '+ERAS[o.cla.era||0].nome+'<br>'
+    +(o.ruina?'Escombros. O povo pode reconstruir por metade da madeira.':(o.pronta?'Funcionando! '+(beneficios[o.tipo]||''):'Em obra: '+Math.floor(o.progresso)+'% · madeira entregue: '+Math.min(o.madeira,o.custo)+'/'+o.custo+' troncos'))
+    +'<br>Esta construção evolui junto com o clã a cada era.';
+  el.style.display='block';
+}
 function mostrarFichaCasa(c){
   selecionado=null;
   const el=document.getElementById('ficha'),corpo=document.getElementById('ficha-corpo');
@@ -2249,6 +2531,9 @@ function toqueNoMundo(sx,sy){
   if(melhorA&&mdA<Math.max(28,t*1.4)){mostrarFichaAnimal(melhorA);return true}
   let melhorC=null,mdC=1e9;
   for(const c of casas){const d=Math.hypot(camX+c.x*t-sx,camY+c.y*t-14-sy);if(d<mdC){mdC=d;melhorC=c}}
+  let melhorO=null,mdO=1e9;
+  for(const o of obras){const d=Math.hypot(camX+o.x*t-sx,camY+o.y*t-14-sy);if(d<mdO){mdO=d;melhorO=o}}
+  if(melhorO&&mdO<Math.max(36,t*2.4)&&mdO<=mdC){mostrarFichaObra(melhorO);return true}
   if(melhorC&&mdC<Math.max(34,t*2.2)){mostrarFichaCasa(melhorC);return true}
   fecharFicha();
   return false;
@@ -2358,7 +2643,7 @@ function aplicarPoder(poder,wx,wy){
     setTimeout(()=>{
       efeitos.push({tipo:'explosao',x:wx,y:wy,tempo:0,dur:2.6});
       for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<6)ferir(p,60+Math.random()*45,'meteoro');
-      for(const a of animais)if(Math.hypot(a.x-wx,a.y-wy)<6)a.vivo=false;casas=casas.filter(c=>Math.hypot(c.x-wx,c.y-wy)>6);
+      for(const a of animais)if(Math.hypot(a.x-wx,a.y-wy)<6)a.vivo=false;casas=casas.filter(c=>Math.hypot(c.x-wx,c.y-wy)>6);obras=obras.filter(o=>Math.hypot(o.x-wx,o.y-wy)>6);
       acenderFogo(wx,wy,2);acenderFogo(wx+2,wy+1,1.4);acenderFogo(wx-2,wy,1.4);
       tocarTom(60,0.9,'sawtooth');
     },850);
@@ -2403,6 +2688,7 @@ function salvarMundo(){
       clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1})),
       pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome,energia:p.energia,social:p.social,coragem:p.coragem,preguica:p.preguica,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,doente:p.doente||0,embarcado:!!p.embarcado})),
       casas:casas.map(c=>({x:c.x,y:c.y,cla:idxCla(c.cla),era:c.era,progresso:c.progresso,madeira:c.madeira,custo:c.custo,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0})),
+      obras:obras.map(o=>({tipo:o.tipo,x:o.x,y:o.y,dirx:o.dirx||1,diry:o.diry||0,cla:idxCla(o.cla),era:o.era,progresso:o.progresso,madeira:o.madeira,custo:o.custo,pronta:!!o.pronta,ruina:!!o.ruina,eraAlvo:o.eraAlvo,semente:o.semente||0})),
       animais:animais.filter(a=>a.vivo).map(a=>({especie:a.especie,x:a.x,y:a.y,idade:a.idade,vidaMax:a.vidaMax,femea:!!a.femea})),
       barcos:barcos.map(b=>({x:b.x,y:b.y,ang:b.ang,vel:b.vel,cor:b.cor,cla:b.cla?idxCla(b.cla):-1,era:b.era||0})),
       tocos:tocos,
@@ -2441,6 +2727,7 @@ function carregarMundo(){
       if(!c.lider)elegerLider(c);
     }
     casas=(d.casas||[]).filter(c=>clas[c.cla]).map(c=>({x:c.x,y:c.y,cla:clas[c.cla],era:c.era||0,progresso:c.progresso||0,madeira:c.madeira||0,custo:c.custo||6,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0}));
+    obras=(d.obras||[]).filter(o=>clas[o.cla]&&OBRAS_TIPOS.some(t=>t.tipo===o.tipo)).map(o=>({tipo:o.tipo,x:o.x,y:o.y,dirx:o.dirx||1,diry:o.diry||0,cla:clas[o.cla],era:o.era||0,progresso:o.progresso||0,madeira:o.madeira||0,custo:o.custo||10,pronta:!!o.pronta,ruina:!!o.ruina,eraAlvo:o.eraAlvo,semente:o.semente||0}));
     animais=(d.animais||[]).filter(a=>ESPECIES[a.especie]).map(a=>({especie:a.especie,x:a.x,y:a.y,tx:a.x,ty:a.y,espera:Math.random()*2,passo:Math.random()*6.28,dir:1,vivo:true,idade:a.idade||0,vidaMax:a.vidaMax||ESPECIES[a.especie].vida,femea:!!a.femea,criaEspera:Math.random()*20}));
     barcos=(d.barcos||[]).map(b=>({x:b.x,y:b.y,ang:b.ang||0,vel:b.vel||0.8,cor:b.cor,cla:b.cla>=0?clas[b.cla]:null,era:b.cla>=0?(clas[b.cla].era||0):0}));
     tocos=d.tocos||[];
@@ -2484,6 +2771,7 @@ function montarAlmanaque(){
     +'<h3>As eras</h3>'+eras
     +'<h3>Fome e animais</h3><p>Comida não é infinita: fruta rende pouco, pesca rende mais e a agricultura ajuda. Quem fica fraco de fome anda devagar, não trabalha e pode morrer — clã pequeno tem reserva da comunidade e não some fácil. Os animais também envelhecem, morrem e têm filhotes: capivara vive uns 11 anos, tartaruga passa dos 50.</p>'
     +'<h3>Seu mundo fica salvo</h3><p>O jogo salva sozinho no navegador a cada poucos segundos. Fechou a aba? Ao voltar, o mundo continua de onde parou. Pra recomeçar: Ferramentas → 🆕 Mundo novo.</p>'
+    +'<h3>A cidade evolui inteira</h3><p>Não é só a casa: o povo constrói porto (embarcadouro de canoa, porto das navegações, terminal com guindastes e contêineres, porto do futuro), templo, escola e universidade, farol, hospital, quartel, bombeiros, usina e aeroporto — tudo por obra, com madeira carregada nas costas, e reformando a cada era. A fogueira vira praça, mercado e shopping; a trilha vira estrada de pedra, asfalto e avenida com postes; a roça vira fazenda mecanizada com trator e irrigação; castelo ganha muralha. Toque numa construção pra ver a ficha dela.</p>'
     +'<h3>Território e conquista</h3><p>Cada clã tem território colorido no mapa, com fronteira visível. Conforme o povo e as casas crescem, a vila propaga pelo terreno: desmata pra abrir clareira, quintal e roça, e os caminhos pisados viram estrada. Na guerra, quem vence de verdade conquista: toma as construções e assimila parte do povo vencido — a fronteira muda.</p>'
     +'<h3>Combate, vida e profissões</h3><p>Todo mundo tem vida (HP) e pode se ferir: clava e lança nas eras antigas, gládio em Roma, espada medieval, mosquete, fuzil e arma de energia depois — com tiro visível. Ferido anda devagar e sangra; médico cura. Na era moderna há forças armadas, médicos e bombeiros profissionais. Raio pode pegar fogo na mata: o incêndio se espalha, chuva e bombeiros apagam.</p>'
     +'<h3>Economia e cultura</h3><p>Roça plantada na clareira cresce e é colhida pra encher o estoque de comida da vila. Clã com sobra manda caravana pro vizinho faminto. Doença se espalha por contato e médico ajuda. À noite, a festa da fogueira reúne o clã.</p>'
