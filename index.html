@@ -40,6 +40,12 @@
   #hud-tensao .barra-t{width:64px;height:9px;background:#3a2020;border-radius:5px;overflow:hidden;display:inline-block}
   #hud-tensao .barra-t i{display:block;height:100%;background:linear-gradient(90deg,#f39c12,#e74c3c)}
   #btn-painel{position:fixed;left:12px;bottom:14px;z-index:7;background:#FFD166;color:#243324;border:none;border-radius:999px;padding:13px 18px;font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .btn-guardado{position:fixed;left:12px;z-index:7;background:rgba(8,30,45,.9);color:#fff;border:2px solid rgba(255,255,255,.25);border-radius:999px;padding:10px 15px;font-family:inherit;font-size:13px;font-weight:bold;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .btn-guardado.ativo{border-color:#FFD166;color:#FFD166}
+  #btn-vilas{bottom:70px}
+  #btn-historia{bottom:122px}
+  body:not(.vilas-abertas) #faixa-clas{display:none!important}
+  body.painel-aberto .btn-guardado{display:none}
   #poderes{position:fixed;left:12px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow-y:auto;padding:8px;background:rgba(8,30,45,.72);border-radius:16px;backdrop-filter:blur(6px)}
   #poderes h3{color:#FFD166;font-size:11px;margin:4px 2px 2px;letter-spacing:1px}
   #poderes button{background:rgba(16,54,78,.95);color:#fff;border:2px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 12px;font-family:inherit;font-size:12px;cursor:pointer;text-align:left;white-space:nowrap}
@@ -57,7 +63,15 @@
   #inicio p{font-size:14px;line-height:1.6;margin-bottom:14px}
   #inicio button{display:block;width:100%;padding:15px;margin-top:9px;border:none;border-radius:13px;background:#FFD166;color:#243324;font-family:inherit;font-size:16px;font-weight:bold;cursor:pointer}
   #inicio button.sec{background:#174B35;color:#fff}
-  #evento{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(90,40,10,.92);color:#FFE9B8;padding:12px 18px;border-radius:14px;font-size:14px;text-align:center;max-width:92vw;line-height:1.6;display:none;box-shadow:0 8px 30px rgba(0,0,0,.5);cursor:pointer}
+  #evento{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(90,40,10,.9);color:#FFE9B8;padding:6px 13px;border-radius:999px;font-size:12px;text-align:center;width:max-content;max-width:min(88vw,560px);line-height:1.35;display:none;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #historia{position:fixed;inset:0;z-index:21;background:rgba(4,20,32,.72);display:none;align-items:center;justify-content:center;padding:14px}
+  #historia .caixa{background:#FFF6DE;color:#243324;max-width:620px;width:100%;max-height:88dvh;display:flex;flex-direction:column;border-radius:18px;padding:20px;font-family:Georgia,serif;font-size:15px;line-height:1.55}
+  #historia h2{font-family:'Press Start 2P',monospace;font-size:16px;margin-bottom:6px;color:#174B35}
+  #historia .sub{font-size:13px;opacity:.75;margin-bottom:10px}
+  #historia-lista{overflow-y:auto;padding-right:4px}
+  #historia-lista p{margin:0 0 7px}
+  #historia-lista .ano-h{display:inline-block;min-width:64px;font-weight:bold;color:#8a4b1f}
+  #historia button{background:#174B35;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-family:inherit;font-size:14px;cursor:pointer;margin-top:14px}
   #ficha{position:fixed;right:12px;bottom:14px;z-index:7;width:min(300px,86vw);background:rgba(8,30,45,.94);color:#fff;border-radius:16px;padding:16px;font-size:13px;line-height:1.75;display:none;box-shadow:0 10px 34px rgba(0,0,0,.55)}
   #ficha h2{font-size:16px;margin-bottom:8px}
   #ficha .fechar{position:absolute;top:8px;right:8px;width:48px;height:48px;background:#c0392b;border:3px solid #fff;border-radius:14px;color:#fff;font-size:24px;font-weight:bold;cursor:pointer;z-index:2}
@@ -74,21 +88,29 @@
     #titulo{display:none}
     #acoes{display:none}
     /* HUD compacto: 1 linha de info + 1 linha de velocidades pequenas */
-    #hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;transform:none;flex-wrap:wrap;gap:4px 8px;font-size:11px;padding:6px 8px;max-width:none;white-space:normal;border-radius:12px}
+    #hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;transform:none;flex-wrap:nowrap;gap:5px;font-size:11px;padding:5px 7px;max-width:none;white-space:nowrap;border-radius:12px;overflow:hidden}
     #hud span{order:1;white-space:nowrap}
-    #hud-era{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}
-    #hud button{order:2;flex:1 1 20%;padding:4px 0;font-size:11px;min-height:36px;border-radius:8px}
+    #hud-era{display:none}
+    #hud-pop{overflow:hidden;text-overflow:ellipsis}
+    #hud button{order:2;flex:0 0 auto;padding:4px 7px;font-size:11px;min-height:34px;border-radius:8px}
     #hud-tensao{position:absolute;left:0;right:0;bottom:-5px;height:4px}
     #hud-tensao .barra-t{width:100%;height:4px}
     /* cartoes de cla: faixa rolavel de 1 linha, sem cortar, longe do minimapa */
-    #faixa-clas{top:calc(max(6px,env(safe-area-inset-top)) + 82px);left:6px;right:6px;transform:none;scrollbar-width:none;overflow-x:auto;overflow-y:hidden;padding:2px}
+    #faixa-clas{top:calc(max(6px,env(safe-area-inset-top)) + 50px);left:6px;right:6px;transform:none;scrollbar-width:none;overflow-x:auto;overflow-y:hidden;padding:2px}
     #faixa-clas::-webkit-scrollbar{display:none}
     .chip-cla{width:auto;min-width:118px;max-width:150px;font-size:10px;padding:4px 7px;min-height:38px;line-height:1.3;white-space:nowrap;overflow:hidden}
     .chip-cla .prog{width:auto;margin-top:2px}
     /* minimapa pequeno no canto inferior direito, sem flutuar sobre cartoes */
     #minimapa{top:auto;right:8px;bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px));width:84px;height:52px}
+    body:not(.vilas-abertas) #minimapa{display:none}
     /* aviso pequeno no topo, abaixo dos cartoes, some sozinho */
-    #evento{top:calc(max(6px,env(safe-area-inset-top)) + 128px);bottom:auto;left:50%;transform:translateX(-50%);width:min(92vw,430px);max-width:92vw;padding:7px 11px;border-radius:11px;font-size:12px;line-height:1.4}
+    #evento{top:calc(max(6px,env(safe-area-inset-top)) + 50px);bottom:auto;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;padding:5px 11px;border-radius:999px;font-size:11px;line-height:1.35}
+    body.vilas-abertas #evento{top:calc(max(6px,env(safe-area-inset-top)) + 100px)}
+    .btn-guardado{left:8px;padding:8px 12px;font-size:12px}
+    #btn-vilas{bottom:max(58px,calc(env(safe-area-inset-bottom) + 52px))}
+    #btn-historia{bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px))}
+    #historia{padding:8px}
+    #historia .caixa{max-height:92dvh;padding:16px;font-size:14px}
     #objetivo{display:none!important}
     /* painel fechado por padrao; quando abre, nao cobre a tela toda */
     #poderes{display:none;left:6px;bottom:max(58px,calc(env(safe-area-inset-bottom) + 52px));max-height:min(58dvh,430px);width:min(212px,56vw);padding:6px;gap:5px}
@@ -112,8 +134,9 @@
     #hud{flex-wrap:nowrap;gap:6px;padding:5px 8px}
     #hud button{flex:0 0 auto;padding:4px 10px;min-height:34px}
     #hud-era{flex:0 1 auto}
-    #faixa-clas{top:calc(max(6px,env(safe-area-inset-top)) + 48px)}
-    #evento{top:calc(max(6px,env(safe-area-inset-top)) + 94px)}
+    #faixa-clas{top:calc(max(6px,env(safe-area-inset-top)) + 50px)}
+    #evento{top:calc(max(6px,env(safe-area-inset-top)) + 50px)}
+    body.vilas-abertas #evento{top:calc(max(6px,env(safe-area-inset-top)) + 100px)}
     #poderes{max-height:calc(100dvh - 118px)}
     #ficha{left:auto;width:min(300px,52vw);max-height:calc(100dvh - 118px)}
     #minimapa{width:76px;height:47px}
@@ -122,7 +145,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v54</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v55</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -135,6 +158,8 @@
 <div id="hud"><span id="hud-ano">Ano 0</span><span id="hud-era">Era da Caverna</span><span id="hud-pop">Pop. 0</span><span id="hud-tensao" title="Tensão entre clãs"></span>
 <button data-vel="0">⏸ Pausa</button><button data-vel="1" class="ativo">▶ 1x</button><button data-vel="4">⏩ 4x</button><button data-vel="16">🚀 16x</button></div>
 <button id="btn-painel" aria-label="Mostrar ou esconder ferramentas">🛠 Ferramentas</button>
+<button id="btn-vilas" class="btn-guardado" aria-label="Mostrar ou esconder status das vilas">🏘 Vilas</button>
+<button id="btn-historia" class="btn-guardado" aria-label="Abrir a História das ilhas">📜 História</button>
 <div id="poderes">
 <h3>CRIAR</h3>
 <button data-poder="humano">🧍 Humano</button><button data-poder="cla">🏕 Clã (9 pessoas)</button>
@@ -146,7 +171,7 @@
 <button data-poder="chuva">🌧 Chuva</button><button data-poder="raio">⚡ Raio</button>
 <button data-poder="meteoro">☄ Meteoro</button><button data-poder="terremoto">🌋 Terremoto</button>
 <button data-poder="bencao">✨ Bênção</button><button data-poder="arvore">🌳 Plantar mata</button>
-<button id="btn-som">🔇 Som</button><button id="btn-almanaque">📖 Almanaque</button>
+<button id="btn-som">🔇 Som</button><button id="btn-almanaque">📖 Almanaque</button><button id="btn-historia-2">📜 História</button>
 <button id="btn-foto">📸 Foto do mundo</button><button id="btn-novo-mundo">🆕 Mundo novo</button></div>
 <canvas id="minimapa" width="240" height="150" title="Minimapa: toque pra voar até lá"></canvas>
 <div id="faixa-clas"></div>
@@ -158,6 +183,7 @@
 <button id="inicio-cla">🏕 Fundar meu primeiro clã</button>
 <button id="inicio-povoar" class="sec">🌍 Povoar Angra — 4 clãs</button></div>
 <div id="ficha"><button class="fechar" id="ficha-fechar" aria-label="Fechar ficha">✕</button><div id="ficha-corpo"></div><button class="fechar-grande" id="ficha-fechar-2">FECHAR ✕</button></div>
+<div id="historia"><div class="caixa"><h2>HISTÓRIA DAS ILHAS</h2><p class="sub">Tudo que aconteceu, ano a ano — do primeiro clã à bomba.</p><div id="historia-lista"></div><button id="historia-fechar">Fechar</button></div></div>
 <div id="almanaque"><div class="caixa"><h2>ALMANAQUE DAS ILHAS</h2><div id="almanaque-corpo"></div>
 <button onclick="document.getElementById('almanaque').style.display='none'">Fechar</button></div></div>
 
@@ -952,10 +978,11 @@ function povoarAngra(){
     fundados++;
     const cla=novoCla(b.nome,b.cor,c.x,c.y);clas.push(cla);
     for(let k=0;k<9;k++){const pos=tilePerto(cla.cx/LARG,cla.cy/ALT,10);criarPessoa(cla,pos.x+(Math.random()-0.5)*3,pos.y+(Math.random()-0.5)*3)}
-    elegerLider(cla);
+    elegerLider(cla,true);
+    registrarHistoria('🏕 '+cla.nome+' foi fundado'+(cla.lider?', liderado por '+cla.lider.nome+' ('+ERAS[0].titulo+')':'')+'.');
   }
   recalcularTerritorio();atualizarHud();
-  if(fundados===0)mostrarEvento('🌊 Não deu pra povoar aqui: não há terra firme nos pontos dos clãs neste mapa. Pinte terra ou volte ao Mapa de Angra.',6500);
+  if(fundados===0)mostrarEvento('🌊 Não deu pra povoar aqui: não há terra firme nos pontos dos clãs neste mapa. Pinte terra ou volte ao Mapa de Angra.',6500,null,false);
   return fundados;
 }
 const ESPECIES={
@@ -1017,12 +1044,15 @@ function profissaoDaEra(cla,p){
   if(r<38)return'caçador';if(r<66)return'coletor';if(r<84)return'pescador';return'lenhador';
 }
 function elegerLider(cla,eleicao){
+  const anterior=cla.lider;
   if(eleicao&&cla.lider&&cla.lider.vivo)mostrarEvento('🗳 Eleição no '+cla.nome+'! O povo escolheu seu '+ERAS[cla.era||0].titulo+'.',6000);
   const membros=pessoas.filter(p=>p.cla===cla&&p.vivo&&p.idade>=18);
   if(!membros.length){cla.lider=null;return}
   for(const p of pessoas)if(p.cla===cla)p.lider=false;
   membros.sort((a,b)=>(b.coragem+b.inteligencia/100)-(a.coragem+a.inteligencia/100));
   cla.lider=membros[0];cla.lider.lider=true;
+  if(anterior&&anterior!==cla.lider&&!eleicao)
+    registrarHistoria('👑 '+cla.lider.nome+' virou '+ERAS[cla.era||0].titulo+' do '+cla.nome+'.');
 }
 
 const OBJETIVOS=[
@@ -1048,8 +1078,13 @@ function avancarObjetivo(etapa){
 }
 
 let eventoAlvo=null;
-function mostrarEvento(txt,ms,alvo){
-  diario.unshift({ano:Math.floor(ano),txt:txt});diario=diario.slice(0,30);
+function registrarHistoria(txt){
+  const a=Math.floor(ano);
+  if(diario.length&&diario[0].ano===a&&diario[0].txt===txt)return;
+  diario.unshift({ano:a,ciclo:ciclo,txt:txt});diario=diario.slice(0,500);
+}
+function mostrarEvento(txt,ms,alvo,gravar){
+  if(gravar!==false)registrarHistoria(txt);
   const el=document.getElementById('evento');if(!el)return;
   eventoAlvo=alvo||null;
   el.textContent=txt+(alvo?'  👆 toque pra ver':'');el.style.display='block';
@@ -1563,7 +1598,7 @@ function conquistarVila(vencedor,perdedor){
   perdedor.progresso=Math.min(perdedor.progresso,ERAS[Math.max(0,(perdedor.era||0)-1)].ano);
   recalcularTerritorio();
   mostrarEvento('🏴 CONQUISTA! O '+vencedor.nome+' tomou o território do '+perdedor.nome+': '+casasTomadas+' construções e '+assimilados+' pessoas assimiladas. A fronteira mudou no mapa!',10000,{x:perdedor.cx,y:perdedor.cy});
-  diario.unshift({ano:Math.floor(ano),txt:'🏴 '+vencedor.nome+' conquistou e assimilou o '+perdedor.nome+'.'});
+  registrarHistoria('🏴 '+vencedor.nome+' conquistou e assimilou o '+perdedor.nome+'.');
   tocarTom(523,0.5,'triangle');setTimeout(()=>tocarTom(784,0.6,'triangle'),260);
 }
 function atualizarSim(dt){
@@ -2192,7 +2227,13 @@ function desenharAnimal(a,t){
   else r(-5,-0.6,10,1.7,'rgba(20,40,25,0.28)');
   if(a.especie==='capivara'){r(-6,-5,11,4.6,e.cor);r(4,-6.4,4.4,4,e.cor);r(7,-5.2,1.4,1.4,'#2b2118');r(-4.6,-1,2,2.2,e.cor2);r(2.6,-1,2,2.2,e.cor2);r(-3,-7,5,2.4,e.cor2)}
   else if(a.especie==='tartaruga'){r(-6,-4.4,12,4.2,e.cor2);r(-4.4,-6,8.8,2.4,e.cor);r(5.6,-4.8,3,2.6,'#8fce9e');const nad=Math.sin(a.passo)*1.6;r(-5,-1.4+nad*0.3,3.4,1.6,e.cor);r(2.4,-1.4-nad*0.3,3.4,1.6,e.cor)}
-  else if(a.especie==='peixe'){const ond=Math.sin(a.passo*1.4)*1.2;r(-4.6,-3.4+ond*0.3,8,3.6,e.cor);r(-7.4,-4.4+ond,3,5.4,e.cor2);r(1.8,-2.8+ond*0.3,1.3,1.3,'#222');r(-1,-5+ond*0.3,3.4,1.8,e.cor2)}
+  else if(a.especie==='peixe'){const ond=Math.sin(a.passo*1.4)*1.3,oy=ond*0.35;
+    r(-5.2,-3.2+oy,9.2,3.4,e.cor);r(-3.8,-4.1+oy,6.4,1.4,e.cor);r(3.2,-2.7+oy,1.8,2.4,'#ffe3a3'); // corpo + focinho
+    r(-8.6,-5+ond,3.6,6.8,e.cor2);r(-8.6,-1.6+ond,3.6,1.6,'#c95f1e'); // cauda forcada ondulando
+    r(-1.6,-5.4+oy,3.6,1.7,e.cor2);r(-0.6,0+oy,2.6,1.5,e.cor2); // barbatanas
+    r(-2.6,-3.2+oy,1.1,3.4,'rgba(255,255,255,0.55)');r(0.4,-3.2+oy,1.1,3.4,'rgba(255,255,255,0.4)'); // listras
+    r(2.2,-2.9+oy,1.4,1.4,'#17303f');r(2.6,-2.9+oy,0.6,0.6,'#fff'); // olho com brilho
+    const bolha=(tempo*0.7+a.passo)%1;r(4.6,-4.4-bolha*4,1.1,1.1,'rgba(255,255,255,0.65)')}
   else if(a.especie==='passaro'){const asa=Math.sin(tempo*11+a.passo)*3;r(-4.6,-6,8,3.6,e.cor);r(3,-7.6,3.6,3.2,e.cor);r(6.4,-6.8,2.4,1.6,'#f2d13d');r(-3,-9-asa,6.4,2.6,e.cor2);r(-8,-5.4,3.6,1.8,'#2980b9')}
   else if(a.especie==='macaco'){r(-3.6,-5.4,7,4.6,e.cor);r(2.6,-8,4,4,e.cor2);r(5,-6.8,1.2,1.2,'#222');r(-7.4,-8.6+Math.sin(a.passo)*1.4,4,1.6,e.cor);r(-3,-1.2,2,2.4,e.cor);r(1.6,-1.2,2,2.4,e.cor)}
   else{r(-5.4,-5,10,4.2,e.cor);r(4,-7.4,4.2,3.8,e.cor);r(4.6,-9,1.8,2.2,e.cor2);r(7.4,-6,1.2,1.2,'#222');r(-8,-7.6+Math.sin(a.passo*1.6)*1.2,3,1.5,e.cor2);r(-4,-1.2,1.9,2.6,e.cor2);r(2.4,-1.2,1.9,2.6,e.cor2)}
@@ -2625,7 +2666,7 @@ function iniciarMusica(){
 function pararMusica(){if(musicaTimer){clearInterval(musicaTimer);musicaTimer=null}}
 function aplicarPoder(poder,wx,wy){
   if(poder==='humano'||poder==='cla'){
-    if(!terraEm(wx,wy)){mostrarEvento('Coloque na terra firme — humano não nasce no mar. 🌊',3000);return}
+    if(!terraEm(wx,wy)){mostrarEvento('Coloque na terra firme — humano não nasce no mar. 🌊',3000,null,false);return}
     const cla=claPertoOuNovo(wx,wy);
     const qtd=poder==='cla'?9:1;
     for(let k=0;k<qtd;k++){
@@ -2634,23 +2675,24 @@ function aplicarPoder(poder,wx,wy){
     }
     elegerLider(cla);recalcularTerritorio();atualizarHud();tocarTom(660,0.25);avancarObjetivo(0);
     zoom=Math.max(zoom,0.85);camX=larguraTela()/2-cla.cx*TILE*zoom;camY=alturaTela()/2-cla.cy*TILE*zoom;document.getElementById('inicio').style.display='none';
-    mostrarEvento((poder==='cla'?'🏕 Novo clã fundado: ':'🧍 Humano colocado no ')+cla.nome+'. Continue tocando pra colocar mais, ou toque no botão de novo pra soltar a ferramenta.',4200);
+    if(poder==='cla')registrarHistoria('🏕 '+cla.nome+' foi fundado'+(cla.lider?', liderado por '+cla.lider.nome+' ('+ERAS[cla.era||0].titulo+')':'')+'.');
+    mostrarEvento((poder==='cla'?'🏕 Novo clã fundado: ':'🧍 Humano colocado no ')+cla.nome+'.',4200,null,false);
     return;
   }
   if(ESPECIES[poder]){
     const hab=ESPECIES[poder].habitat,tipo=(wx>=0&&wy>=0&&wx<LARG&&wy<ALT)?mapa[Math.floor(wy)*LARG+Math.floor(wx)]:9;
     const ok=hab==='agua'?tipo<=1:hab==='mata'?(tipo===4||tipo===3):hab==='ceu'?true:(tipo>=2&&tipo<=5);
-    if(!ok){mostrarEvento(ESPECIES[poder].nome+' não vive aí — escolha '+(hab==='agua'?'o mar':hab==='mata'?'a mata':'a terra')+'.',3000);return}
+    if(!ok){mostrarEvento(ESPECIES[poder].nome+' não vive aí — escolha '+(hab==='agua'?'o mar':hab==='mata'?'a mata':'a terra')+'.',3000,null,false);return}
     criarAnimal(poder,wx,wy);tocarTom(880,0.18);
-    mostrarEvento('✨ '+ESPECIES[poder].nome+' solto nas ilhas!',2200);
+    mostrarEvento('✨ '+ESPECIES[poder].nome+' solto nas ilhas!',2200,null,false);
     return;
   }
-  if(poder==='povoar'){povoarAngra();mostrarEvento('🌍 Angra povoada: 4 clãs fundados pelo jogador.',4000);return}
+  if(poder==='povoar'){povoarAngra();mostrarEvento('🌍 Angra povoada: 4 clãs fundados pelo jogador.',4000,null,false);return}
   if(poder==='chuva'){
     efeitos.push({tipo:'chuva',x:wx,y:wy,tempo:0,dur:9});
     setTimeout(()=>{for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<14)p.fome=Math.min(100,p.fome+13)},2200);
     tocarTom(320,0.8,'triangle');
-    mostrarEvento('🌧 As nuvens estão se formando... a chuva vem aí.',3600);avancarObjetivo(4);
+    mostrarEvento('🌧 As nuvens estão se formando... a chuva vem aí.',3600,null,false);avancarObjetivo(4);
   }else if(poder==='raio'){
     efeitos.push({tipo:'raio',x:wx,y:wy,tempo:0,dur:0.7});
     for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<2.2)ferir(p,55+Math.random()*40,'raio');
@@ -2687,7 +2729,7 @@ function aplicarPoder(poder,wx,wy){
       if((mapa[i]===3||mapa[i]===2)&&Math.hypot(dx,dy)<=3.2){mapa[i]=4;plantadas++}
     }
     if(plantadas){objetosChave='';for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)pintarTileTerreno(Math.floor(wx)+dx,Math.floor(wy)+dy);mostrarEvento('🌳 Mata plantada: comida, madeira e casa pros animais.')}
-    else mostrarEvento('Plante em grama ou areia, perto da costa.',3000);
+    else mostrarEvento('Plante em grama ou areia, perto da costa.',3000,null,false);
   }
 }
 
@@ -2787,7 +2829,7 @@ function montarAlmanaque(){
     +'<h3>Como o povo vive</h3><p>Cada pessoa tem personalidade própria: coragem, preguiça, sociabilidade e curiosidade. Com fome, procura fruteira ou pesca; cansada, descansa; sozinha, conversa. Toque num bonequinho, animal ou casa para ver a ficha.</p>'
     +'<h3>Obra de verdade</h3><p>Nenhuma casa nasce pronta. O povo corta a árvore (ela cai e a mata se regenera depois), carrega o tronco nas costas até o lote e constrói por etapas: fundação, paredes subindo no andaime e telhado. Na virada de era, as casas entram em reforma e crescem — castelo e prédio ficam enormes. Sem teto, a família não cresce: nascimento respeita a capacidade das casas prontas.</p>'
     +'<h3>Livro de Recordes</h3><p>Maior população: '+recordes.maiorPop+' · Conquistas: '+recordes.conquistas+' · Guerras: '+recordes.guerras+' · Bombas: '+recordes.bombas+' · Ciclo atual: '+ciclo+'</p>'
-    +'<h3>Diário das Ilhas</h3>'+(diario.length?diario.map(d=>'<p><b>Ano '+d.ano+'</b> — '+d.txt+'</p>').join(''):'<p>Nada aconteceu ainda. Funde um clã!</p>')
+    +'<h3>História das Ilhas</h3><p>Todos os acontecimentos ficam gravados no botão 📜 História: fundações, eras, líderes, guerras, conquistas e bombas, ano a ano.</p>'
     +'<h3>As eras</h3>'+eras
     +'<h3>Fome e animais</h3><p>Comida não é infinita: fruta rende pouco, pesca rende mais e a agricultura ajuda. Quem fica fraco de fome anda devagar, não trabalha e pode morrer — clã pequeno tem reserva da comunidade e não some fácil. Os animais também envelhecem, morrem e têm filhotes: capivara vive uns 11 anos, tartaruga passa dos 50.</p>'
     +'<h3>Seu mundo fica salvo</h3><p>O jogo salva sozinho no navegador a cada poucos segundos. Fechou a aba? Ao voltar, o mundo continua de onde parou. Pra recomeçar: Ferramentas → 🆕 Mundo novo.</p>'
@@ -2805,31 +2847,50 @@ document.querySelectorAll('#hud button').forEach(b=>{
 });
 document.querySelectorAll('#poderes button[data-poder]').forEach(b=>{
   b.onclick=()=>{
-    if(b.dataset.poder==='povoar'){povoarAngra();mostrarEvento('🌍 Angra povoada: 4 clãs fundados pelo jogador.',4000);return}
+    if(b.dataset.poder==='povoar'){povoarAngra();mostrarEvento('🌍 Angra povoada: 4 clãs fundados pelo jogador.',4000,null,false);return}
     poderArmado=poderArmado===b.dataset.poder?null:b.dataset.poder;
     document.querySelectorAll('#poderes button').forEach(x=>x.classList.toggle('ativo',x.dataset.poder===poderArmado));
-    if(poderArmado)mostrarEvento('Toque no mapa para usar: '+b.textContent.trim(),2600);
+    if(poderArmado)mostrarEvento('Toque no mapa para usar: '+b.textContent.trim(),2600,null,false);
   };
 });
 document.getElementById('inicio-cla').onclick=()=>{
   document.getElementById('inicio').style.display='none';
   poderArmado='cla';
   document.querySelectorAll('#poderes button').forEach(x=>x.classList.toggle('ativo',x.dataset.poder==='cla'));
-  mostrarEvento('🏕 Toque na terra firme onde seu povo vai nascer — perto da mata e da água é melhor.',6000);
+  mostrarEvento('🏕 Toque na terra firme onde seu povo vai nascer — perto da mata e da água é melhor.',6000,null,false);
 };
 document.getElementById('inicio-povoar').onclick=()=>{
   document.getElementById('inicio').style.display='none';
   const n=povoarAngra();avancarObjetivo(0);
-  if(n>0)mostrarEvento('🌍 '+n+' clã(s) fundado(s)! Cada um vai evoluir no seu ritmo — e construir com as próprias mãos.',6000);
+  if(n>0)mostrarEvento('🌍 '+n+' clã(s) fundado(s)! Cada um vai evoluir no seu ritmo — e construir com as próprias mãos.',6000,null,false);
 };
+function montarHistoria(){
+  const el=document.getElementById('historia-lista');if(!el)return;
+  if(!diario.length){el.innerHTML='<p>Nada aconteceu ainda. Funde um clã e a história começa.</p>';return}
+  const ordem=diario.slice().reverse(); // cronologica: do primeiro acontecimento ao ultimo
+  el.innerHTML=ordem.map(d=>'<p><span class="ano-h">Ano '+d.ano+(d.ciclo&&d.ciclo>1?' · C'+d.ciclo:'')+'</span>'+d.txt+'</p>').join('');
+  el.scrollTop=el.scrollHeight;
+}
+function abrirHistoria(){montarHistoria();document.getElementById('historia').style.display='flex'}
+document.getElementById('btn-vilas').onclick=function(){
+  const aberto=document.body.classList.toggle('vilas-abertas');
+  this.classList.toggle('ativo',aberto);
+  if(aberto)atualizarHud();
+};
+document.getElementById('btn-historia').onclick=abrirHistoria;
+document.getElementById('btn-historia-2').onclick=abrirHistoria;
+document.getElementById('historia-fechar').onclick=()=>{document.getElementById('historia').style.display='none'};
+document.getElementById('historia').addEventListener('click',e=>{if(e.target.id==='historia')e.target.style.display='none'});
 document.getElementById('btn-painel').onclick=()=>{
   const p=document.getElementById('poderes');
-  p.style.display=getComputedStyle(p).display==='none'?'flex':'none';
+  const abrir=getComputedStyle(p).display==='none';
+  p.style.display=abrir?'flex':'none';
+  document.body.classList.toggle('painel-aberto',abrir);
 };
 document.getElementById('ficha').addEventListener('click',e=>{
   if(e.target&&e.target.id==='ficha-seguir'&&selecionado){
     seguindo=selecionado;
-    mostrarEvento('📍 Seguindo '+selecionado.nome+'. Arraste o mapa ou feche a ficha pra soltar.',4000);
+    mostrarEvento('📍 Seguindo '+selecionado.nome+'. Arraste o mapa ou feche a ficha pra soltar.',4000,null,false);
   }
 });
 document.getElementById('minimapa').addEventListener('pointerdown',e=>{
@@ -2890,7 +2951,7 @@ function carregamento(){
       clearInterval(timer);
       if(tela){tela.style.opacity='0';setTimeout(()=>tela.style.display='none',650)}
       if(mundoCarregado&&pessoas.some(p=>p.vivo)){
-        mostrarEvento('💾 Bem-vindo de volta! Seu mundo foi restaurado de onde você parou. Pra recomeçar do zero: Ferramentas → 🆕 Mundo novo.',8000);
+        mostrarEvento('💾 Bem-vindo de volta! Seu mundo foi restaurado de onde você parou. Pra recomeçar do zero: Ferramentas → 🆕 Mundo novo.',8000,null,false);
       }else document.getElementById('inicio').style.display='block';
       mostrarObjetivo();
     }
@@ -3028,7 +3089,7 @@ document.getElementById('btn-limpar').onclick=()=>trocarMapa(limpar);
 document.addEventListener('keydown',e=>{
   if(e.key===' '){e.preventDefault();velocidade=velocidade===0?1:0}
   else if(e.key==='1')velocidade=1;else if(e.key==='2')velocidade=4;else if(e.key==='3')velocidade=16;
-  else if(e.key==='Escape'){poderArmado=null;fecharFicha();document.getElementById('almanaque').style.display='none';document.querySelectorAll('#poderes button').forEach(b=>b.classList.remove('ativo'))}
+  else if(e.key==='Escape'){poderArmado=null;fecharFicha();document.getElementById('almanaque').style.display='none';document.getElementById('historia').style.display='none';document.querySelectorAll('#poderes button').forEach(b=>b.classList.remove('ativo'))}
   else if(e.key==='+'||e.key==='=')aplicarZoom(1.15,larguraTela()/2,alturaTela()/2);
   else if(e.key==='-')aplicarZoom(0.87,larguraTela()/2,alturaTela()/2);
   document.querySelectorAll('#hud button').forEach(x=>x.classList.toggle('ativo',Number(x.dataset.vel)===velocidade));
