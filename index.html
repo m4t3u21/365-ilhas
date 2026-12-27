@@ -69,6 +69,7 @@ function gerarAleatorio(){
     mapa[y*LARG+x]=definirPorAltura(h);
     variacao[y*LARG+x]=ruido(x,y,s+50);
   }
+  garantirPraia();
   centralizar();
 }
 // Mapa de Angra: continente em faixa no topo, Ilha Grande embaixo, canal no meio.
@@ -103,12 +104,29 @@ function gerarAngra(){
     mapa[y*LARG+x]=definirPorAltura(h);
     variacao[y*LARG+x]=ruido(x,y,s+50);
   }
+  garantirPraia();
   centralizar();
 }
 function limpar(){
   mapaTravado=false;atualizarBarra();
   for(let i=0;i<mapa.length;i++){mapa[i]=0;variacao[i]=Math.random()}
   centralizar();
+}
+function garantirPraia(){
+  const copia=new Uint8Array(mapa);
+  for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+    const i=y*LARG+x,t=copia[i];
+    let vizinhoMar=false,vizinhoTerra=false;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(nx<0||ny<0||nx>=LARG||ny>=ALT)continue;
+      const nt=copia[ny*LARG+nx];
+      if(nt<=1)vizinhoMar=true;
+      if(nt>=2)vizinhoTerra=true;
+    }
+    if((t===3||t===4)&&vizinhoMar)mapa[i]=2;       // beira do mar é praia
+    if(t===0&&vizinhoTerra)mapa[i]=1;              // encostou na terra, é raso
+  }
 }
 function centralizar(){
   zoom=Math.min(canvas.width/(LARG*TILE),canvas.height/(ALT*TILE))*1.02;
@@ -149,12 +167,22 @@ function desenhar(){
       ctx.fillStyle=tipo<=1?'rgba(0,0,0,0.12)':'rgba(255,255,230,0.12)';
       ctx.fillRect(px+n2*t*0.8,py+n1*t*0.8,Math.max(1,t*0.12),Math.max(1,t*0.12));
     }
-    // brilho animado na água: reflexos que se movem devagar
-    if(tipo<=1&&t>=7){
-      const onda=Math.sin(tempo*1.4+(x+y)*0.55+v*6.28);
-      if(onda>0.82){
-        ctx.fillStyle=`rgba(255,255,255,${(onda-0.82)*1.6})`;
-        ctx.fillRect(px+t*0.15,py+t*0.48,t*0.7,Math.max(1,t*0.09));
+    // água viva: a cor ondula e cristas de onda viajam pela superfície
+    if(tipo<=1){
+      const ondulacao=Math.sin(tempo*1.8+x*0.45+y*0.30+v*3.0);
+      ctx.fillStyle=ondulacao>0?`rgba(120,220,255,${ondulacao*0.13})`:`rgba(0,30,70,${-ondulacao*0.13})`;
+      ctx.fillRect(px,py,t+1,t+1);
+      if(t>=7){
+        const crista=Math.sin(tempo*2.6-(x*0.8+y*0.45)+v*4.0);
+        if(crista>0.86){
+          ctx.fillStyle=`rgba(255,255,255,${(crista-0.86)*3.2})`;
+          ctx.fillRect(px+t*0.1,py+t*0.46,t*0.8,Math.max(1,t*0.10));
+        }
+        const crista2=Math.sin(tempo*2.6-(x*0.8+y*0.45)+2.4+v*4.0);
+        if(crista2>0.90){
+          ctx.fillStyle=`rgba(255,255,255,${(crista2-0.90)*2.4})`;
+          ctx.fillRect(px+t*0.25,py+t*0.72,t*0.5,Math.max(1,t*0.08));
+        }
       }
     }
     // espuma na beira: areia/grama encostando no mar raso ganha brilho; mar raso encostando na areia ganha espuma animada
@@ -169,10 +197,21 @@ function desenhar(){
         ctx.fillRect(px+t*0.2,py+t*0.45,t*0.6,Math.max(1,t*0.08));
       }
     }
-    // sombra suave: tile mais alto projeta sombra no de baixo
-    if(y<ALT-1&&mapa[i+LARG]<tipo&&tipo>=3){
-      ctx.fillStyle='rgba(0,0,0,0.18)';
-      ctx.fillRect(px,py+t*0.82,t+1,t*0.18);
+    // sombra do relevo: terreno alto projeta sombra pra baixo e pra direita (sol de fim de tarde)
+    if(tipo>=4){
+      if(y<ALT-1&&mapa[i+LARG]<tipo){
+        ctx.fillStyle='rgba(20,40,20,0.28)';
+        ctx.fillRect(px,py+t*0.78,t+1,t*0.22);
+      }
+      if(x<LARG-1&&mapa[i+1]<tipo){
+        ctx.fillStyle='rgba(20,40,20,0.20)';
+        ctx.fillRect(px+t*0.80,py,t*0.20,t+1);
+      }
+    }
+    // sombra dentro da floresta: chão mais escuro entre as árvores
+    if(tipo===4){
+      ctx.fillStyle='rgba(10,50,20,0.22)';
+      ctx.fillRect(px,py,t+1,t+1);
     }
     // detalhes por terreno quando o zoom permite
     if(t>=9){
@@ -213,6 +252,16 @@ function desenhar(){
         ctx.fillRect(px+t*0.4,py+t*0.45,Math.max(2,t*0.2),Math.max(1,t*0.1));
       }
     }
+  }
+  // sombras de nuvem passeando sobre o mapa
+  for(let n=0;n<5;n++){
+    const nx=((tempo*14+n*520)%(canvas.width+700))-350;
+    const ny=(n*197)%Math.max(200,canvas.height-160)+40+Math.sin(tempo*0.3+n)*24;
+    const grad=ctx.createRadialGradient(nx,ny,10,nx,ny,190);
+    grad.addColorStop(0,'rgba(10,30,50,0.20)');
+    grad.addColorStop(1,'rgba(10,30,50,0)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();ctx.ellipse(nx,ny,220,95,0,0,6.29);ctx.fill();
   }
   requestAnimationFrame(desenhar);
 }
