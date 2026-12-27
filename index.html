@@ -91,7 +91,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v35</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v36</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -876,10 +876,10 @@ function alvoComida(p){
 }
 
 // ===== OBRA DE VERDADE: cortar árvore -> carregar madeira -> construir por etapas =====
-const CUSTO_CASA=[6,8,12,20,14,16,24,24]; // troncos por era
+const CUSTO_CASA=[5,6,9,15,11,13,18,18]; // troncos por era
 const ESCALA_CASA=[0.85,1,1.25,2.3,1.35,1.9,2.7,2.3]; // castelo e prédio ENORMES
 function casasDoCla(cla){return casas.filter(c=>c.cla===cla)}
-function capacidadeCla(cla){return casasDoCla(cla).filter(c=>c.pronta).reduce((s,c)=>s+4+(c.era>=3?4:0)+(c.era>=6?10:0),0)}
+function capacidadeCla(cla){return casasDoCla(cla).filter(c=>c.pronta).reduce((s,c)=>s+6+(c.era>=3?5:0)+(c.era>=6?12:0),0)}
 function loteLivre(cla){
   const popL=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   for(let tent=0;tent<160;tent++){
@@ -907,7 +907,7 @@ function obraAtual(cla){
   // reforma gradual: uma casa antiga por vez entra em obra (as outras seguem abrigando)
   const antiga=casasDoCla(cla).find(c=>c.pronta&&c.era<cla.era);
   const popAtual=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
-  if(antiga&&capacidadeCla(cla)>=popAtual){
+  if(antiga&&capacidadeCla(cla)>=popAtual+8){
     antiga.eraAlvo=cla.era;antiga.pronta=false;antiga.progresso=45;antiga.madeira=0;antiga.custo=CUSTO_CASA[cla.era];
     return antiga;
   }
@@ -937,7 +937,7 @@ function trabalharNaObra(p){
   const obra=obraAtual(p.cla);
   if(!obra)return false;
   const naObra=pessoas.filter(o=>o.vivo&&o!==p&&o.tarefa&&o.tarefa.obra===obra).length;
-  if(naObra>=3)return false; // no máximo 3 trabalhadores por obra
+  if(naObra>=5)return false; // até 5 trabalhadores por obra
   p.tarefa={obra:obra};
   const aCaminho=pessoas.filter(o=>o.vivo&&o.cla===p.cla&&o!==p&&o.carregando==='madeira').length;
   if(obra.madeira+aCaminho<obra.custo){
@@ -1393,15 +1393,15 @@ function atualizarSim(dt){
   // nascimento por clã, respeitando o teto das casas dele (nenhum clã monopoliza o mapa)
   for(const cla of clas){
     const popCla=vivos.filter(p=>p.cla===cla).length;
-    if(popCla<2||popCla>=capacidadeCla(cla)+2||vivos.length>=118)continue;
-    if(Math.random()>=passo*(0.085+((cla.comida||0)>60?0.07:0)))continue; // estoque cheio = família cresce
+    if(popCla<2||popCla>=capacidadeCla(cla)+4||vivos.length>=132)continue;
+    if(Math.random()>=passo*(0.16+((cla.comida||0)>60?0.10:0)))continue; // estoque cheio = família cresce
     const adultos=vivos.filter(p=>p.cla===cla&&p.idade>=18&&p.idade<48&&p.fome>35);
     if(adultos.length>=2){
       const pai=adultos[Math.floor(Math.random()*adultos.length)];let mae=adultos[Math.floor(Math.random()*adultos.length)];if(mae===pai)mae=adultos[(adultos.indexOf(pai)+1)%adultos.length];
       criarPessoa(cla,pai.x,pai.y,pai,mae);
     }
   }
-  if(clas.length&&vivos.length<10&&Math.random()<passo*0.02){
+  if(clas.length&&vivos.length<24&&Math.random()<passo*0.03){
     const cla=clas[Math.floor(Math.random()*clas.length)];
     const praia=tilePerto(cla.cx/LARG,cla.cy/ALT,16);const pos=terraEm(praia.x,praia.y)?praia:{x:cla.cx,y:cla.cy};
     for(let k=0;k<6;k++)criarPessoa(cla,pos.x+(Math.random()-0.5)*3,pos.y+(Math.random()-0.5)*3);
@@ -1412,8 +1412,8 @@ function atualizarSim(dt){
   if(Math.random()<passo*0.01&&clas.length>=2){
     const pops=clas.map(c=>({c:c,pop:vivos.filter(p=>p.cla===c).length})).sort((a,b)=>a.pop-b.pop);
     const menor=pops[0],maior=pops[pops.length-1];
-    if(menor.pop<5&&maior.pop>22){
-      const migrantes=vivos.filter(p=>p.cla===maior.c&&p.idade>=16&&p.idade<45).slice(0,4);
+    if(menor.pop<7&&maior.pop>15){
+      const migrantes=vivos.filter(p=>p.cla===maior.c&&p.idade>=16&&p.idade<45).slice(0,5);
       for(const m of migrantes){m.cla=menor.c;m.tarefa=null;m.estado='migrando';m.tx=menor.c.cx+(Math.random()-0.5)*4;m.ty=menor.c.cy+(Math.random()-0.5)*4}
       if(migrantes.length){elegerLider(menor.c);mostrarEvento('🧳 Uma família do '+maior.c.nome+' migrou para repovoar o '+menor.c.nome+'.',6000)}
     }
