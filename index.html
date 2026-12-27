@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v11</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:11px;opacity:.75">v12</span></h1><p>Fase 1 — o mundo · arraste com dois dedos / botão direito pra navegar, pinça ou roda pra zoom</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -41,7 +41,7 @@ let camX=0,camY=0,zoom=1,tempo=0;
 let mapaTravado=true;
 let profundidade=new Float32Array(240*150); // distância do mar até a terra, pra fundura gradual // no mapa de Angra o terreno não pode ser pintado
 
-function redimensionar(){canvas.width=innerWidth;canvas.height=innerHeight}
+function redimensionar(){canvas.width=innerWidth;canvas.height=innerHeight;if(zoom<zoomMinimo())centralizar()}
 addEventListener('resize',redimensionar);redimensionar();
 
 function ruido(x,y,semente){
@@ -178,7 +178,7 @@ const CORES={
   2:['#eedaa4','#f1dfab','#ead69d'],
   3:['#74c44f','#78c853','#70c04b'],
   4:['#43963f','#469c42','#40923c'],
-  5:['#8d867b','#918a7f','#898277'],
+  5:['#7d8f72','#849778','#76886c'],
   6:['#f6f8f8','#fbfcfc','#f1f5f5']
 };
 // terreno pré-desenhado pequeno e ampliado com suavização: a costa perde o quadradão
@@ -317,7 +317,7 @@ function desenhar(){
       if(d<=3.5&&(tipo<=1||tipo===2)){
         const ciclo=Math.sin(tempo*1.15+d*1.05);
         const espuma=Math.max(0,ciclo-0.5)/0.5;
-        a=Math.max(a,espuma*150);
+        a=Math.max(a,espuma*95);
         if(tipo===2){
           const molhada=Math.max(0,Math.sin(tempo*1.15-0.9)-0.35)/0.65;
           if(molhada*72>a){r=170;g=128;b=78;a=molhada*72}
