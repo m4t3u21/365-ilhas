@@ -205,7 +205,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v69</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v70</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -859,6 +859,82 @@ const CLAS_BASE=[
 let pessoas=[],clas=[],casas=[],obras=[],efeitos=[],particulas=[],animais=[],barcos=[],tocos=[];
 let territorio=new Int16Array(LARG*ALT).fill(-1),territorioForca=new Float32Array(LARG*ALT);
 let usoSolo=new Uint8Array(LARG*ALT),crescimento=new Uint8Array(LARG*ALT); // 1 roça,2 estrada,3 clareira/quintal,4 queimado
+
+// ===== v70: GRADE ESPACIAL (spatial hash) reutilizável =====
+// Consultas de proximidade (pessoas, animais, casas, obras) sem varrer o
+// mundo inteiro: cada objeto mora numa célula; a busca só olha as células
+// do raio pedido (+1 célula de margem, porque quem anda pode ter cruzado a
+// borda da célula desde a última reconstrução — a distância final é sempre
+// conferida na posição ATUAL do objeto, então nunca volta resultado stale).
+// Reconstruída a cada passo da simulação e sob demanda (toque/controle);
+// objetos novos entram na hora via inserir(), sem esperar o próximo passo.
+function criarGradeEspacial(tamanhoCelula){
+  const cel=tamanhoCelula||8;
+  const grade={cel:cel,baldes:new Map(),total:0,consultas:0,candidatos:0,
+    chave(cx,cy){return cx*1000+cy},
+    limpar(){this.baldes.clear();this.total=0},
+    inserir(o){
+      if(!o||!isFinite(o.x)||!isFinite(o.y))return;
+      const k=this.chave(Math.floor(o.x/cel),Math.floor(o.y/cel));
+      let b=this.baldes.get(k);if(!b){b=[];this.baldes.set(k,b)}
+      b.push(o);this.total++;
+    },
+    reconstruir(lista){
+      this.limpar();
+      for(const o of lista)if(o&&(o.vivo===undefined||o.vivo))this.inserir(o);
+      return this;
+    },
+    // chama fn(o,dist) pra cada objeto dentro do raio; fn pode devolver
+    // false pra parar cedo. Devolve quantos foram encontrados.
+    emRaio(x,y,raio,fn){
+      this.consultas++;
+      const r=Math.max(0,raio),margem=cel; // margem anti-stale de movimento
+      const cx0=Math.floor((x-r-margem)/cel),cx1=Math.floor((x+r+margem)/cel);
+      const cy0=Math.floor((y-r-margem)/cel),cy1=Math.floor((y+r+margem)/cel);
+      let achados=0;
+      for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){
+        const b=this.baldes.get(this.chave(cx,cy));if(!b)continue;
+        for(const o of b){
+          this.candidatos++;
+          const d=Math.hypot(o.x-x,o.y-y);
+          if(d<=r){achados++;if(fn(o,d)===false)return achados}
+        }
+      }
+      return achados;
+    },
+    algumEmRaio(x,y,raio,pred){
+      let achou=false;
+      this.emRaio(x,y,raio,o=>{if(!pred||pred(o)){achou=true;return false}});
+      return achou;
+    },
+    maisPerto(x,y,raioMax,pred){
+      let melhor=null,md=1e9;
+      this.emRaio(x,y,raioMax,(o,d)=>{if(d<md&&(!pred||pred(o))){md=d;melhor=o}});
+      return melhor?{obj:melhor,dist:md}:null;
+    }
+  };
+  return grade;
+}
+const gradePessoas=criarGradeEspacial(8);
+const gradeAnimais=criarGradeEspacial(8);
+const gradeCasas=criarGradeEspacial(10);
+const gradeObras=criarGradeEspacial(10);
+let mapaPessoasPorId=new Map();
+let gradeReconstrucoes=0;
+function reconstruirGrades(){
+  gradePessoas.reconstruir(pessoas);
+  gradeAnimais.reconstruir(animais);
+  gradeCasas.reconstruir(casas);
+  gradeObras.reconstruir(obras);
+  mapaPessoasPorId=new Map();
+  for(const p of pessoas)if(p&&p.id!=null)mapaPessoasPorId.set(p.id,p);
+  gradeReconstrucoes++;
+}
+function garantirGrades(){
+  // grades vazias com mundo povoado (load, teste, primeiro toque): reconstrói
+  if((pessoas.length&&gradePessoas.total===0)||(animais.length&&gradeAnimais.total===0)
+     ||(casas.length&&gradeCasas.total===0))reconstruirGrades();
+}
 let bioma=new Uint8Array(LARG*ALT); // v63: 1 manguezal, 2 restinga, 3 coral
 let mineral=new Uint8Array(LARG*ALT),mineralQtd=new Uint8Array(LARG*ALT); // 1 ferro 2 cobre 3 ouro 4 diamante
 const MINERAIS={ferro:{id:1,nome:'Ferro',icone:'⛏',cor:'#b08968',peso:1,preco:2},cobre:{id:2,nome:'Cobre',icone:'🟠',cor:'#e07b39',peso:2,preco:4},ouro:{id:3,nome:'Ouro',icone:'🟡',cor:'#FFD166',peso:6,preco:12},diamante:{id:4,nome:'Diamante',icone:'💎',cor:'#9be8ff',peso:16,preco:34}};
@@ -1112,18 +1188,35 @@ function estadoMare(){
 function safraTainha(){const m=mesAtual();return m>=5&&m<=7} // maio–julho: cardumes migrando do sul
 function fatorPescaAtual(x,y){
   let f=estadoMare().fatorPesca;
-  if(safraTainha()&&x!=null&&animais.some(a=>a.vivo&&a.especie==='tainha'&&Math.hypot(a.x-x,a.y-y)<13))f*=1.8;
+  if(safraTainha()&&x!=null){garantirGrades();if(gradeAnimais.algumEmRaio(x,y,13,a=>a.vivo&&a.especie==='tainha'))f*=1.8}
   return f;
 }
 function garantirFocos(cla){if(!cla.focos||typeof cla.focos!=='object')cla.focos={};if(!Array.isArray(cla.escolhasEra))cla.escolhasEra=[];return cla.focos}
 function bonusFoco(cla,chave){if(!cla)return 1;const n=Math.min(6,(garantirFocos(cla)[chave]||0));
   return 1+n*(chave==='ciencia'?0.15:chave==='militar'?0.18:0.16)}
 function focoNome(chave){const f=FOCOS.find(x=>x.chave===chave);return f?(f.icone+' '+f.nome):chave}
-function pessoaPorId(id){return id==null?null:(pessoas.find(p=>p.id===id)||null)}
-function saoParentes(a,b){ // pai/mae/filho/irmao nunca viram parceiros nem pais juntos
+function pessoaPorId(id){
+  if(id==null)return null;
+  const doMapa=mapaPessoasPorId.get(id);
+  if(doMapa&&doMapa.id===id)return doMapa;
+  const achada=pessoas.find(p=>p.id===id)||null; // recém-nascido/migrado ainda fora do mapa
+  if(achada)mapaPessoasPorId.set(id,achada);
+  return achada;
+}
+function saoParentes(a,b){ // família próxima nunca vira parceiro nem pais juntos
   if(!a||!b||a===b)return true;
-  return a.id===b.paiId||a.id===b.maeId||b.id===a.paiId||b.id===a.maeId
-    ||(a.paiId!=null&&a.paiId===b.paiId)||(a.maeId!=null&&a.maeId===b.maeId);
+  if(a.id===b.paiId||a.id===b.maeId||b.id===a.paiId||b.id===a.maeId
+    ||(a.paiId!=null&&a.paiId===b.paiId)||(a.maeId!=null&&a.maeId===b.maeId))return true;
+  // tio/sobrinho e primos, quando os avós estão registrados
+  const avos=p=>{const s=new Set();
+    for(const id of [p.paiId,p.maeId]){const pai=id!=null?pessoaPorId(id):null;
+      if(pai){if(pai.paiId!=null)s.add(pai.paiId);if(pai.maeId!=null)s.add(pai.maeId)}}
+    return s};
+  const avA=avos(a),avB=avos(b);
+  if(avA.has(b.id)||avB.has(a.id))return true; // avô/neto
+  if(avA.has(b.paiId)||avA.has(b.maeId)||avB.has(a.paiId)||avB.has(a.maeId))return true; // tio/sobrinho
+  for(const id of avA)if(avB.has(id))return true; // primos
+  return false;
 }
 function garantirRelacoesPessoa(p){
   if(!Array.isArray(p.amigos))p.amigos=[];if(!Array.isArray(p.rivais))p.rivais=[];
@@ -1149,6 +1242,7 @@ function ligarRelacao(a,b,tipo){
   return true;
 }
 function aoMorrer(p,motivo){
+  if(p.gestacao)p.gestacao=null; // gestação não sobrevive à mãe, nem duplica em outro corpo
   if(controlado===p){ // morreu nas mãos do jogador: controle acaba com aviso
     p._eraControlado=true;controlado=null;seguindo=null;
     document.body.classList.remove('controlando');
@@ -1173,7 +1267,7 @@ function aoMorrer(p,motivo){
 }
 function aplicarLei(chave,valor){
   garantirLeis();leis[chave]=!!valor;
-  if(chave==='guerra'&&!leis.guerra){guerra=null;projeteis=[];tensao=Math.min(tensao,18);avisosTensao={};
+  if(chave==='guerra'&&!leis.guerra){guerra=null;projeteis=[];tirosNavais=[];cancelarCampanha('a lei da guerra foi desligada');tensao=Math.min(tensao,18);avisosTensao={};
     for(const p of pessoas)if(p.vivo&&/lutando|atirando|guerreando/.test(p.estado)){p.estado='voltando pra casa';p.tx=p.cla.cx;p.ty=p.cla.cy;p.espera=0}}
   if(chave==='doenca'&&!leis.doenca)for(const p of pessoas)p.doente=0;
   if(chave==='incendios'&&!leis.incendios)fogos.clear();
@@ -1265,13 +1359,24 @@ function atualizarEscolhasEra(passo){
 function atualizarRelacoes(passo){
   relogioRelacoes-=passo;if(relogioRelacoes>0)return;relogioRelacoes=2.5;
   const vivos=pessoas.filter(p=>p.vivo);if(vivos.length<2)return;
-  for(let k=0;k<16;k++){
-    const p=vivos[Math.floor(Math.random()*vivos.length)];garantirRelacoesPessoa(p);
-    let perto=null,md=1e9;
-    for(const o of vivos){if(o===p||o.cla!==p.cla)continue;const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<md){md=d;perto=o}}
-    if(!perto||md>8)continue;garantirRelacoesPessoa(perto);
+  // solteiros adultos têm amostra própria: sem isso a segunda geração
+  // nunca forma casal (só encontra pai/mãe/irmão por perto) e a vila estagna
+  const solteiros=vivos.filter(p=>p.idade>=18&&!pessoaPorId(p.parceiroId)&&p!==controlado&&!p._viagemId);
+  for(let k=0;k<20;k++){
+    const buscaCasal=k<10&&solteiros.length>=2;
+    const p=buscaCasal?solteiros[Math.floor(Math.random()*solteiros.length)]
+      :vivos[Math.floor(Math.random()*vivos.length)];garantirRelacoesPessoa(p);
+    garantirGrades();
+    const achadoRel=buscaCasal
+      ?gradePessoas.maisPerto(p.x,p.y,15,o=>o!==p&&o.vivo&&o.cla===p.cla&&o.idade>=18
+        &&!pessoaPorId(o.parceiroId)&&o!==controlado&&!o._viagemId&&!saoParentes(p,o)&&Math.abs(o.idade-p.idade)<=20)
+      :gradePessoas.maisPerto(p.x,p.y,8,o=>o!==p&&o.vivo&&o.cla===p.cla);
+    let perto=achadoRel?achadoRel.obj:null,md=achadoRel?achadoRel.dist:1e9;
+    if(!perto||md>(buscaCasal?15:8))continue;garantirRelacoesPessoa(perto);
     const afinidade=1-(Math.abs(p.sociavel-perto.sociavel)+Math.abs(p.curiosidade-perto.curiosidade))/2;
-    if(p!==controlado&&perto!==controlado&&p.idade>=18&&perto.idade>=18&&!saoParentes(p,perto)&&!pessoaPorId(p.parceiroId)&&!pessoaPorId(perto.parceiroId)&&afinidade>0.55&&Math.random()<0.3){
+    garantirPessoaV70(p);garantirPessoaV70(perto);
+    const chanceCasal=(p.femea!==perto.femea)?0.44:0.09; // maioria forma família com filhos, sem proibir ninguém
+    if(p!==controlado&&perto!==controlado&&!p._viagemId&&!perto._viagemId&&p.idade>=18&&perto.idade>=18&&!saoParentes(p,perto)&&!pessoaPorId(p.parceiroId)&&!pessoaPorId(perto.parceiroId)&&afinidade>(buscaCasal?0.34:0.52)&&Math.random()<chanceCasal){
       p.parceiroId=perto.id;perto.parceiroId=p.id;p.parceiroFalecido=null;perto.parceiroFalecido=null;
       p.social=Math.min(100,p.social+25);perto.social=Math.min(100,perto.social+25);
       continue;
@@ -1598,23 +1703,25 @@ function criarPessoa(cla,x,y,pai,mae){
   const talento=talentoNovo(pai,mae);
   const oficio=oficioAprendido(cla,pai,mae);
   const p={
-    id:proximaPessoaId++,nome:novoNome(),sobrenome:sobrenomeNovo(pai,mae),cla:cla,x:x,y:y,tx:x,ty:y,idade:pai?0:16+Math.random()*22,
+    id:proximaPessoaId++,nome:novoNome(),sobrenome:sobrenomeNovo(pai,mae),cla:cla,x:x,y:y,tx:x,ty:y,idade:(pai||mae)?0:17+Math.random()*17,
     fome:70+Math.random()*30,energia:70+Math.random()*30,social:50+Math.random()*50,
-    coragem:pai?mistura(pai.coragem,mae.coragem):Math.random(),
-    preguica:pai?mistura(pai.preguica,mae.preguica):Math.random(),
-    sociavel:pai?mistura(pai.sociavel,mae.sociavel):Math.random(),
-    curiosidade:pai?mistura(pai.curiosidade,mae.curiosidade):Math.random(),
+    coragem:(pai&&mae)?mistura(pai.coragem,mae.coragem):Math.random(),
+    preguica:(pai&&mae)?mistura(pai.preguica,mae.preguica):Math.random(),
+    sociavel:(pai&&mae)?mistura(pai.sociavel,mae.sociavel):Math.random(),
+    curiosidade:(pai&&mae)?mistura(pai.curiosidade,mae.curiosidade):Math.random(),
     // inteligência e longevidade nascem dos genes (era e sorte só temperam)
     inteligencia:Math.min(100,Math.round(14+(cla.era||0)*10+herdado.genes.inteligencia*0.45+Math.random()*10+(temTalento({talento:talento},'sábio')?6:0))),
     vidaMax:Math.round(60+herdado.genes.saude*0.46+Math.random()*8),
     genes:herdado.genes,heranca:herdado.heranca,hpMax:hpMaxDeGenes(herdado.genes),
     oficioFamilia:oficio?oficio.oficio:null,oficioDe:oficio?oficio.de:null,eraOficio:oficio?oficio.era:null,
     pele:['#8d5524','#a9713f','#c68642','#e0ac69','#f1c27d'][Math.floor(Math.random()*5)],
-    estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,lider:false,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:hpMaxDeGenes(herdado.genes),profissao:'coletor',embarcado:false,dir:1,sangrando:0,talento:talento,feitos:0,fe:30+Math.random()*40,missoes:null,missoesFeitas:0,paiId:pai?pai.id:null,maeId:mae?mae.id:null,paiNome:pai?pai.nome:null,maeNome:mae?mae.nome:null,parceiroId:null,parceiroFalecido:null,amigos:[],rivais:[],luto:0
+    estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,lider:false,vivo:true,tarefa:null,carregando:null,acaoTempo:0,hp:hpMaxDeGenes(herdado.genes),profissao:'coletor',embarcado:false,dir:1,sangrando:0,talento:talento,feitos:0,fe:30+Math.random()*40,missoes:null,missoesFeitas:0,paiId:pai?pai.id:null,maeId:mae?mae.id:null,paiNome:pai?pai.nome:null,maeNome:mae?mae.nome:null,parceiroId:null,parceiroFalecido:null,amigos:[],rivais:[],luto:0,
+    femea:Math.random()<0.5,gestacao:null,cooldownFilho:0,filhosTotal:0
   };
   if(!terraEm(p.x,p.y)){const t=tilePerto(p.x/LARG,p.y/ALT,20);p.x=t.x;p.y=t.y;p.tx=t.x;p.ty=t.y}
   p.casaId=(pai&&pai.casaId)||(mae&&mae.casaId)||null;
-  pessoas.push(p);
+  pessoas.push(p);gradePessoas.inserir(p);mapaPessoasPorId.set(p.id,p);
+  if(pai)pai.filhosTotal=(pai.filhosTotal||0)+1;if(mae)mae.filhosTotal=(mae.filhosTotal||0)+1;
   if(pai&&mae){garantirRelacoesPessoa(pai);garantirRelacoesPessoa(mae);if(!saoParentes(pai,mae)&&!pessoaPorId(pai.parceiroId)&&!pessoaPorId(mae.parceiroId)){pai.parceiroId=mae.id;mae.parceiroId=pai.id}}
   if(pai&&mae&&talento&&(talento.includes(' e ')||(!temTalento(pai,talento)&&!temTalento(mae,talento))))
     registrarHistoria('✨ Nasceu '+nomeCompleto(p)+' com talento '+(talento.includes(' e ')?'combinado dos pais':'raro, mutação da família')+': '+talento+'.');
@@ -1756,7 +1863,7 @@ function novoCla(nome,cor,x,y){
     if(melhor){x=melhor[0];y=melhor[1]}
   }
   const ritmo=RITMOS[Math.floor(Math.random()*RITMOS.length)]*(0.85+Math.random()*0.3);
-  const cla={nome:nome,cor:cor,cx:x,cy:y,lider:null,ritmo:ritmo,ritmoReproducao:0.55+Math.random()*1.35,progresso:0,era:0,madeira:0,comida:0,fogueira:false,cultura:culturaNova(),focos:{},escolhasEra:[],focoAtual:null,lixo:0,renda:0,praia:null,minerais:{ferro:0,cobre:0,ouro:0,diamante:0}};
+  const cla={nome:nome,cor:cor,cx:x,cy:y,lider:null,ritmo:ritmo,ritmoReproducao:0.55+Math.random()*1.35,progresso:0,era:0,madeira:0,comida:0,fogueira:false,cultura:culturaNova(),focos:{},escolhasEra:[],focoAtual:null,lixo:0,renda:0,praia:null,minerais:{ferro:0,cobre:0,ouro:0,diamante:0},bairros:[],conhecimento:null};
   lancarBarcos(cla,2);
   return cla;
 }
@@ -1783,6 +1890,15 @@ function claPertoOuNovo(x,y){
   const cla=novoCla(regiaoNome(x,y),cores[clas.length%cores.length],x,y);
   clas.push(cla);return cla;
 }
+function formarCasaisFundadores(cla){
+  // povo fundador chega em famílias: alguns casais já formados (sem parentesco)
+  const solteiros=pessoas.filter(p=>p.vivo&&p.cla===cla&&p.idade>=18&&!p.parceiroId);
+  for(const a of solteiros){
+    if(a.parceiroId)continue;
+    const b=solteiros.find(o=>o!==a&&!o.parceiroId&&o.femea!==a.femea&&!saoParentes(a,o));
+    if(b&&Math.random()<0.85){a.parceiroId=b.id;b.parceiroId=a.id}
+  }
+}
 function povoarAngra(){
   let fundados=0;
   for(const b of CLAS_BASE){
@@ -1792,6 +1908,7 @@ function povoarAngra(){
     fundados++;
     const cla=novoCla(b.nome,b.cor,c.x,c.y);clas.push(cla);
     for(let k=0;k<9;k++){const pos=tilePerto(cla.cx/LARG,cla.cy/ALT,10);criarPessoa(cla,pos.x+(Math.random()-0.5)*3,pos.y+(Math.random()-0.5)*3)}
+    formarCasaisFundadores(cla);
     elegerLider(cla,true);
     registrarHistoria('🏕 '+cla.nome+' foi fundado'+(cla.lider?', liderado por '+cla.lider.nome+' ('+ERAS[0].titulo+')':'')+'.');
   }
@@ -1820,7 +1937,7 @@ function criarAnimal(especie,x,y,filhote){
     idade:filhote?0:Math.random()*e.vida*0.55,
     vidaMax:e.vida*(0.75+Math.random()*0.55),
     femea:Math.random()<0.5,criaEspera:Math.random()*20};
-  animais.push(a);return a;
+  animais.push(a);gradeAnimais.inserir(a);return a;
 }
 function animaisSelvagens(){
   const tentativas=[['capivara',12],['macaco',9],['passaro',9],['tartaruga',6],['robalo',8],['sardinha',22],['tainha',safraTainha()?18:2],['baiacu',5],['garca',7],['jacare',4],['preguica',6]];
@@ -1838,13 +1955,14 @@ function reiniciarSim(){
   recordes={maiorPop:0,conquistas:0,guerras:0};
   territorio.fill(-1);territorioForca.fill(0);usoSolo.fill(0);crescimento.fill(0);totalRocas=0;fogos.clear();projeteis=[];veiculos=[];
   pessoas=[];clas=[];casas=[];obras=[];efeitos=[];particulas=[];animais=[];tocos=[];bioma.fill(0);gerarBiomasNaturais();gerarMineraisNaturais();relogioNarrador=42;decisaoAtual=null;const _dec=document.getElementById('decisao');if(_dec)_dec.style.display='none';objetivoEtapa=0;objetivosFeitos=new Set();voos=[];mostrarObjetivo();ano=0;eraAtual=0;tensao=0;guerra=null;selecionado=null;horaDia=9;diario=[];seguindo=null;controlado=null;document.body.classList.remove('controlando');poderArmado=null;avisosTensao={};historicoPop=[];aliancas=[];
-  barcos=[];turistas=[];escolhasPendentes=[];calendario=0;safraAnoAnunciado=-1;safraFimAnunciado=-1;garantirLeis();const _pesq=document.getElementById('pesquisa');if(_pesq)_pesq.style.display='none';
+  barcos=[];turistas=[];escolhasPendentes=[];expedicoes=[];naviosGuerra=[];tirosNavais=[];campanha=null;calendario=0;safraAnoAnunciado=-1;safraFimAnunciado=-1;garantirLeis();const _pesq=document.getElementById('pesquisa');if(_pesq)_pesq.style.display='none';
   for(let k=0;k<5;k++){
     let pos=null,guard=0;
     while(!pos&&guard++<400){const x=8+Math.random()*(LARG-16),y=8+Math.random()*(ALT-16);if(mapa[Math.floor(y)*LARG+Math.floor(x)]<=1)pos={x:x,y:y}}
     if(pos)barcos.push({x:pos.x,y:pos.y,ang:Math.random()*6.28,vel:0.6+Math.random()*0.7,cor:['#e74c3c','#f5f0e1','#2980b9','#f39c12'][k%4],cla:null,era:0});
   }
   animaisSelvagens();
+  reconstruirGrades(); // grade do mundo anterior não vaza fantasma pro novo
   atualizarHud();montarAlmanaque();atualizarHudControle();
   const f=document.getElementById('ficha');if(f)f.style.display='none';atualizarHudMissoes();
 }
@@ -1952,7 +2070,7 @@ function atualizarHud(){
   const faixa=document.getElementById('faixa-clas');
   if(faixa){
     const vivos=clas.filter(c=>pessoas.some(x=>x.cla===c&&x.vivo));
-    const chave=vivos.map(c=>c.nome+c.era+Math.floor(c.progresso/4)+pessoas.filter(x=>x.cla===c&&x.vivo).length+(c.focoAtual||'')+Math.floor((c.lixo||0)/20)+turistas.filter(t=>t.cla===c).length+Math.floor(garantirCultura(c).devocao/10)+garantirCultura(c).tradicao).join('|');
+    const chave=vivos.map(c=>c.nome+c.era+Math.floor(c.progresso/4)+pessoas.filter(x=>x.cla===c&&x.vivo).length+(c.focoAtual||'')+Math.floor((c.lixo||0)/20)+turistas.filter(t=>t.cla===c).length+Math.floor(garantirCultura(c).devocao/10)+garantirCultura(c).tradicao+garantirBairros(c).filter(b=>b.maduro).length+garantirBairros(c).filter(b=>b.colonia).length+pessoas.filter(x=>x.cla===c&&x.vivo&&x.gestacao).length+expedicoes.filter(e=>e.cla===c).length).join('|');
     if(faixa.dataset.chave!==chave){
       faixa.dataset.chave=chave;faixa.innerHTML='';
       for(const c of vivos){
@@ -1963,7 +2081,12 @@ function atualizarHud(){
         const etaSeg=prox?Math.ceil((prox.ano-c.progresso)/(0.25*c.ritmo*(0.75+Math.min(30,popC)/60)*Math.max(1,velocidade))):0;
         const etaTxt=prox?(' · ⏳'+(etaSeg>=120?Math.ceil(etaSeg/60)+'min':etaSeg+'s')):'';
         b.innerHTML='<b style="color:'+c.cor+'">●</b> '+c.nome.replace('Clã ','')+' · '+nomeEraCla(c).replace('Era ','')+etaTxt
-          +'<br>'+pessoas.filter(x=>x.cla===c&&x.vivo).length+' pessoas · '+garantirCultura(c).simbolo+' devoção '+Math.round(garantirCultura(c).devocao)+' · 🏴 '+(c.territorioTiles||0)+(c.focoAtual?' · '+focoNome(c.focoAtual):'')+((c.lixo||0)>55?' · 🗑 praia suja':(turistas.some(t=>t.cla===c)?' · 🏖 '+turistas.filter(t=>t.cla===c).length+' turistas':''))
+          +'<br>'+pessoas.filter(x=>x.cla===c&&x.vivo).length+' pessoas · '+garantirCultura(c).simbolo+' devoção '+Math.round(garantirCultura(c).devocao)+' · 🏴 '+(c.territorioTiles||0)
+          +(garantirBairros(c).some(b=>b.maduro)?' · 🏘 '+garantirBairros(c).filter(b=>b.maduro).length+' bairro(s)':'')
+          +(garantirBairros(c).some(b=>b.colonia)?' · 🏝 '+garantirBairros(c).filter(b=>b.colonia).length+' colônia(s)':'')
+          +(pessoas.some(x=>x.cla===c&&x.vivo&&x.gestacao)?' · 🤰 '+pessoas.filter(x=>x.cla===c&&x.vivo&&x.gestacao).length:'')
+          +(expedicoes.some(e=>e.cla===c)?' · ⛵ expedição':'')
+          +(c.focoAtual?' · '+focoNome(c.focoAtual):'')+((c.lixo||0)>55?' · 🗑 praia suja':(turistas.some(t=>t.cla===c)?' · 🏖 '+turistas.filter(t=>t.cla===c).length+' turistas':''))
           +'<span class="prog"><i style="width:'+Math.round(frac*100)+'%;background:'+c.cor+'"></i></span>';
         b.onclick=()=>{zoom=Math.max(zoom,0.9);camX=larguraTela()/2-c.cx*TILE*zoom;camY=alturaTela()/2-c.cy*TILE*zoom;seguindo=null};
         faixa.appendChild(b);
@@ -2017,17 +2140,19 @@ function garantirCasasFamilias(cla){
     const atual=casaPorId(p.casaId);
     if(atual&&(atual.cla!==cla||atual.ruina||!atual.pronta))p.casaId=null; // casa de outro clã/ruína não é lar
     const parceiro=pessoaPorId(p.parceiroId);
-    if(parceiro&&parceiro.vivo&&parceiro.cla===cla&&casaPorId(parceiro.casaId)&&casaPorId(parceiro.casaId).cla===cla)p.casaId=parceiro.casaId;
+    if(parceiro&&parceiro.vivo&&parceiro.cla===cla&&casaPorId(parceiro.casaId)&&casaPorId(parceiro.casaId).cla===cla
+       &&mesmoComponenteTerra(p.x,p.y,casaPorId(parceiro.casaId).x,casaPorId(parceiro.casaId).y))p.casaId=parceiro.casaId;
     if(casaPorId(p.casaId))continue;
     p.casaId=null;
     if(!prontas.length)continue;
     const pai=pessoaPorId(p.paiId),mae=pessoaPorId(p.maeId);
     const dosPais=(pai&&casaPorId(pai.casaId))||(mae&&casaPorId(mae.casaId));
-    if(dosPais&&p.idade<18){p.casaId=dosPais.id;continue}
+    if(dosPais&&p.idade<18&&mesmoComponenteTerra(p.x,p.y,dosPais.x,dosPais.y)){p.casaId=dosPais.id;continue}
     let melhor=null,bs=-1e9;
     for(const c of prontas){
       const moradores=contagemMoradores.get(c.id)||0;
       if(moradores>=capacidadeCasa(c))continue;
+      if(!mesmoComponenteTerra(p.x,p.y,c.x,c.y))continue; // casa em outra ilha não é lar de quem não atravessou
       let score=-moradores*3-Math.hypot(c.x-p.x,c.y-p.y)*0.15;
       if(c.familia&&p.sobrenome&&c.familia===p.sobrenome)score+=18; // parentela mora perto/junto
       if(dosPais&&c===dosPais)score+=8;
@@ -2037,23 +2162,48 @@ function garantirCasasFamilias(cla){
   }
   return prontas;
 }
-function familiaSemCasa(cla){
-  // casal ou filho adulto ainda na casa dos pais / sem casa: quer a própria
-  const povo=pessoas.filter(p=>p.vivo&&p.cla===cla&&p.idade>=18&&!p.desmaiado);
+function familiaSemCasa(cla,ref){
+  // casal ou filho adulto ainda na casa dos pais / sem casa: quer a própria.
+  // Prioridade pra quem está sem teto e longe do centro (bairro/colônia):
+  // é assim que o bairro ganha casas de verdade em vez de ficar no papel.
+  const povo=pessoas.filter(p=>p.vivo&&p.cla===cla&&p.idade>=18&&!p.desmaiado&&!p._viagemId
+    &&(!ref||mesmoComponenteTerra(p.x,p.y,ref.x,ref.y)));
+  let melhor=null,bs=-1e9;
   for(const p of povo){
     const casa=casaPorId(p.casaId);
     const parceiro=pessoaPorId(p.parceiroId);
     const donoDaCasa=casa?pessoaPorId(casa.donoId):null;
     const ehDono=casa&&(casa.donoId===p.id||(parceiro&&casa.donoId===parceiro.id));
-    if(!casa)return p;
-    if(!ehDono&&donoDaCasa&&(donoDaCasa.id===p.paiId||donoDaCasa.id===p.maeId)&&(parceiro||p.idade>=23))return p;
-    if(!ehDono&&(parceiro||p.idade>=25))return p; // morando de favor: quer a própria casa
+    let quer=false,score=0;
+    if(!casa){quer=true;score+=100}
+    else if(!ehDono&&donoDaCasa&&(donoDaCasa.id===p.paiId||donoDaCasa.id===p.maeId)&&(parceiro||p.idade>=23)){quer=true;score+=40}
+    else if(!ehDono&&(parceiro||p.idade>=25)){quer=true;score+=25} // morando de favor: quer a própria casa
+    if(!quer)continue;
+    score+=Math.min(45,Math.hypot(p.x-cla.cx,p.y-cla.cy)); // longe do centro = bairro/colônia esperando casa
+    if(parceiro)score+=8;
+    if(score>bs){bs=score;melhor=p}
   }
-  return null;
+  return melhor;
 }
-function loteLivre(cla){
+function loteLivre(cla,foco){
   const popL=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
-  const centros=[{x:cla.cx,y:cla.cy},...bairrosDoCla(cla)];
+  // quem vai morar manda no lote: família de colônia/bairro distante constrói
+  // perto de onde vive, não do outro lado do mar
+  let centros;
+  if(foco&&isFinite(foco.x)&&Math.hypot(foco.x-cla.cx,foco.y-cla.cy)>18){
+    const perto=bairroMaisPerto(cla,foco.x,foco.y,20);
+    centros=[perto?perto.bairro:{x:foco.x,y:foco.y}];
+  }else{
+    // centro e bairros disputam o lote: bairro com pouca casa atrai mais,
+    // pra ocupação acompanhar a fundação em vez de ficar só no nome
+    atualizarPresencaBairros(cla);
+    centros=[{x:cla.cx,y:cla.cy},{x:cla.cx,y:cla.cy}];
+    for(const b of bairrosDoCla(cla)){
+      if(!mesmoComponenteTerra(cla.cx,cla.cy,b.x,b.y))continue;
+      const peso=b.casas<2?5:(b.casas<5?3:1);
+      for(let k=0;k<peso;k++)centros.push(b);
+    }
+  }
   for(let tent=0;tent<220;tent++){
     const centro=centros[Math.floor(Math.random()*centros.length)];
     const ang=Math.random()*6.283,raio=2.5+Math.sqrt(tent)*(1.5+Math.min(5.5,popL/22)); // vila EXPANDE pelo território
@@ -2062,11 +2212,189 @@ function loteLivre(cla){
     if(!terraEm(x,y))continue;
     const tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];
     if(tipo<3||tipo>4)continue;
-    if(casas.some(c=>Math.hypot(c.x-x,c.y-y)<2.9))continue;
-    if(obras.some(c=>Math.hypot(c.x-x,c.y-y)<4.2))continue;
+    garantirGrades();
+    if(gradeCasas.algumEmRaio(x,y,2.9))continue;
+    if(gradeObras.algumEmRaio(x,y,4.2))continue;
     return{x:x,y:y};
   }
   return null;
+}
+
+// ===== v70: BAIRRO COM PRESENÇA REAL =====
+// Bairro não é ponto abstrato: tem nome, fundação, casas e moradores de
+// verdade contados ao redor dele. Só bairro ocupado (casas/moradores)
+// projeta território e só bairro maduro ganha roça própria fora do núcleo
+// residencial, com estrada ligando. Colônia além-mar é um bairro especial
+// fundado por expedição que desembarcou (nunca por sorteio à distância).
+const NOMES_BAIRRO=['Japuíba','Ribeira','Camorim','Frade','Abraão','Costeirinha','Enseada','Manguezal','Restinga','Farol','Porto Velho','Serra Alta','Praia Grande','Lagoa Azul','Pedra Branca','Mata Verde','Rio do Ouro','Ponta Negra','Ilha do Meio','Saco do Céu','Vila Nova','Alto da Serra','Beira-Mar','Canto do Rio'];
+let proximoBairroId=1;
+function nomeBairroNovo(cla){
+  const usados=new Set((cla.bairros||[]).map(b=>b.nome));
+  const livres=NOMES_BAIRRO.filter(n=>!usados.has(n));
+  if(livres.length)return livres[Math.floor(Math.random()*livres.length)];
+  return 'Bairro '+(1+(cla.bairros||[]).length);
+}
+function garantirBairro(cla,b){
+  if(!b||!isFinite(b.x)||!isFinite(b.y))return null;
+  if(b.id==null)b.id=proximoBairroId++;
+  else if(b.id>=proximoBairroId)proximoBairroId=b.id+1;
+  if(!b.nome)b.nome=nomeBairroNovo(cla);
+  if(!isFinite(b.fundadoAno))b.fundadoAno=Math.floor(ano);
+  if(!isFinite(b.casas))b.casas=0;
+  if(!isFinite(b.pop))b.pop=0;
+  if(typeof b.maduro!=='boolean')b.maduro=false;
+  if(typeof b.colonia!=='boolean')b.colonia=false;
+  if(b.zonaAgro&&!(isFinite(b.zonaAgro.x)&&isFinite(b.zonaAgro.y)&&b.zonaAgro.w>2&&b.zonaAgro.h>2))b.zonaAgro=null;
+  if(b.zonaAgro===undefined)b.zonaAgro=null;
+  return b;
+}
+function garantirBairros(cla){
+  if(!Array.isArray(cla.bairros))cla.bairros=[];
+  cla.bairros=cla.bairros.map(b=>garantirBairro(cla,b)).filter(Boolean);
+  return cla.bairros;
+}
+function mesmoComponenteTerra(x0,y0,x1,y1){
+  if(!componentesTerra)calcularComponentesTerra();
+  const a=componentesTerra[Math.max(0,Math.min(ALT-1,Math.floor(y0)))*LARG+Math.max(0,Math.min(LARG-1,Math.floor(x0)))];
+  const b=componentesTerra[Math.max(0,Math.min(ALT-1,Math.floor(y1)))*LARG+Math.max(0,Math.min(LARG-1,Math.floor(x1)))];
+  return a>=0&&a===b;
+}
+function componenteTerraEm(x,y){
+  if(!componentesTerra)calcularComponentesTerra();
+  const tx=Math.floor(x),ty=Math.floor(y);
+  if(tx<0||ty<0||tx>=LARG||ty>=ALT)return -1;
+  return componentesTerra[ty*LARG+tx];
+}
+// presença real ao redor de um ponto: moradores + casas prontas + obras
+function presencaLocal(cla,x,y,raio){
+  garantirGrades();
+  const r=raio||15;let pessoasN=0,casasN=0,obrasN=0;
+  gradePessoas.emRaio(x,y,r,o=>{if(o.vivo&&o.cla===cla)pessoasN++});
+  gradeCasas.emRaio(x,y,r,c=>{if(c.cla===cla&&c.pronta&&!c.ruina)casasN++});
+  gradeObras.emRaio(x,y,r,o=>{if(o.cla===cla&&o.pronta&&!o.ruina)obrasN++});
+  return{pessoas:pessoasN,casas:casasN,obras:obrasN,forca:pessoasN+casasN*2.5+obrasN*2};
+}
+function atualizarPresencaBairros(cla){
+  garantirBairros(cla);garantirGrades();
+  for(const b of cla.bairros){
+    let casasN=0,popN=0;
+    gradeCasas.emRaio(b.x,b.y,13,c=>{if(c.cla===cla&&c.pronta&&!c.ruina)casasN++});
+    // morador do bairro = quem mora em casa perto dele (não quem só passa)
+    gradePessoas.emRaio(b.x,b.y,13,o=>{
+      if(!o.vivo||o.cla!==cla)return;
+      const casa=casaPorId(o.casaId);
+      if(casa&&Math.hypot(casa.x-b.x,casa.y-b.y)<=13)popN++;
+      else if(b.colonia&&!casa)popN++; // colono recém-desembarcado ainda sem casa conta
+    });
+    b.casas=casasN;b.pop=popN;
+    const eraMaduro=b.maduro;
+    b.maduro=casasN>=2||(casasN>=1&&popN>=7)||popN>=10||(b.colonia&&casasN>=1&&popN>=5);
+    if(b.maduro&&!eraMaduro&&!b._maduroAnunciado){
+      b._maduroAnunciado=true;
+      registrarHistoria('🏘 O bairro '+b.nome+' do '+cla.nome+' virou bairro de verdade: '+casasN+' casas e '+popN+' moradores'+(b.colonia?' na colônia além-mar':'')+'.');
+    }
+  }
+  return cla.bairros;
+}
+function retangulosSobrepoem(a,b,margem){
+  const m=margem||0;
+  return Math.abs(a.x-b.x)<(a.w+b.w)/2+m&&Math.abs(a.y-b.y)<(a.h+b.h)/2+m;
+}
+function todasZonasAgro(){
+  const zonas=[];
+  for(const c of clas){
+    if(c.zonaAgro&&c.zonaAgro.w)zonas.push({cla:c,zona:c.zonaAgro,bairro:null});
+    for(const b of garantirBairros(c))if(b.zonaAgro&&b.zonaAgro.w)zonas.push({cla:c,zona:b.zonaAgro,bairro:b});
+  }
+  return zonas;
+}
+function zonasAgroDoCla(cla){
+  const zonas=[];
+  if(cla.zonaAgro&&cla.zonaAgro.w)zonas.push({zona:cla.zonaAgro,bairro:null});
+  for(const b of garantirBairros(cla))if(b.zonaAgro&&b.zonaAgro.w)zonas.push({zona:b.zonaAgro,bairro:b});
+  return zonas;
+}
+function naZonaEspecifica(z,x,y){
+  return !!z&&Math.abs(x+0.5-z.x)<z.w/2&&Math.abs(y+0.5-z.y)<z.h/2;
+}
+function bordaDeZona(z,refX,refY){
+  return{x:Math.max(z.x-z.w/2,Math.min(z.x+z.w/2,refX)),y:Math.max(z.y-z.h/2,Math.min(z.y+z.h/2,refY))};
+}
+function zonaBairro(cla,b){
+  garantirBairro(cla,b);
+  if(b.zonaAgro&&b.zonaAgro.w)return b.zonaAgro;
+  if(!b.maduro||(cla.era||0)<1)return null; // roça própria só com presença e agricultura
+  const W=b.pop>22?15:12,H=b.pop>22?11:9;
+  let melhor=null,bs=-1e9;
+  for(let k=0;k<220;k++){
+    const ang=Math.random()*6.283,raio=14+Math.random()*13;
+    const x=b.x+Math.cos(ang)*raio,y=b.y+Math.sin(ang)*raio*0.85;
+    const cand={x:x,y:y,w:W,h:H};
+    // fora do núcleo residencial: borda do talhão longe do bairro e do centro
+    if(Math.hypot(x-b.x,y-b.y)-Math.hypot(W,H)/2<6.5)continue;
+    if(Math.hypot(x-cla.cx,y-cla.cy)-Math.hypot(W,H)/2<8&&mesmoComponenteTerra(cla.cx,cla.cy,x,y))continue;
+    if(!mesmoComponenteTerra(b.x,b.y,x,y))continue; // roça do bairro fica na mesma terra do bairro
+    if(garantirBairros(cla).some(o=>o!==b&&Math.hypot(o.x-x,o.y-y)<Math.hypot(W,H)/2+7))continue;
+    if(todasZonasAgro().some(o=>retangulosSobrepoem(cand,o.zona,2.5)))continue;
+    if(clas.some(o=>o!==cla&&Math.hypot(o.cx-x,o.cy-y)<17))continue;
+    let agua=0,grama=0,terra=0;
+    for(let yy=Math.floor(y-H/2);yy<y+H/2;yy++)for(let xx=Math.floor(x-W/2);xx<x+W/2;xx++){
+      if(xx<0||yy<0||xx>=LARG||yy>=ALT)continue;
+      const tt=mapa[yy*LARG+xx];if(tt<=1)agua++;if(tt===3)grama++;if(tt>=2&&tt<=4)terra++;
+    }
+    if(terra<W*H*0.72)continue;
+    garantirGrades();
+    let construcoes=0;
+    gradeCasas.emRaio(x,y,Math.hypot(W,H)/2+2,c=>{if(Math.abs(c.x-x)<W/2+2&&Math.abs(c.y-y)<H/2+2)construcoes++});
+    gradeObras.emRaio(x,y,Math.hypot(W,H)/2+2,o=>{if(Math.abs(o.x-x)<W/2+2&&Math.abs(o.y-y)<H/2+2)construcoes++});
+    if(construcoes>0)continue; // talhão não invade casa/obra de ninguém
+    const score=grama*2+Math.min(agua,18)-Math.abs(raio-19);
+    if(score>bs){bs=score;melhor=cand}
+  }
+  if(!melhor)return null; // sem talhão honesto agora: tenta de novo no próximo ciclo
+  b.zonaAgro=melhor;b._viaRoca=false;
+  const borda=bordaDeZona(melhor,b.x,b.y);
+  if(abrirEstrada(cla,b.x,b.y,borda.x,borda.y))b._viaRoca=true;
+  mostrarEvento('🌾 O bairro '+b.nome+' do '+cla.nome+' ganhou roça própria fora das casas, com estrada até o talhão!',6500,{x:melhor.x,y:melhor.y});
+  registrarHistoria('🌾 Bairro '+b.nome+' ('+cla.nome+') abriu sua própria área agrícola, ligada por estrada ao bairro.');
+  return b.zonaAgro;
+}
+function atualizarBairros(cla){
+  atualizarPresencaBairros(cla);
+  for(const b of cla.bairros)if(b.maduro&&!b.zonaAgro)zonaBairro(cla,b);
+  return cla.bairros;
+}
+function bairroMaisPerto(cla,x,y,raioMax){
+  let melhor=null,md=raioMax==null?1e9:raioMax;
+  for(const b of garantirBairros(cla)){
+    const d=Math.hypot(b.x-x,b.y-y);
+    if(d<md){md=d;melhor=b}
+  }
+  return melhor?{bairro:melhor,dist:md}:null;
+}
+// roça madura mais perto de verdade, olhando talhão principal E dos bairros
+function rocaMaduraPerto(cla,x,y){
+  let melhor=null,md=1e9;
+  for(const {zona,bairro} of zonasAgroDoCla(cla)){
+    if(bairro&&bairro.casas<1&&bairro.pop<3)continue; // bairro vazio não tem roça pra colher
+    if(Math.hypot(zona.x-x,zona.y-y)-Math.hypot(zona.w,zona.h)/2>md)continue;
+    for(let yy=Math.max(0,Math.floor(zona.y-zona.h/2));yy<Math.min(ALT,zona.y+zona.h/2);yy++)
+    for(let xx=Math.max(0,Math.floor(zona.x-zona.w/2));xx<Math.min(LARG,zona.x+zona.w/2);xx++){
+      const i=yy*LARG+xx;
+      if(usoSolo[i]===1&&crescimento[i]>=70){
+        const d=Math.hypot(xx+0.5-x,yy+0.5-y);
+        if(d<md){md=d;melhor={x:xx+0.5,y:yy+0.5,bairro:bairro}}
+      }
+    }
+  }
+  return melhor;
+}
+function contarRocasZona(z){
+  let n=0;
+  for(let yy=Math.max(0,Math.floor(z.y-z.h/2));yy<Math.min(ALT,z.y+z.h/2);yy++)
+  for(let xx=Math.max(0,Math.floor(z.x-z.w/2));xx<Math.min(LARG,z.x+z.w/2);xx++)
+    if(usoSolo[yy*LARG+xx]===1)n++;
+  return n;
 }
 // ===== ZONEAMENTO: plantação fora da cidade, vila expandindo em bairros =====
 function zonaAgricola(cla){
@@ -2086,7 +2414,7 @@ function zonaAgricola(cla){
     if(Math.hypot(x-cla.cx,y-cla.cy)-Math.hypot(W,H)/2<12)continue;
     if((cla.bairros||[]).some(b=>Math.hypot(b.x-x,b.y-y)<19))continue;
     if(clas.some(o=>o!==cla&&Math.hypot(o.cx-x,o.cy-y)<20))continue;
-    if(clas.some(o=>o!==cla&&o.zonaAgro&&o.zonaAgro.w&&Math.abs(o.zonaAgro.x-x)<W&&Math.abs(o.zonaAgro.y-y)<H))continue;
+    if(todasZonasAgro().some(o=>retangulosSobrepoem({x:x,y:y,w:W,h:H},o.zona,2.5)))continue;
     let agua=0,grama=0,terra=0,casasDentro=0;
     for(let yy=Math.floor(y-H/2);yy<y+H/2;yy++)for(let xx=Math.floor(x-W/2);xx<x+W/2;xx++){
       if(xx<0||yy<0||xx>=LARG||yy>=ALT)continue;
@@ -2105,19 +2433,28 @@ function zonaAgricola(cla){
   return cla.zonaAgro;
 }
 function naZonaAgro(cla,x,y){
-  const z=zonaAgricola(cla);
-  return Math.abs(x+0.5-z.x)<z.w/2&&Math.abs(y+0.5-z.y)<z.h/2&&Math.hypot(x-cla.cx,y-cla.cy)>11;
+  // roça só dentro de talhão válido: o principal ou o de um bairro maduro,
+  // sempre fora do núcleo residencial correspondente
+  const principal=zonaAgricola(cla);
+  if(naZonaEspecifica(principal,x,y)&&Math.hypot(x-cla.cx,y-cla.cy)>11)return true;
+  for(const b of garantirBairros(cla)){
+    // talhão de bairro que esvaziou não segura roça: presença manda
+    if(b.zonaAgro&&(b.casas>=1||b.pop>=3)&&naZonaEspecifica(b.zonaAgro,x,y)&&Math.hypot(x-b.x,y-b.y)>6)return true;
+  }
+  return false;
 }
-function bordaZonaAgro(cla){ // ponto da cerca mais perto da cidade: onde a estrada chega
+function bordaZonaAgro(cla,bairro){ // ponto da cerca mais perto de quem chega: onde a estrada encosta
+  if(bairro&&bairro.zonaAgro)return bordaDeZona(bairro.zonaAgro,bairro.x,bairro.y);
   const z=zonaAgricola(cla);
-  return{x:Math.max(z.x-z.w/2,Math.min(z.x+z.w/2,cla.cx)),y:Math.max(z.y-z.h/2,Math.min(z.y+z.h/2,cla.cy))};
+  return bordaDeZona(z,cla.cx,cla.cy);
 }
 // saneamento: roça fora de qualquer talhão vira quintal; estrada isolada some; diagonal ganha conector
 function sanearPlantacoesEstradas(){
-  const zonas=clas.filter(c=>pessoas.some(p=>p.cla===c&&p.vivo)).map(c=>({cla:c,z:zonaAgricola(c)}));
+  const clasVivos=clas.filter(c=>pessoas.some(p=>p.cla===c&&p.vivo));
+  for(const c of clasVivos){zonaAgricola(c);atualizarBairros(c)}
   for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
     const i=y*LARG+x;
-    if(usoSolo[i]===1&&!zonas.some(({cla})=>naZonaAgro(cla,x,y)))usoSolo[i]=3;
+    if(usoSolo[i]===1&&!clasVivos.some(c=>naZonaAgro(c,x,y)))usoSolo[i]=3; // fora de talhão válido não é roça
   }
   for(let y=1;y<ALT-1;y++)for(let x=1;x<LARG-1;x++){
     const i=y*LARG+x;if(usoSolo[i]!==2)continue;
@@ -2133,7 +2470,11 @@ function sanearPlantacoesEstradas(){
     for(const o of obras)if(!o.ruina)ancoras.push(o);
     for(const c of clas)if(pessoas.some(p=>p.cla===c&&p.vivo)){
       ancoras.push({x:c.cx,y:c.cy});
-      for(const b of (c.bairros||[]))ancoras.push(b);
+      for(const b of garantirBairros(c)){
+        if(b.casas<1&&b.pop<3)continue; // bairro no papel não ancora estrada: presença primeiro
+        ancoras.push(b);
+        if(b.zonaAgro&&b.zonaAgro.w)ancoras.push(bordaZonaAgro(c,b)); // cerca da roça do bairro também é lugar real
+      }
       if(c.zonaAgro&&c.zonaAgro.w)ancoras.push(bordaZonaAgro(c));
     }
     const visto=new Uint8Array(LARG*ALT);
@@ -2168,29 +2509,46 @@ function sanearPlantacoesEstradas(){
     }
   }
   totalRocas=0;for(const u of usoSolo)if(u===1)totalRocas++;
-  for(const c of clas){let n=0;const z=c.zonaAgro;if(z&&z.w)for(let y=Math.max(0,Math.floor(z.y-z.h/2));y<Math.min(ALT,z.y+z.h/2);y++)for(let x=Math.max(0,Math.floor(z.x-z.w/2));x<Math.min(LARG,z.x+z.w/2);x++)if(usoSolo[y*LARG+x]===1)n++;c._rocas=n}
+  for(const c of clas){
+    let n=0;
+    for(const {zona,bairro} of zonasAgroDoCla(c)){
+      const nz=contarRocasZona(zona);n+=nz;
+      if(bairro)bairro._rocas=nz;else c._rocasPrincipal=nz;
+    }
+    c._rocas=n;
+  }
 }
 function bairrosDoCla(cla){
-  if(!cla.bairros)cla.bairros=[];
+  garantirBairros(cla);
   const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
+  // colônia além-mar não conta pro alvo de bairros da terra natal
+  const locais=cla.bairros.filter(b=>!b.colonia).length;
   const alvo=pop>95?6:(pop>70?5:(pop>50?4:(pop>32?3:(pop>18?2:(pop>10?1:0)))));
-  while(cla.bairros.length<alvo){
+  let fundados=locais;
+  while(fundados<alvo){
     let achou=null;
-    for(let k=0;k<200&&!achou;k++){
+    for(let k=0;k<220&&!achou;k++){
       const ang=Math.random()*6.283,raio=16+Math.random()*(16+Math.min(34,pop*0.32));
       const x=cla.cx+Math.cos(ang)*raio,y=cla.cy+Math.sin(ang)*raio*0.8;
       if(!terraEm(x,y))continue;
       const tipo=mapa[Math.floor(y)*LARG+Math.floor(x)];if(tipo<3||tipo>4)continue;
+      // bairro novo nasce na MESMA massa de terra do centro: outra ilha só
+      // vira bairro por expedição que atravessa o mar e desembarca
+      if(!mesmoComponenteTerra(cla.cx,cla.cy,x,y))continue;
       if(naZonaAgro(cla,x,y))continue;
       if(cla.bairros.some(b=>Math.hypot(b.x-x,b.y-y)<13))continue;
       if(clas.some(o=>o!==cla&&Math.hypot(o.cx-x,o.cy-y)<12))continue;
-      achou={x:x,y:y};
+      if(clas.some(o=>o!==cla&&garantirBairros(o).some(b=>Math.hypot(b.x-x,b.y-y)<11)))continue;
+      achou=garantirBairro(cla,{x:x,y:y,fundadoAno:Math.floor(ano),casas:0,pop:0,maduro:false,colonia:false,zonaAgro:null});
     }
     if(!achou)break;
-    cla.bairros.push(achou);
-    mostrarEvento('🏘 '+cla.nome+' fundou um bairro novo: a vila se espalha pelo território!',6000,{x:achou.x,y:achou.y});
-    abrirEstrada(cla,cla.cx,cla.cy,achou.x,achou.y);
+    cla.bairros.push(achou);fundados++;
+    mostrarEvento('🏘 '+cla.nome+' fundou o bairro '+achou.nome+': casas e moradores vão ocupar de verdade — e a estrada pro centro vem com a ocupação.',6500,{x:achou.x,y:achou.y});
+    registrarHistoria('🏘 '+cla.nome+' fundou o bairro '+achou.nome+'.');
+    // sem estrada ainda: bairro no papel não ganha pista pra nada; a rede
+    // viária liga centro ↔ bairro quando houver casas/moradores de verdade
   }
+  atualizarBairros(cla);
   return cla.bairros;
 }
 // rede viária: estrada de verdade ligando centro -> porto/obras/bairros/vila vizinha
@@ -2232,12 +2590,23 @@ function manterRedeViaria(passo){
     if(!pessoas.some(p=>p.cla===cla&&p.vivo))continue;
     bairrosDoCla(cla);
     const destinos=[];
-    for(const o of obras)if(o.cla===cla&&o.pronta)destinos.push(o);
+    for(const o of obras)if(o.cla===cla&&o.pronta&&mesmoComponenteTerra(cla.cx,cla.cy,o.x,o.y))destinos.push(o);
     destinos.push(bordaZonaAgro(cla)); // estrada chega na cerca da plantação, não atravessa o talhão
-    for(const b of (cla.bairros||[]))destinos.push(b);
+    for(const b of garantirBairros(cla)){
+      if((b.casas>=1||b.pop>=3)&&mesmoComponenteTerra(cla.cx,cla.cy,b.x,b.y))destinos.push(b); // centro ↔ bairro ocupado (mesma terra)
+      if((b.casas>=1||b.pop>=3)&&b.zonaAgro&&b.zonaAgro.w){
+        // bairro ↔ sua roça: estrada local, mesmo em colônia além-mar
+        b._viaCiclo=(b._viaCiclo||0)+1;
+        if(!b._viaRoca||b._viaCiclo>=6){
+          const borda=bordaZonaAgro(cla,b);
+          if(abrirEstrada(cla,b.x,b.y,borda.x,borda.y))b._viaRoca=true;
+          b._viaCiclo=0;
+        }
+      }
+    }
     const vizinho=clas.filter(o=>o!==cla&&pessoas.some(p=>p.cla===o&&p.vivo))
       .sort((a,b)=>Math.hypot(a.cx-cla.cx,a.cy-cla.cy)-Math.hypot(b.cx-cla.cx,b.cy-cla.cy))[0];
-    if(vizinho&&Math.hypot(vizinho.cx-cla.cx,vizinho.cy-cla.cy)<85)destinos.push({x:vizinho.cx,y:vizinho.cy});
+    if(vizinho&&Math.hypot(vizinho.cx-cla.cx,vizinho.cy-cla.cy)<85&&mesmoComponenteTerra(cla.cx,cla.cy,vizinho.cx,vizinho.cy))destinos.push({x:vizinho.cx,y:vizinho.cy});
     cla._viaIdx=((cla._viaIdx||0)+1)%Math.max(1,destinos.length);
     const d=destinos[cla._viaIdx];if(d)abrirEstrada(cla,cla.cx,cla.cy,d.x,d.y);
     // estrada cidade -> plantação, sempre: chega na borda do talhão
@@ -2313,7 +2682,7 @@ function planejarObraEspecial(cla){
     else{pos=loteLivre(cla);if(!pos)continue;pos.dirx=1;pos.diry=0}
     const obra={tipo:def.tipo,x:pos.x,y:pos.y,dirx:pos.dirx,diry:pos.diry,cla:cla,era:cla.era,
       progresso:0,madeira:0,custo:def.custo+cla.era*2,pronta:false,semente:Math.random()*10};
-    obras.push(obra);
+    obras.push(obra);gradeObras.inserir(obra);
     mostrarEvento(def.emoji+' '+cla.nome+' começou a construir: '+nomeObra(def.tipo,cla.era)+'! O povo corta, carrega e levanta a obra.',6500);
     return obra;
   }
@@ -2327,11 +2696,14 @@ function planejarObraEspecial(cla){
   }
   return null;
 }
-function obraAtual(cla){
-  let obra=casasDoCla(cla).find(c=>!c.pronta&&!c.ruina);
+function obraAtual(cla,ref){
+  // uma obra de casa por massa de terra: a colônia além-mar constrói em
+  // paralelo com a terra natal, sem ficar na fila da obra do outro lado
+  const naMesmaTerra=c=>!ref||mesmoComponenteTerra(c.x,c.y,ref.x,ref.y);
+  let obra=casasDoCla(cla).find(c=>!c.pronta&&!c.ruina&&naMesmaTerra(c));
   if(obra)return obra;
   // reconstruir sobre ruína: fundação pronta, custa metade da madeira
-  const ruina=casasDoCla(cla).find(c=>c.ruina);
+  const ruina=casasDoCla(cla).find(c=>c.ruina&&naMesmaTerra(c));
   const popR=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   if(ruina&&popR>0&&capacidadeCla(cla)<popR+3){
     ruina.ruina=false;ruina.era=cla.era;ruina.progresso=22;ruina.madeira=0;
@@ -2339,7 +2711,7 @@ function obraAtual(cla){
     return ruina;
   }
   // reforma gradual: uma casa antiga por vez entra em obra (as outras seguem abrigando)
-  const antiga=casasDoCla(cla).find(c=>c.pronta&&c.era<cla.era);
+  const antiga=casasDoCla(cla).find(c=>c.pronta&&c.era<cla.era&&naMesmaTerra(c));
   const popAtual=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
   if(antiga&&capacidadeCla(cla)>=popAtual+8){
     antiga.eraAlvo=cla.era;antiga.pronta=false;antiga.progresso=45;antiga.madeira=0;antiga.custo=CUSTO_CASA[cla.era];
@@ -2349,12 +2721,12 @@ function obraAtual(cla){
   if(pop===0)return null;
   if(casasDoCla(cla).filter(c=>!c.ruina).length>=95)return null;
   garantirCasasFamilias(cla);
-  const familia=familiaSemCasa(cla);
+  const familia=familiaSemCasa(cla,ref);
   if(!familia&&capacidadeCla(cla)>=pop+6&&casasDoCla(cla).length>0)return null;
-  const lote=loteLivre(cla);if(!lote)return null;
+  const lote=loteLivre(cla,familia);if(!lote)return null;
   obra={id:proximaCasaId++,x:lote.x,y:lote.y,cla:cla,era:cla.era,progresso:0,madeira:0,custo:CUSTO_CASA[cla.era],pronta:false,semente:Math.random()*10,
     donoId:familia?familia.id:null,familia:familia?(familia.sobrenome||null):null};
-  casas.push(obra);
+  casas.push(obra);gradeCasas.inserir(obra);
   if(familia){familia.casaId=obra.id;const par=pessoaPorId(familia.parceiroId);if(par&&par.cla===cla)par.casaId=obra.id;
     if(casasDoCla(cla).length>1&&Math.random()<0.5)mostrarEvento('🏠 A família '+(obra.familia||familia.nome)+' do '+cla.nome+' está construindo a própria casa — filho adulto sai da casa dos pais e levanta a dele.',6000)}
   if(casasDoCla(cla).length===1)mostrarEvento('🪓 '+cla.nome+' começou a primeira obra: vão cortar árvores, carregar a madeira e levantar a casa passo a passo.',6000);
@@ -2374,7 +2746,15 @@ function arvorePerto(p){
 }
 function trabalharNaObra(p){
   if(leis.fome&&p.fome<55)return false; // faminto come primeiro, nao morre carregando madeira
-  const obra=planejarObraEspecial(p.cla)||obraAtual(p.cla);
+  // teto antes de obra especial, e mão de obra local: colono constrói na
+  // colônia, morador da terra natal constrói lá — ninguém atravessa o mar
+  // pra levantar o porto da outra margem nem fica preso numa obra distante
+  const popObra=pessoas.filter(o=>o.vivo&&o.cla===p.cla).length;
+  const precisaCasa=!!familiaSemCasa(p.cla,p)&&capacidadeCla(p.cla)<popObra+6;
+  let obra=precisaCasa?obraAtual(p.cla,p):(planejarObraEspecial(p.cla)||obraAtual(p.cla,p));
+  if(obra&&!mesmoComponenteTerra(p.x,p.y,obra.x,obra.y)){
+    obra=obraAtual(p.cla,p); // obra especial é da outra margem: aqui levanta casa
+  }
   if(!obra)return false;
   const naObra=pessoas.filter(o=>o.vivo&&o!==p&&o.tarefa&&o.tarefa.obra===obra).length;
   if(naObra>=5)return false; // até 5 trabalhadores por obra
@@ -2450,7 +2830,13 @@ function aoChegar(p,passo){
     if(p.acaoTempo<=0){
       const i=Math.floor(p.ty)*LARG+Math.floor(p.tx); // colhe a roça alvo, nao o tile sob os pes
       if(usoSolo[i]===1&&crescimento[i]>=70){crescimento[i]=18;const _e=estacaoAtual();p.cla.comida=(p.cla.comida||0)+Math.round(26*bonusFoco(p.cla,'agricultura')*(_e.seca?0.8:(_e.chuvosa?1.15:1)));p.carregando='cesto';
-        p.estado='levando colheita pra vila';p.tx=p.cla.cx;p.ty=p.cla.cy}
+        p.estado='levando colheita pra vila';
+        const _casaColheita=casaPorId(p.casaId);
+        const _bairroColheita=bairroMaisPerto(p.cla,p.x,p.y,26);
+        const _destinoColheita=(_casaColheita&&mesmoComponenteTerra(p.x,p.y,_casaColheita.x,_casaColheita.y))?_casaColheita
+          :(_bairroColheita?_bairroColheita.bairro:p.cla);
+        p.tx=_destinoColheita.x!=null?_destinoColheita.x:p.cla.cx;
+        p.ty=_destinoColheita.y!=null?_destinoColheita.y:p.cla.cy}
       else{p.estado='roça já colhida';p.espera=0.3;p._chegou=false;return false}
     }
     return true;
@@ -2474,7 +2860,7 @@ function aoChegar(p,passo){
       let ganho=p.estado==='pescando'?46:36+(p.cla.era>=1?7:0)+(p.cla.era>=4?5:0);
       if(p.estado==='pescando')ganho*=fatorPescaAtual(p.x,p.y)*bonusFoco(p.cla,'agricultura')*culturaBonus(p.cla,'pesca')*(temTalento(p,'pescador nato')?1.28:1); // maré manda; safra da tainha multiplica
       if(p._semComida&&p.estado==='comendo')ganho=0; // sem mata, sem fruta: comida não nasce do nada
-      if(p.estado==='pescando'){const presa=animais.find(a=>a.vivo&&ESPECIES[a.especie].peixe&&Math.hypot(a.x-p.x,a.y-p.y)<9);
+      if(p.estado==='pescando'){garantirGrades();const _presaG=gradeAnimais.maisPerto(p.x,p.y,9,a=>a.vivo&&ESPECIES[a.especie].peixe);const presa=_presaG?_presaG.obj:null;
         if(presa){presa.vivo=false;const _safra=presa.especie==='tainha'&&safraTainha();
           p.cla.comida=Math.min(limiteComida(p.cla),(p.cla.comida||0)+Math.round((_safra?46:18)*estadoMare().fatorPesca));
           p.estado='pescou um '+ESPECIES[presa.especie].nome.toLowerCase()+(_safra?' da safra':'')+' 🎣'}}
@@ -2522,7 +2908,9 @@ function decidir(p){
     if(melhor){p.estado='apagando incêndio 🚒';p.tx=melhor.x+0.5;p.ty=melhor.y+1.6;return}
   }
   if(prof==='médico'){
-    const ferido=pessoas.find(o=>o.vivo&&o!==p&&o.cla===p.cla&&o.hp<72);
+    garantirGrades();
+    const _f=gradePessoas.maisPerto(p.x,p.y,70,o=>o.vivo&&o!==p&&o.cla===p.cla&&o.hp<72);
+    const ferido=_f?_f.obj:null;
     if(ferido){p.estado='curando ferido 🩺';p.tx=ferido.x;p.ty=ferido.y;return}
   }
   if(prof==='gari'&&(p.cla.lixo||0)>3){const praia=praiaDoCla(p.cla);
@@ -2531,9 +2919,12 @@ function decidir(p){
   if(p.hp<45){ // ferido recua pra fogueira/hospital do clã
     p.estado='ferido, voltando pra vila';p.tx=p.cla.cx+(Math.random()-0.5)*3;p.ty=p.cla.cy+(Math.random()-0.5)*3;return;
   }
-  if(leis.guerra&&guerra&&(guerra.a===p.cla||guerra.b===p.cla)&&(p.coragem>0.4||prof==='soldado'||prof==='cavaleiro'||prof==='legionário')&&p.idade>=16&&p.idade<58){
-    if(guerra.a!==p.cla&&guerra.b!==p.cla){/* neutro não marcha */}
+  if(leis.guerra&&guerra&&(guerra.a===p.cla||guerra.b===p.cla)&&!p.gestacao&&(p.coragem>0.4||prof==='soldado'||prof==='cavaleiro'||prof==='legionário')&&p.idade>=16&&p.idade<58){
     const inimigo=guerra.a===p.cla?guerra.b:guerra.a;
+    if(!mesmoComponenteTerra(p.x,p.y,inimigo.cx,inimigo.cy)&&!p._campanhaMembro){
+      // outro lado do mar: ninguém nada até lá — guarda a costa e espera a frota
+      p.estado='guardando a costa 🛡';p.tx=p.cla.cx+(Math.random()-0.5)*6;p.ty=p.cla.cy+(Math.random()-0.5)*5;return;
+    }
     p.estado='guerreando';p.tx=inimigo.cx+(Math.random()-0.5)*8;p.ty=inimigo.cy+(Math.random()-0.5)*8;return;
   }
   if(prof==='pescador'&&p.idade>=12&&Math.random()<0.55){
@@ -2547,14 +2938,15 @@ function decidir(p){
     if(costa){p.estado='indo pescar 🎣';p.tx=costa.x;p.ty=costa.y;p._pescaBoa=bonusBiomaPerto(costa.x,costa.y,1,7)+bonusBiomaPerto(costa.x,costa.y,3,9);return}
   }
   if(leis.fome&&p.fome<55){
-    if((p.cla.comida||0)>=6&&Math.hypot(p.x-p.cla.cx,p.y-p.cla.cy)<30){
-      p.cla.comida-=6;p.fome=Math.min(100,p.fome+46);p.estado='comendo do estoque da vila';p.tx=p.cla.cx;p.ty=p.cla.cy;return}
-    if((p.cla.era||0)>=1&&p.cla.zonaAgro){ // roça madura primeiro: faminto não ignora a própria plantação
-      const z=p.cla.zonaAgro;let roca=null,mdR=1e9;
-      for(let y=Math.max(0,Math.floor(z.y-z.h/2));y<Math.min(ALT,z.y+z.h/2);y++)
-      for(let x=Math.max(0,Math.floor(z.x-z.w/2));x<Math.min(LARG,z.x+z.w/2);x++){
-        const i=y*LARG+x;if(usoSolo[i]===1&&crescimento[i]>=70){const d=Math.hypot(x-p.x,y-p.y);if(d<mdR){mdR=d;roca={x:x+0.5,y:y+0.5}}}}
-      if(roca){p.estado='colhendo na roça';p.tx=roca.x;p.ty=roca.y;p.acaoTempo=2.6;return}
+    // estoque se come onde o povo mora: centro, bairro ou colônia próxima
+    const pontoEstoque=Math.hypot(p.x-p.cla.cx,p.y-p.cla.cy)<30?{x:p.cla.cx,y:p.cla.cy}
+      :garantirBairros(p.cla).find(b=>Math.hypot(p.x-b.x,p.y-b.y)<18);
+    if((p.cla.comida||0)>=6&&pontoEstoque){
+      p.cla.comida-=6;p.fome=Math.min(100,p.fome+46);p.estado='comendo do estoque da vila';
+      p.tx=pontoEstoque.x;p.ty=pontoEstoque.y;return}
+    if((p.cla.era||0)>=1){ // roça madura primeiro: a mais perto, seja a principal ou a do bairro
+      const roca=rocaMaduraPerto(p.cla,p.x,p.y);
+      if(roca&&mesmoComponenteTerra(p.x,p.y,roca.x,roca.y)){p.estado='colhendo na roça';p.tx=roca.x;p.ty=roca.y;p.acaoTempo=2.6;return}
     }
     {let costa=null,mdC=1e9; // depois, pesca na costa perto
      for(let y=Math.max(1,Math.floor(p.y-20));y<Math.min(ALT-1,p.y+20);y++)
@@ -2564,6 +2956,7 @@ function decidir(p){
          const d=Math.hypot(x-p.x,y-p.y);if(d<mdC){mdC=d;costa={x:x+0.5,y:y+0.5}}}}
      if(costa&&mdC<22){p.estado='indo pescar 🎣';p.tx=costa.x;p.ty=costa.y;return}}
     const a=alvoComida(p);p.estado='procurando comida';p.tx=a.x;p.ty=a.y;return}
+  if(p.gestacao&&p.gestacao.tempo<p.gestacao.total*0.45&&(p.energia<62||horaDia>=20||horaDia<6)){irDormir(p);return} // fim de gestação: descanso em casa
   if(p.energia<30||((horaDia>=22||horaDia<5)&&p.energia<68)){irDormir(p);return} // dormir é em casa
   if(p.idade>=12&&Math.random()<0.4){ // mutirão de limpeza do queimado perto da vila
     let alvoQ=null,mdQ=1e9;
@@ -2582,14 +2975,25 @@ function decidir(p){
       p.estado=o===querido?'conversando com '+o.nome:'socializando';p.tx=o.x;p.ty=o.y;return}
   }
   if((p.cla.era||0)>=1&&p.idade>=12&&Math.random()<0.5){
+    // agricultor trabalha no talhão apropriado mais perto de onde vive:
+    // morador de bairro planta/colhe na roça do bairro, não atravessa a vila
+    const casaP=casaPorId(p.casaId);
+    const refX=casaP?casaP.x:p.x,refY=casaP?casaP.y:p.y;
+    const zonas=zonasAgroDoCla(p.cla)
+      .filter(({zona})=>mesmoComponenteTerra(p.x,p.y,zona.x,zona.y))
+      .sort((a,b)=>Math.hypot(a.zona.x-refX,a.zona.y-refY)-Math.hypot(b.zona.x-refX,b.zona.y-refY));
     let roca=null;
-    const zona=zonaAgricola(p.cla);
-    for(let k=0;k<40&&!roca;k++){
-      const x=Math.floor(zona.x+(Math.random()-0.5)*zona.w),y=Math.floor(zona.y+(Math.random()-0.5)*zona.h);
-      if(x<0||y<0||x>=LARG||y>=ALT)continue;
-      const i=y*LARG+x;
-      if(usoSolo[i]===1&&crescimento[i]>=70)roca={x:x+0.5,y:y+0.5};
-      else if((usoSolo[i]===3||usoSolo[i]===0)&&mapa[i]===3&&naZonaAgro(p.cla,x,y)&&(p.cla._rocas||0)<135){usoSolo[i]=1;crescimento[i]=8;totalRocas++} // plantação só na zona agrícola
+    for(const {zona,bairro} of zonas){
+      if(roca)break;
+      const tetoZona=bairro?75:150;
+      for(let k=0;k<42&&!roca;k++){
+        const x=Math.floor(zona.x+(Math.random()-0.5)*zona.w),y=Math.floor(zona.y+(Math.random()-0.5)*zona.h);
+        if(x<0||y<0||x>=LARG||y>=ALT)continue;
+        const i=y*LARG+x;
+        if(usoSolo[i]===1&&crescimento[i]>=70)roca={x:x+0.5,y:y+0.5};
+        else if((usoSolo[i]===3||usoSolo[i]===0)&&mapa[i]===3&&naZonaAgro(p.cla,x,y)
+                &&totalRocas<1100&&contarRocasZona(zona)<tetoZona){usoSolo[i]=1;crescimento[i]=8;totalRocas++} // plantação só em talhão válido
+      }
     }
     if(roca){p.estado='colhendo na roça';p.tx=roca.x;p.ty=roca.y;p.acaoTempo=2.6;return}
   }
@@ -2609,7 +3013,7 @@ function acenderFogo(x,y,forca){
   const tx=Math.floor(x),ty=Math.floor(y);
   if(tx<0||ty<0||tx>=LARG||ty>=ALT)return;
   const i=ty*LARG+tx;
-  if(mapa[i]===4||usoSolo[i]===1||casas.some(c=>Math.hypot(c.x-x,c.y-y)<2.2&&c.pronta))
+  if(mapa[i]===4||usoSolo[i]===1||(garantirGrades(),gradeCasas.algumEmRaio(x,y,2.2,c=>c.pronta)))
     if(!fogos.has(i))fogos.set(i,{x:tx,y:ty,tempo:0,forca:forca||1});
 }
 function armaDaEra(era){
@@ -2674,18 +3078,20 @@ function combater(p,passo){
   const inimigoCla=guerra.a===p.cla?guerra.b:(guerra.b===p.cla?guerra.a:null);
   if(!inimigoCla)return false;
   const prof=profissaoDaEra(p.cla,p);
-  const combatente=!p.desmaiado&&p.idade>=16&&p.idade<58&&(p.coragem>0.4||prof==='soldado'||prof==='cavaleiro'||prof==='legionário');
+  const combatente=!p.desmaiado&&!p.gestacao&&p.idade>=16&&p.idade<58&&(p.coragem>0.4||prof==='soldado'||prof==='cavaleiro'||prof==='legionário');
   if(!combatente)return false;
-  let alvo=null,md=1e9;
-  for(const o of pessoas)if(o.vivo&&!o.desmaiado&&o.cla===inimigoCla&&o.idade>=14){
-    const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<md){md=d;alvo=o}
-  }
+  garantirGrades();
+  const achadoComb=gradePessoas.maisPerto(p.x,p.y,Math.max(LARG,ALT),
+    o=>o.vivo&&!o.desmaiado&&o.cla===inimigoCla&&o.idade>=14);
+  let alvo=achadoComb?achadoComb.obj:null,md=achadoComb?achadoComb.dist:1e9;
   if(!alvo)return false;
   const era=p.cla.era||0,armaD=armaDistanciaDaEra(era);
   const corpoACorpo=md<=1.55&&era>=1&&era<=3;
   p.estado=corpoACorpo?('lutando de '+armaDaEra(era)):((era>=4?'atirando de ':'arremessando ')+armaD.nome);
   p.dir=alvo.x>=p.x?1:-1;
-  if(md>armaD.alcance){p.tx=alvo.x;p.ty=alvo.y;return false} // anda até o alcance (terra ou barco)
+  if(md>armaD.alcance){
+    if(!mesmoComponenteTerra(p.x,p.y,alvo.x,alvo.y)&&!alvo.embarcado)return false; // mar no meio: espera desembarque/frota
+    p.tx=alvo.x;p.ty=alvo.y;return false} // anda até o alcance em terra
   p.tx=p.x;p.ty=p.y;
   p._recarga=(p._recarga||0)-passo;
   if(p._recarga<=0){
@@ -2714,7 +3120,9 @@ function atualizarFogo(passo){
     if(Math.random()<passo*2.2)particulas.push({x:f.x+Math.random(),y:f.y,vy:-1.6-Math.random(),vx:(Math.random()-0.5)*0.5,tempo:0,dur:1.6+Math.random(),tipo:'fumaca'});
     if(Math.random()<passo*1.4)particulas.push({x:f.x+Math.random(),y:f.y+Math.random()*0.5,vy:-0.9,vx:0,tempo:0,dur:0.7,tipo:'fogo'});
     // dano: quem está no fogo se queima
-    for(const p of pessoas)if(p.vivo&&Math.hypot(p.x-(f.x+0.5),p.y-(f.y+0.5))<1.3){
+    garantirGrades();
+    const _noFogo=[];gradePessoas.emRaio(f.x+0.5,f.y+0.5,1.3,o=>{if(o.vivo)_noFogo.push(o)});
+    for(const p of _noFogo){
       ferir(p,passo*7,'queimadura',true);
       const profF=profissaoDaEra(p.cla,p);
       if(profF!=='bombeiro'){ // bombeiro enfrenta; os outros fogem pra longe do foco, em terra
@@ -2749,34 +3157,77 @@ function ferir(p,dano,motivo,semSangrar){
     if(!p._eraControlado)mostrarEvento('🕯 '+p.nome+' ('+profissaoDaEra(p.cla,p)+', '+p.cla.nome+') morreu de '+motivo+'.',6000)}
 }
 function recalcularTerritorio(){
-  // propagação pela terra firme: clã grande toma a ilha/continente inteiro;
-  // dois clãs se encontram no meio e a fronteira é onde as forças empatam.
+  // Território é ocupação de verdade, não pintura à distância: cada fonte
+  // (centro, casa pronta, bairro ocupado, obra, roça trabalhada) projeta
+  // força proporcional à PRESENÇA REAL ao redor dela — moradores, casas e
+  // obras contados na grade espacial. Bairro vazio não projeta nada; vila
+  // grande, com casas e bairros espalhados, propaga pela terra firme
+  // inteira (ilha ou continente) até encontrar a presença de outro povo:
+  // a fronteira é onde as forças se empatam, e mata/serra custam mais.
   territorio.fill(-1);territorioForca.fill(0);
-  const fila=[];
+  reconstruirGrades();
+  const fontes=[]; // {i, forca, dono}
   clas.forEach((cla,idx)=>{
     const pop=pessoas.filter(p=>p.cla===cla&&p.vivo).length;
     cla.territorioTiles=0;cla._popCache=pop;
     if(pop===0||cla._extinto)return;
-    const nCasas=casas.filter(c=>c.cla===cla&&!c.ruina).length;
-    const alcance=Math.min(155,14+pop*1.3+nCasas*0.9+(cla.era||0)*2.8);
-    cla.raioTerritorio=alcance;
-    const bonus=pop*0.06+(cla.era||0)*1.1;
-    const centros=[{x:cla.cx,y:cla.cy},...(cla.bairros||[]),...casas.filter(c=>c.cla===cla&&c.pronta)];
-    for(const ct of centros){
-      const x=Math.max(0,Math.min(LARG-1,Math.floor(ct.x))),y=Math.max(0,Math.min(ALT-1,Math.floor(ct.y)));
-      const i=y*LARG+x;if(mapa[i]<2||mapa[i]>5)continue;
-      const forca=alcance+bonus;
-      if(forca>territorioForca[i]){territorioForca[i]=forca;territorio[i]=idx;fila.push(i)}
+    atualizarPresencaBairros(cla);
+    const era=cla.era||0;
+    const bonus=era*0.9+Math.min(4,pop*0.03); // desempate de fronteira, não força mágica
+    const poeFonte=(x,y,alcance)=>{
+      const tx=Math.max(0,Math.min(LARG-1,Math.floor(x))),ty=Math.max(0,Math.min(ALT-1,Math.floor(y)));
+      const i=ty*LARG+tx;if(mapa[i]<2||mapa[i]>5)return;
+      fontes.push({i:i,forca:alcance+bonus,dono:idx});
+    };
+    // centro: força da concentração real de gente/casas ao redor
+    const presCentro=presencaLocal(cla,cla.cx,cla.cy,17);
+    cla.raioTerritorio=Math.min(155,20+Math.sqrt(presCentro.forca)*7.2+era*2.2+Math.min(26,pop*0.22));
+    poeFonte(cla.cx,cla.cy,cla.raioTerritorio);
+    // casas prontas: cada rua ocupada estende a ocupação
+    for(const c of casas){
+      if(c.cla!==cla||!c.pronta||c.ruina)continue;
+      const pres=presencaLocal(cla,c.x,c.y,14);
+      poeFonte(c.x,c.y,Math.min(70,9+Math.sqrt(pres.forca)*5.6+era*1.1));
+    }
+    // bairros: só com presença real (casas/moradores); colônia recém-fundada
+    // projeta a partir dos colonos desembarcados, e cresce com as casas
+    for(const b of garantirBairros(cla)){
+      if(b.casas<1&&b.pop<3)continue; // bairro no papel não toma terra
+      const pres=presencaLocal(cla,b.x,b.y,15);
+      poeFonte(b.x,b.y,Math.min(74,9+Math.sqrt(pres.forca)*6.1+era*1.1+(b.colonia?3:0)));
+    }
+    // obras prontas (porto, templo, mina...) também são presença
+    for(const o of obras){
+      if(o.cla!==cla||!o.pronta||o.ruina)continue;
+      const pres=presencaLocal(cla,o.x,o.y,13);
+      poeFonte(o.x,o.y,Math.min(56,8+Math.sqrt(pres.forca)*4.6+era));
+    }
+    // roça ocupada: talhão trabalhado segura a terra ao redor
+    for(const {zona,bairro} of zonasAgroDoCla(cla)){
+      if(bairro&&bairro.casas<1&&bairro.pop<3)continue; // roça de bairro vazio não projeta território
+      const rocas=contarRocasZona(zona);
+      if(rocas<6)continue;
+      poeFonte(zona.x,zona.y,Math.min(36,7+Math.sqrt(rocas)*2.3+era*0.6));
     }
   });
-  for(let k=0;k<fila.length;k++){
-    const i=fila[k],dono=territorio[i];if(dono<0)continue;
-    const x=i%LARG,y=(i/LARG)|0,forca=territorioForca[i]-1;
-    if(forca<=0)continue;
+  // Dijkstra com heap: força restante máxima vence cada tile; custo por terreno
+  const custoTerreno=t=>t===4?1.35:(t===5?2.3:(t===6?2.8:1));
+  const heap=[];
+  const empurrar=(f,i)=>{heap.push([f,i]);let c=heap.length-1;while(c>0){const pai=(c-1)>>1;if(heap[pai][0]>=heap[c][0])break;const tmp=heap[pai];heap[pai]=heap[c];heap[c]=tmp;c=pai}};
+  const tirar=()=>{const topo=heap[0],ult=heap.pop();if(heap.length){heap[0]=ult;let c=0;for(;;){let m=c;const e=2*c+1,d=e+1;if(e<heap.length&&heap[e][0]>heap[m][0])m=e;if(d<heap.length&&heap[d][0]>heap[m][0])m=d;if(m===c)break;const tmp=heap[m];heap[m]=heap[c];heap[c]=tmp;c=m}}return topo};
+  for(const f of fontes){
+    if(f.forca>territorioForca[f.i]){territorioForca[f.i]=f.forca;territorio[f.i]=f.dono;empurrar(f.forca,f.i)}
+  }
+  while(heap.length){
+    const [forca,i]=tirar();
+    if(forca<territorioForca[i]-0.001)continue; // entrada velha do heap
+    const dono=territorio[i];if(dono<0)continue;
+    const x=i%LARG,y=(i/LARG)|0;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=LARG||ny>=ALT)continue;
-      const j=ny*LARG+nx;if(mapa[j]<2||mapa[j]>5)continue; // mar não é território: ilha é de quem está nela
-      if(forca>territorioForca[j]+0.001){territorioForca[j]=forca;territorio[j]=dono;fila.push(j)}
+      const j=ny*LARG+nx;if(mapa[j]<2||mapa[j]>5)continue; // mar não é território: ilha é de quem desembarcou nela
+      const nf=forca-custoTerreno(mapa[j]);
+      if(nf>0&&nf>territorioForca[j]+0.001){territorioForca[j]=nf;territorio[j]=dono;empurrar(nf,j)}
     }
   }
   let disputada=0;
@@ -2799,12 +3250,1044 @@ function conquistarVila(vencedor,perdedor){
     if(Math.random()<0.72){p.cla=vencedor;p.estado='assimilado pelo '+vencedor.nome;p.tarefa=null;p.espera=2;assimilados++}
     else{p.estado='fugindo da conquista';const t=tilePerto(p.x/LARG,p.y/ALT,26);p.tx=t.x;p.ty=t.y;p.espera=0}
   }
+  // bairros e colônias do vencido passam pro vencedor com casas e roças
+  for(const b of garantirBairros(perdedor)){
+    if(!garantirBairros(vencedor).some(o=>Math.hypot(o.x-b.x,o.y-b.y)<8))vencedor.bairros.push(b);
+  }
+  perdedor.bairros=[];
+  if(perdedor.conhecimento){
+    garantirConhecimento(vencedor);
+    for(const terra of perdedor.conhecimento.terras)registrarConhecimento(vencedor,terra,true);
+  }
+  for(const exp of expedicoes)if(exp.cla===perdedor&&exp.tipo!=='guerra')exp.cla=vencedor;
   perdedor.progresso=Math.min(perdedor.progresso,ERAS[Math.max(0,(perdedor.era||0)-1)].ano);
   perdedor.era=Math.max(0,(perdedor.era||0)-1);elegerLider(perdedor);
   recalcularTerritorio();
   mostrarEvento('🏴 CONQUISTA! O '+vencedor.nome+' tomou o território do '+perdedor.nome+': '+casasTomadas+' construções e '+assimilados+' pessoas assimiladas. A fronteira mudou no mapa!',10000,{x:perdedor.cx,y:perdedor.cy});
   registrarHistoria('🏴 '+vencedor.nome+' conquistou e assimilou o '+perdedor.nome+'.');
   tocarTom(523,0.5,'triangle');setTimeout(()=>tocarTom(784,0.6,'triangle'),260);
+}
+
+// ===== v70: EXPLORAÇÃO, COLONIZAÇÃO ALÉM-MAR, CAMPANHA E GUERRA NAVAL =====
+// Ninguém pinta território à distância e ninguém sabe tudo de graça:
+// 1) EXPLORAÇÃO: grupo pequeno viaja de verdade (a pé na mesma terra, de
+//    barco/canoa pra outra massa), levanta a terra, recurso e ocupante, e
+//    só conta o que viu quando RETORNA. Conhecimento é por clã e fica salvo.
+// 2) COLONIZAÇÃO: só usa terra explorada/conhecida. Colonos embarcam,
+//    navegam pela água, desembarcam em costa válida e fundam bairro-colônia
+//    com presença real (gente, depois casas e roça própria). Território
+//    nasce dessa presença. Reforço/abastecimento também vai de barco.
+// 3) GUERRA: antes de atacar, o clã REÚNE EXÉRCITO num ponto visível com
+//    estandarte; depois marcha ou embarca, desembarca e ataca em terra.
+//    No mar, defesa intercepta e há batalha naval por era — canoa/lança,
+//    arco, canhão, fragata e míssil CONVENCIONAL. Sem bomba atômica, sem
+//    cogumelo nuclear, sem reset: evolução e guerra seguem as leis do mundo.
+// Controlado nunca é recrutado nem arrastado; aliado não é alvo; lei de
+// guerra desligada bloqueia campanha e ataque naval.
+let expedicoes=[],naviosGuerra=[],tirosNavais=[],campanha=null;
+let proximaExpedicaoId=1,relogioExpedicoes=0;
+const EQUIP_NAVAL=[
+ {nome:'canoa de guerra com lanças',alcance:3.2,dano:9,recarga:1.6},
+ {nome:'canoas com arco e flecha',alcance:6,dano:12,recarga:1.5},
+ {nome:'galera com balista',alcance:8,dano:17,recarga:1.7},
+ {nome:'navio medieval com catapulta',alcance:9,dano:21,recarga:1.9},
+ {nome:'navio de guerra com canhões',alcance:11.5,dano:31,recarga:2.2},
+ {nome:'encouraçado com canhões',alcance:12.5,dano:39,recarga:2.1},
+ {nome:'fragata com mísseis convencionais',alcance:16,dano:49,recarga:2.4},
+ {nome:'fragata do futuro com mísseis convencionais',alcance:17,dano:61,recarga:2.2},
+ {nome:'nave de guerra orbital com mísseis convencionais',alcance:18,dano:76,recarga:2.0},
+ {nome:'cruzador interestelar com mísseis convencionais',alcance:19,dano:92,recarga:1.9}];
+function equipNaval(era){return EQUIP_NAVAL[Math.max(0,Math.min(9,era||0))]}
+function garantirConhecimento(cla){
+  if(!cla.conhecimento||typeof cla.conhecimento!=='object')cla.conhecimento={terras:[],contatos:[]};
+  if(!Array.isArray(cla.conhecimento.terras))cla.conhecimento.terras=[];
+  if(!Array.isArray(cla.conhecimento.contatos))cla.conhecimento.contatos=[];
+  if(!cla._conhecimentoSemeado){
+    cla._conhecimentoSemeado=true;
+    // cada povo conhece a própria terra e os vizinhos que enxerga da costa
+    registrarConhecimento(cla,{x:cla.cx,y:cla.cy,comp:componenteTerraEm(cla.cx,cla.cy),
+      tamanho:0,ocupante:cla.nome,recursos:[],biomas:[],ano:Math.floor(ano),propria:true},true);
+    for(const o of clas){
+      if(o===cla)continue;
+      if(mesmoComponenteTerra(cla.cx,cla.cy,o.cx,o.cy)||Math.hypot(o.cx-cla.cx,o.cy-cla.cy)<58){
+        if(!cla.conhecimento.contatos.includes(o.nome))cla.conhecimento.contatos.push(o.nome);
+      }
+    }
+  }
+  return cla.conhecimento;
+}
+function registrarConhecimento(cla,desc,silencioso){
+  const con=garantirConhecimentoSemSemear(cla);
+  const existente=con.terras.find(t=>t.comp===desc.comp&&Math.hypot(t.x-desc.x,t.y-desc.y)<55);
+  if(existente){Object.assign(existente,desc);return existente}
+  con.terras.push(desc);
+  if(desc.ocupante&&desc.ocupante!==cla.nome&&!con.contatos.includes(desc.ocupante))
+    con.contatos.push(desc.ocupante);
+  return desc;
+}
+function garantirConhecimentoSemSemear(cla){
+  if(!cla.conhecimento||typeof cla.conhecimento!=='object')cla.conhecimento={terras:[],contatos:[]};
+  if(!Array.isArray(cla.conhecimento.terras))cla.conhecimento.terras=[];
+  if(!Array.isArray(cla.conhecimento.contatos))cla.conhecimento.contatos=[];
+  return cla.conhecimento;
+}
+function conheceTerra(cla,x,y){
+  const con=garantirConhecimento(cla),comp=componenteTerraEm(x,y);
+  return con.terras.some(t=>t.comp===comp&&Math.hypot(t.x-x,t.y-y)<58);
+}
+function conheceCla(cla,outro){
+  const con=garantirConhecimento(cla);
+  return con.contatos.includes(outro.nome)||conheceTerra(cla,outro.cx,outro.cy);
+}
+let _cacheComponentes=null,_cacheComponentesRef=null;
+function analisarComponentes(){
+  if(!componentesTerra)calcularComponentesTerra();
+  if(_cacheComponentes&&_cacheComponentesRef===componentesTerra)return _cacheComponentes;
+  const porId=new Map();
+  for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+    const i=y*LARG+x,comp=componentesTerra[i];
+    if(comp<0)continue;
+    let c=porId.get(comp);
+    if(!c){c={id:comp,tamanho:0,sx:0,sy:0,costas:[]};porId.set(comp,c)}
+    c.tamanho++;c.sx+=x+0.5;c.sy+=y+0.5;
+    const t=mapa[i];
+    if((t===2||t===3)&&(x+y)%3===0){
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=x+dx,ny=y+dy;
+        if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&mapa[ny*LARG+nx]<=1){c.costas.push({x:x+0.5,y:y+0.5});break}
+      }
+    }
+  }
+  for(const c of porId.values()){c.cx=c.sx/c.tamanho;c.cy=c.sy/c.tamanho}
+  _cacheComponentes=[...porId.values()].sort((a,b)=>b.tamanho-a.tamanho);
+  _cacheComponentesRef=componentesTerra;
+  return _cacheComponentes;
+}
+function costaPertoDe(x,y,raioMax){
+  const r=raioMax||48;let melhor=null,md=1e9;
+  for(let yy=Math.max(1,Math.floor(y-r));yy<=Math.min(ALT-2,y+r);yy++)
+  for(let xx=Math.max(1,Math.floor(x-r));xx<=Math.min(LARG-2,x+r);xx++){
+    const t=mapa[yy*LARG+xx];if(t!==2&&t!==3)continue;
+    let agua=null;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=xx+dx,ny=yy+dy;
+      if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&mapa[ny*LARG+nx]<=1){agua={x:nx+0.5,y:ny+0.5};break}
+    }
+    if(!agua)continue;
+    const d=Math.hypot(xx+0.5-x,yy+0.5-y);
+    if(d<md){md=d;melhor={terra:{x:xx+0.5,y:yy+0.5},agua:agua,dist:d}}
+  }
+  return melhor;
+}
+function suavizarRota(pts,passavel){
+  if(!pts||pts.length<3)return pts;
+  const suave=[pts[0]];
+  for(let k=1;k<pts.length-1;k++){
+    const a=suave[suave.length-1],b=pts[k],c=pts[k+1];
+    // só corta caminho se o segmento inteiro continua no meio certo
+    let ok=true;const passos=Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])*2);
+    for(let j=1;j<passos;j++){
+      const x=a[0]+(c[0]-a[0])*j/passos,y=a[1]+(c[1]-a[1])*j/passos;
+      if(!passavel(x,y)){ok=false;break}
+    }
+    if(!ok||Math.hypot(b[0]-a[0],b[1]-a[1])>3)suave.push(b);
+  }
+  suave.push(pts[pts.length-1]);
+  return suave;
+}
+function caminhoAgua(x0,y0,x1,y1){
+  const passavel=(x,y)=>{const tx=Math.floor(x),ty=Math.floor(y);
+    return tx>=0&&ty>=0&&tx<LARG&&ty<ALT&&mapa[ty*LARG+tx]<=1};
+  const encaixar=(x,y)=>{
+    if(passavel(x,y))return[Math.floor(x),Math.floor(y)];
+    for(let r=1;r<=9;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      const nx=Math.floor(x)+dx,ny=Math.floor(y)+dy;
+      if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&mapa[ny*LARG+nx]<=1)return[nx,ny];
+    }
+    return null;
+  };
+  const ini2=encaixar(x0,y0),fim2=encaixar(x1,y1);
+  if(!ini2||!fim2)return null;
+  const gScore=new Float32Array(LARG*ALT).fill(1e9),veio=new Int32Array(LARG*ALT).fill(-1),fechado=new Uint8Array(LARG*ALT);
+  const ini=ini2[1]*LARG+ini2[0],fim=fim2[1]*LARG+fim2[0];
+  const heur=i=>Math.hypot((i%LARG)-fim2[0],((i/LARG)|0)-fim2[1]);
+  const heap=[[heur(ini),ini]];gScore[ini]=0;
+  const empurrar=(f,i)=>{heap.push([f,i]);let c=heap.length-1;while(c>0){const pai=(c-1)>>1;if(heap[pai][0]<=heap[c][0])break;const tmp=heap[pai];heap[pai]=heap[c];heap[c]=tmp;c=pai}};
+  const tirar=()=>{const topo=heap[0],ult=heap.pop();if(heap.length){heap[0]=ult;let c=0;for(;;){let m=c;const e=2*c+1,d=e+1;if(e<heap.length&&heap[e][0]<heap[m][0])m=e;if(d<heap.length&&heap[d][0]<heap[m][0])m=d;if(m===c)break;const tmp=heap[m];heap[m]=heap[c];heap[c]=tmp;c=m}}return topo};
+  let achou=false,guarda=0;
+  while(heap.length&&guarda++<45000){
+    const i=tirar()[1];
+    if(fechado[i])continue;fechado[i]=1;
+    if(i===fim){achou=true;break}
+    const x=i%LARG,y=(i/LARG)|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;
+      const nx=x+dx,ny=y+dy;
+      if(nx<0||ny<0||nx>=LARG||ny>=ALT||mapa[ny*LARG+nx]>1)continue;
+      if(dx&&dy&&(mapa[y*LARG+nx]>1||mapa[ny*LARG+x]>1))continue; // não corta quina pra terra
+      const j=ny*LARG+nx,ng=gScore[i]+((dx&&dy)?1.41:1)*(mapa[j]===0?0.92:1.05);
+      if(ng<gScore[j]){gScore[j]=ng;veio[j]=i;empurrar(ng+heur(j),j)}
+    }
+  }
+  if(!achou)return null;
+  const pts=[];let i=fim;
+  while(i!==-1){pts.push([i%LARG+0.5,((i/LARG)|0)+0.5]);i=veio[i]}
+  pts.reverse();
+  return suavizarRota(pts,passavel);
+}
+function aguaAdjacenteDe(terra){
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=Math.floor(terra.x)+dx,ny=Math.floor(terra.y)+dy;
+    if(nx>=0&&ny>=0&&nx<LARG&&ny<ALT&&mapa[ny*LARG+nx]<=1)return{x:nx+0.5,y:ny+0.5};
+  }
+  return null;
+}
+function rotaMaritima(origemLand,destinoLand){
+  // escolhe o par de costas que encurta a travessia inteira (andar até a
+  // costa + navegar + desembarcar), não a costa mais perto do centro
+  const compO=componenteTerraEm(origemLand.x,origemLand.y);
+  const compD=componenteTerraEm(destinoLand.x,destinoLand.y);
+  const comps=analisarComponentes();
+  const costasO=(comps.find(c=>c.id===compO)||{costas:[]}).costas
+    .filter(c=>Math.hypot(c.x-origemLand.x,c.y-origemLand.y)<62);
+  const costasD=(comps.find(c=>c.id===compD)||{costas:[]}).costas
+    .filter(c=>Math.hypot(c.x-destinoLand.x,c.y-destinoLand.y)<62);
+  let melhor=null,bs=1e18;
+  for(const co of costasO)for(const cd of costasD){
+    const score=Math.hypot(co.x-origemLand.x,co.y-origemLand.y)*1.15
+      +Math.hypot(cd.x-co.x,cd.y-co.y)
+      +Math.hypot(cd.x-destinoLand.x,cd.y-destinoLand.y)*1.15;
+    if(score<bs){bs=score;melhor={co:co,cd:cd}}
+  }
+  let embarque,desembarque,aguaOrigem,aguaDestino;
+  if(melhor){
+    embarque=melhor.co;desembarque=melhor.cd;
+    aguaOrigem=aguaAdjacenteDe(embarque);aguaDestino=aguaAdjacenteDe(desembarque);
+  }
+  if(!aguaOrigem||!aguaDestino){
+    const co=costaPertoDe(origemLand.x,origemLand.y,52);
+    const cd=costaPertoDe(destinoLand.x,destinoLand.y,52);
+    if(!co||!cd)return null;
+    embarque=co.terra;desembarque=cd.terra;aguaOrigem=co.agua;aguaDestino=cd.agua;
+  }
+  const rota=caminhoAgua(aguaOrigem.x,aguaOrigem.y,aguaDestino.x,aguaDestino.y);
+  if(!rota||rota.length<2)return null;
+  return{embarque:embarque,aguaOrigem:aguaOrigem,desembarque:desembarque,aguaDestino:aguaDestino,rota:rota};
+}
+function membrosExpedicao(exp){
+  return exp.membrosIds.map(pessoaPorId).filter(p=>p&&p.vivo);
+}
+function escolherMembros(cla,qtd,opcoes){
+  opcoes=opcoes||{};
+  const candidatos=pessoas.filter(p=>p.vivo&&p.cla===cla&&p!==controlado
+    &&p.idade>=(opcoes.minIdade||16)&&p.idade<=(opcoes.maxIdade||52)
+    &&!p.gestacao&&!p._viagemId&&!p.desmaiado&&!p.embarcado&&p.hp>52&&p.fome>28);
+  const profMilitar=p=>['soldado','cavaleiro','legionário'].includes(profissaoDaEra(cla,p));
+  candidatos.sort((a,b)=>{
+    const sa=(opcoes.militar?(profMilitar(a)?3:0)+a.coragem*2:a.curiosidade*1.6+a.coragem)
+      +(a.lider?-2.5:0)+(temTalento(a,'explorador')?1.2:0);
+    const sb=(opcoes.militar?(profMilitar(b)?3:0)+b.coragem*2:b.curiosidade*1.6+b.coragem)
+      +(b.lider?-2.5:0)+(temTalento(b,'explorador')?1.2:0);
+    return sb-sa;
+  });
+  const escolhidos=[];
+  if(opcoes.casais){
+    // colonização leva famílias: casais primeiro, pra colônia poder crescer
+    for(const a of candidatos){
+      if(escolhidos.length>=qtd)break;
+      if(escolhidos.includes(a))continue;
+      const par=pessoaPorId(a.parceiroId);
+      if(par&&candidatos.includes(par)&&!escolhidos.includes(par)&&escolhidos.length+2<=qtd+1){
+        escolhidos.push(a,par);
+      }
+    }
+  }
+  for(const a of candidatos){
+    if(escolhidos.length>=qtd)break;
+    if(!escolhidos.includes(a))escolhidos.push(a);
+  }
+  return escolhidos.slice(0,qtd);
+}
+const ROTULO_EXPEDICAO={exploracao:'🧭 expedição de exploração',colonizacao:'⛵ expedição de colonização',
+  reforco:'🧺 barco de reforço e abastecimento',guerra:'⚔ frota de guerra',retorno:'⛵ viagem de retorno'};
+function hostilidadeAtiva(a,b){ // invasão/campanha/guerra em curso entre os dois
+  if(!a||!b||a===b)return false;
+  if(guerra&&((guerra.a===a&&guerra.b===b)||(guerra.a===b&&guerra.b===a)))return true;
+  if(campanha&&((campanha.atacante===a&&campanha.defensor===b)||(campanha.atacante===b&&campanha.defensor===a)))return true;
+  return expedicoes.some(e=>e.fase!=='encerrada'&&!e.retornando
+    &&(e.tipo==='guerra'||e.tipo==='colonizacao')&&e.alvoCla
+    &&((e.cla===a&&e.alvoCla===b)||(e.cla===b&&e.alvoCla===a)));
+}
+function lancarExpedicao(tipo,cla,destino,opcoes){
+  opcoes=opcoes||{};
+  // guardas na porta de lançamento (não só no planejador): aliado nunca é
+  // alvo, guerra desligada bloqueia frota/disputa, colonizar exige conhecer
+  if((tipo==='guerra'||tipo==='colonizacao')&&opcoes.alvoCla&&saoAliados(cla,opcoes.alvoCla))return null;
+  if(tipo==='guerra'&&!leis.guerra)return null;
+  if(tipo==='colonizacao'&&opcoes.alvoCla&&!leis.guerra)return null;
+  if(tipo==='colonizacao'&&!conheceTerra(cla,destino.x,destino.y))return null;
+  const origem=opcoes.origem||{x:cla.cx,y:cla.cy};
+  const viaMar=opcoes.viaMar!=null?opcoes.viaMar:!mesmoComponenteTerra(origem.x,origem.y,destino.x,destino.y);
+  let rota=null,embarque=null,desembarque=null,aguaOrigem=null;
+  if(viaMar){
+    const rm=rotaMaritima(origem,destino);
+    if(!rm)return null;
+    rota=rm.rota;embarque=rm.embarque;desembarque=rm.desembarque;aguaOrigem=rm.aguaOrigem;
+  }else{
+    rota=caminhoTerra(origem.x,origem.y,destino.x,destino.y);
+    if(!rota||rota.length<2)return null;
+    embarque=origem;desembarque=destino;
+  }
+  const membros=opcoes.membros||escolherMembros(cla,opcoes.qtd||4,opcoes);
+  if(membros.length<(opcoes.minMembros||2))return null;
+  if(opcoes.custoComida){
+    if((cla.comida||0)<opcoes.custoComida)return null;
+    cla.comida-=opcoes.custoComida;
+  }
+  const era=cla.era||0;
+  const exp={id:proximaExpedicaoId++,tipo:tipo,cla:cla,alvoCla:opcoes.alvoCla||null,
+    origem:{x:origem.x,y:origem.y},destino:{x:destino.x,y:destino.y},
+    embarque:embarque,desembarque:desembarque,viaMar:viaMar,rota:rota,seg:0,
+    fase:viaMar?'embarque':'marcha',tempo:0,retornando:false,
+    membrosIds:membros.map(p=>p.id),suprimento:opcoes.suprimento||0,
+    descobertaPendente:null,ocupanteNome:opcoes.ocupanteNome||null,
+    barco:viaMar?{x:aguaOrigem.x,y:aguaOrigem.y,ang:0,vel:1,cor:cla.cor,cla:cla,era:era,
+      hp:95+era*38,hpMax:95+era*38,expedicaoId:0}:null};
+  if(exp.barco)exp.barco.expedicaoId=exp.id;
+  expedicoes.push(exp);
+  for(const p of membros){
+    p._viagemId=exp.id;p.tarefa=null;p.espera=0;
+    p.estado=(ROTULO_EXPEDICAO[tipo]||'expedição')+(viaMar?' — indo embarcar':' — marchando');
+    p.tx=viaMar?embarque.x:destino.x;p.ty=viaMar?embarque.y:destino.y;
+  }
+  if(!opcoes.silencioso){
+    const msgs={
+      exploracao:'🧭 '+cla.nome+' mandou uma expedição de exploração com '+membros.length+' pessoas'+(viaMar?' de barco':' a pé')+': vão descobrir terra, recurso e quem mora lá — e só contam quando voltarem.',
+      colonizacao:'⛵ '+cla.nome+' lançou uma expedição de colonização com '+membros.length+' colonos rumo a terra já explorada. Território novo só nasce quando desembarcarem e ocuparem.',
+      reforco:'🧺 Barco de reforço do '+cla.nome+' partiu com '+membros.length+' pessoas e suprimento pra colônia.',
+      guerra:'⚔ A frota do '+cla.nome+' embarcou rumo ao '+(exp.alvoCla?exp.alvoCla.nome:'alvo')+': '+equipNaval(era).nome+'.'};
+    if(msgs[tipo])mostrarEvento(msgs[tipo],7500,{x:origem.x,y:origem.y}); // mostrarEvento já grava na História
+  }
+  // defesa naval: terra ocupada não recebe invasor/colonizador de braços cruzados
+  if(viaMar&&(tipo==='guerra'||(tipo==='colonizacao'&&exp.alvoCla))&&exp.alvoCla&&leis.guerra
+     &&!saoAliados(cla,exp.alvoCla))lancarDefesaNaval(exp);
+  if(viaMar&&(tipo==='guerra'||(tipo==='colonizacao'&&exp.alvoCla)))lancarEscoltaNaval(exp);
+  return exp;
+}
+function aguaParaNavio(x,y){ // barco de guerra nasce na água, nunca em terra
+  if(x>1&&y>1&&x<LARG-1&&y<ALT-1&&mapa[Math.floor(y)*LARG+Math.floor(x)]<=1)return{x:x,y:y};
+  for(let r=1;r<=12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    const nx=x+dx,ny=y+dy;
+    if(nx>1&&ny>1&&nx<LARG-1&&ny<ALT-1&&mapa[Math.floor(ny)*LARG+Math.floor(nx)]<=1)return{x:nx,y:ny};
+  }
+  return{x:x,y:y};
+}
+function lancarDefesaNaval(exp){
+  const defensor=exp.alvoCla;if(!defensor)return;
+  if((defensor.era||0)<1&&!obraPronta(defensor,'porto'))return; // sem barco de guerra ainda
+  if(naviosGuerra.some(n=>n.alvoExpedicaoId===exp.id&&n.cla===defensor))return;
+  const costa=costaPertoDe(defensor.cx,defensor.cy,52);if(!costa)return;
+  const era=defensor.era||0;
+  const qtd=era>=4?3:(era>=2?2:1);
+  for(let k=0;k<qtd;k++){
+    const posDef=aguaParaNavio(costa.agua.x+(Math.random()-0.5)*3,costa.agua.y+(Math.random()-0.5)*3);
+    naviosGuerra.push({id:proximaExpedicaoId++,cla:defensor,
+      x:posDef.x,y:posDef.y,
+      ang:0,vel:1,cor:defensor.cor,era:era,hp:75+era*42,hpMax:75+era*42,
+      alvoExpedicaoId:exp.id,recarga:Math.random(),defesa:true});
+  }
+  mostrarEvento('🛡 O '+defensor.nome+' viu a frota chegando e lançou '+qtd+' barco(s) de defesa: '+equipNaval(era).nome+' interceptando no mar!',7500,{x:costa.agua.x,y:costa.agua.y});
+  registrarHistoria('🛡 Defesa naval do '+defensor.nome+' interceptou a frota do '+exp.cla.nome+'.');
+}
+function lancarEscoltaNaval(exp){
+  if(!exp.barco)return;
+  const era=exp.cla.era||0;
+  const posEsc=aguaParaNavio(exp.barco.x+1.5,exp.barco.y+1);
+  naviosGuerra.push({id:proximaExpedicaoId++,cla:exp.cla,
+    x:posEsc.x,y:posEsc.y,ang:0,vel:1,cor:exp.cla.cor,era:era,
+    hp:75+era*42,hpMax:75+era*42,alvoExpedicaoId:exp.id,recarga:Math.random(),escolta:true});
+}
+function liberarMembros(exp,estado){
+  for(const p of membrosExpedicao(exp)){
+    if(p._viagemId===exp.id)delete p._viagemId;
+    p.embarcado=false;
+    if(estado)p.estado=estado;
+    p.espera=Math.max(p.espera||0,0.6);
+  }
+  exp.membrosIds=[];
+}
+function levantarTerra(exp){
+  // o que os exploradores veem ao desembarcar (só vira conhecimento no retorno)
+  const x=exp.desembarque.x,y=exp.desembarque.y;
+  const comp=componenteTerraEm(x,y);
+  const compInfo=analisarComponentes().find(c=>c.id===comp);
+  let ocupante=null,melhorPresenca=0;
+  for(const o of clas){
+    if(o===exp.cla)continue;
+    const pres=presencaLocal(o,x,y,26);
+    const donoTile=territorio[Math.floor(y)*LARG+Math.floor(x)];
+    const bonus=donoTile>=0&&clas[donoTile]===o?6:0;
+    if(pres.forca+bonus>melhorPresenca){melhorPresenca=pres.forca+bonus;ocupante=o}
+  }
+  if(melhorPresenca<3)ocupante=null;
+  const recursos=new Set(),biomas=new Set();
+  for(let yy=Math.max(0,Math.floor(y-20));yy<Math.min(ALT,y+20);yy++)
+  for(let xx=Math.max(0,Math.floor(x-20));xx<Math.min(LARG,x+20);xx++){
+    const i=yy*LARG+xx;
+    if(mineral[i]&&mineralQtd[i]>0)recursos.add(MINERAIS[MINERAL_POR_ID[mineral[i]]].nome.toLowerCase());
+    if(bioma[i]===1)biomas.add('manguezal');else if(bioma[i]===2)biomas.add('restinga');
+    else if(bioma[i]===3)biomas.add('coral');
+  }
+  return{x:x,y:y,comp:comp,tamanho:compInfo?compInfo.tamanho:0,
+    ocupante:ocupante?ocupante.nome:null,recursos:[...recursos],biomas:[...biomas],
+    ano:Math.floor(ano)};
+}
+function relatarExploracao(exp){
+  const desc=exp.descobertaPendente;
+  if(!desc)return;
+  registrarConhecimento(exp.cla,desc);
+  const partes=[];
+  partes.push(desc.tamanho>900?'terra firme grande':(desc.tamanho>260?'ilha de bom tamanho':'ilha pequena'));
+  if(desc.recursos.length)partes.push('jazida de '+desc.recursos.join(', '));
+  if(desc.biomas.length)partes.push(desc.biomas.join(', '));
+  if(desc.ocupante)partes.push('ocupada pelo '+desc.ocupante);
+  else partes.push('sem povo morando');
+  const txt='🧭 A expedição do '+exp.cla.nome+' voltou e contou: descobriu '+partes.join(' · ')+'. Agora o clã conhece essa terra — colonizar, só depois de conhecer.';
+  mostrarEvento(txt,8500,{x:desc.x,y:desc.y}); // já grava na História, sem duplicar
+  // contato com ocupante: diplomacia ou tensão antes de qualquer briga
+  if(desc.ocupante){
+    const outro=clas.find(c=>c.nome===desc.ocupante);
+    if(outro&&outro!==exp.cla){
+      if(saoAliados(exp.cla,outro)){
+        mostrarEvento('🤝 Contato pacífico: exploradores do '+exp.cla.nome+' foram recebidos pelo aliado '+outro.nome+'.',6500);
+      }else if(!guerra&&!hostilidadeAtiva(exp.cla,outro)&&Math.random()<0.34&&leis.guerra){
+        aliancas.push({a:exp.cla,b:outro,desde:Math.floor(ano)});
+        tensao=Math.max(0,tensao-16);
+        mostrarEvento('🤝 Primeiro contato virou aliança: '+exp.cla.nome+' e '+outro.nome+' trocaram presentes na costa. Aliado não é alvo.',7500);
+        registrarHistoria('🤝 Contato de exploração entre '+exp.cla.nome+' e '+outro.nome+' virou aliança.');
+      }else{
+        tensao=Math.min(100,tensao+7);
+        mostrarEvento('👀 O '+outro.nome+' viu os exploradores do '+exp.cla.nome+' na costa dele. Contato feito — e a tensão subiu um pouco.',6500);
+      }
+    }
+  }
+}
+function fundarColonia(exp){
+  const cla=exp.cla,x=exp.desembarque.x,y=exp.desembarque.y;
+  let bairro=bairroMaisPerto(cla,x,y,16);
+  bairro=bairro?bairro.bairro:null;
+  if(!bairro){
+    bairro=garantirBairro(cla,{x:x,y:y,fundadoAno:Math.floor(ano),casas:0,pop:0,
+      maduro:false,colonia:true,zonaAgro:null});
+    cla.bairros.push(bairro);
+  }else bairro.colonia=true;
+  const membros=membrosExpedicao(exp);
+  for(const p of membros){
+    p.casaId=null; // casa da terra natal ficou pra trás: colônia constrói as suas
+    p.tx=bairro.x+(Math.random()-0.5)*5;p.ty=bairro.y+(Math.random()-0.5)*4;
+    p.estado='fundando a colônia '+bairro.nome+' 🏝';
+  }
+  if(exp.suprimento)cla.comida=Math.min(limiteComida(cla),(cla.comida||0)+exp.suprimento);
+  liberarMembros(exp);
+  for(const p of membros)p.estado='fundando a colônia '+bairro.nome+' 🏝';
+  atualizarPresencaBairros(cla);
+  recalcularTerritorio(); // território nasce da presença desembarcada
+  const ocupante=exp.alvoCla;
+  if(ocupante&&ocupante!==cla&&!saoAliados(cla,ocupante)&&leis.guerra){
+    guerra={a:cla,b:ocupante,tempo:0,duracao:40+Math.hypot(cla.cx-ocupante.cx,cla.cy-ocupante.cy)*0.4};
+    tensao=Math.min(100,tensao+25);
+    mostrarEvento('⚔ Desembarque disputado! Colonos do '+cla.nome+' pisaram em terra do '+ocupante.nome+' e a briga começou em terra firme.',9000,{x:x,y:y});
+    registrarHistoria('⚔ Colonização disputada: '+cla.nome+' desembarcou em terra do '+ocupante.nome+'.');
+  }else{
+    mostrarEvento('🏝 Colônia fundada! '+membros.length+' colonos do '+cla.nome+' desembarcaram e fundaram '+bairro.nome+' — agora é construir casas, abrir roça e ocupar de verdade.',9000,{x:x,y:y});
+    registrarHistoria('🏝 '+cla.nome+' fundou a colônia '+bairro.nome+(exp.viaMar?' além-mar, com '+membros.length+' colonos desembarcados.':' em terra firme distante, com '+membros.length+' colonos que marcharam até lá.'));
+  }
+  return bairro;
+}
+function iniciarRetornoExpedicao(exp){
+  // volta pela mesma rota (invertida), embarcando de novo se for mar
+  exp.retornando=true;exp.tempo=0;exp.seg=0;
+  const destinoVolta=exp.origem;
+  if(exp.viaMar){
+    const rm=rotaMaritima(exp.desembarque,destinoVolta);
+    if(!rm){liberarMembros(exp,'perdido longe de casa');exp.fase='encerrada';return}
+    exp.rota=rm.rota;exp.embarque=rm.embarque;exp.desembarqueVolta=rm.desembarque;
+    if(!exp.barco)exp.barco={x:rm.aguaOrigem.x,y:rm.aguaOrigem.y,ang:0,vel:1,cor:exp.cla.cor,
+      cla:exp.cla,era:exp.cla.era||0,hp:70,hpMax:70,expedicaoId:exp.id};
+    exp.fase='embarque';
+    for(const p of membrosExpedicao(exp)){
+      p.estado='voltando pra casa de barco ⛵';p.tx=exp.embarque.x;p.ty=exp.embarque.y;p.espera=0;
+    }
+  }else{
+    const rota=caminhoTerra(exp.destino.x,exp.destino.y,destinoVolta.x,destinoVolta.y);
+    exp.rota=rota||exp.rota.slice().reverse();
+    exp.fase='marcha';
+    for(const p of membrosExpedicao(exp))p.estado='voltando pra casa a pé 🧭';
+  }
+}
+function encerrarExpedicao(exp,motivo){
+  liberarMembros(exp,motivo||'passeando');
+  exp.fase='encerrada';
+  naviosGuerra=naviosGuerra.filter(n=>n.alvoExpedicaoId!==exp.id||n.hp<=0);
+}
+function naufragarExpedicao(exp){
+  const membros=membrosExpedicao(exp);
+  const era=exp.cla.era||0;
+  let mortos=0;
+  const sobreviventes=[];
+  for(const p of membros){
+    if(Math.random()<0.5+era*0.045){sobreviventes.push(p)}
+    else{mortos++;p.embarcado=false;ferir(p,999,'naufrágio')}
+  }
+  mostrarEvento('🌊 NAUFRÁGIO! O barco do '+exp.cla.nome+' afundou'+(mortos?': '+mortos+' pessoa(s) não voltaram':'')+(sobreviventes.length?'. '+sobreviventes.length+' sobrevivente(s) pegaram os botes e tentam voltar.':'.'),9000,
+    exp.barco?{x:exp.barco.x,y:exp.barco.y}:null);
+  registrarHistoria('🌊 Naufrágio da expedição do '+exp.cla.nome+(mortos?' — '+mortos+' mortos no mar.':' — todos escaparam nos botes.'));
+  exp.membrosIds=sobreviventes.map(p=>p.id);
+  if(!sobreviventes.length){exp.barco=null;encerrarExpedicao(exp);return}
+  // sobreviventes nos botes: continuam embarcados (ninguém anda sobre a água)
+  exp.barco={x:exp.barco.x,y:exp.barco.y,ang:exp.barco.ang,vel:1,cor:exp.cla.cor,cla:exp.cla,
+    era:era,hp:38,hpMax:38,expedicaoId:exp.id,bote:true};
+  exp.tipo='retorno';
+  iniciarRetornoExpedicao(exp);
+  // já estão no mar: pula o embarque em terra
+  exp.fase='navegando';exp.seg=0;
+  const rm=rotaMaritima(exp.desembarque,exp.origem);
+  if(rm){const rotaAgua=caminhoAgua(exp.barco.x,exp.barco.y,rm.aguaDestino.x,rm.aguaDestino.y);
+    if(rotaAgua){exp.rota=rotaAgua;exp.desembarqueVolta=rm.desembarque}}
+  for(const p of sobreviventes){p.embarcado=true;p.x=exp.barco.x;p.y=exp.barco.y;p.estado='nos botes, voltando pra casa 🛟'}
+}
+function moverBarcoExpedicao(exp,passo){
+  const barco=exp.barco;if(!barco)return false;
+  const vel=[1.5,1.9,2.4,2.7,3.4,4.0,4.8,6.0,7.5,9.0][Math.max(0,Math.min(9,exp.cla.era||0))];
+  let anda=vel*passo,guarda=0;
+  while(anda>0&&guarda++<80){
+    const alvo=exp.rota[exp.seg+1];
+    if(!alvo)return true; // chegou
+    const dx=alvo[0]-barco.x,dy=alvo[1]-barco.y,dist=Math.hypot(dx,dy);
+    if(dist<0.08){exp.seg++;continue}
+    const passoSeg=Math.min(anda,dist);
+    const nx=barco.x+dx/dist*passoSeg,ny=barco.y+dy/dist*passoSeg;
+    if(mapa[Math.floor(ny)*LARG+Math.floor(nx)]>1){
+      // rota encostou em terra (mapa pintado): recalcula pela água
+      const fim=exp.rota[exp.rota.length-1];
+      const nova=caminhoAgua(barco.x,barco.y,fim[0],fim[1]);
+      if(nova&&nova.length>1){exp.rota=nova;exp.seg=0;continue}
+      return true;
+    }
+    barco.x=nx;barco.y=ny;barco.ang=Math.atan2(dy,dx);
+    anda-=passoSeg;
+    if(passoSeg>=dist-0.001)exp.seg++;
+  }
+  // tripulação vai junto, embarcada
+  const membros=membrosExpedicao(exp);
+  membros.forEach((p,k)=>{
+    p.embarcado=true;
+    p.x=barco.x+((k%3)-1)*0.35;p.y=barco.y+(Math.floor(k/3)%2)*0.3-0.15;
+    p.tx=barco.x;p.ty=barco.y;p.dir=Math.cos(barco.ang)>=0?1:-1;
+  });
+  return exp.seg>=exp.rota.length-1;
+}
+function desembarcarExpedicao(exp){
+  const ponto=exp.retornando?(exp.desembarqueVolta||exp.origem):exp.desembarque;
+  const membros=membrosExpedicao(exp);
+  membros.forEach((p,k)=>{
+    let colocado=false;
+    for(let tent=0;tent<40&&!colocado;tent++){
+      const x=ponto.x+(Math.random()-0.5)*3.4,y=ponto.y+(Math.random()-0.5)*2.6;
+      if(terraEm(x,y)){p.x=x;p.y=y;colocado=true}
+    }
+    if(!colocado){p.x=ponto.x;p.y=ponto.y}
+    p.embarcado=false;p.tx=p.x;p.ty=p.y;p.espera=0.5;
+  });
+  return ponto;
+}
+function atualizarExpedicao(exp,passo){
+  const membros=membrosExpedicao(exp);
+  exp.tempo+=passo;
+  // suprimento alimenta a tripulação na viagem
+  if(exp.suprimento>0&&membros.length){
+    const consumo=Math.min(exp.suprimento,passo*membros.length*0.05);
+    exp.suprimento-=consumo;
+    for(const p of membros)p.fome=Math.min(100,p.fome+passo*1.1);
+  }
+  if(!membros.length&&exp.fase!=='retorno-vazio'){
+    // ninguém sobrou: barco vazio volta ou some da história
+    if(exp.barco&&exp.fase==='navegando'){exp.fase='retorno-vazio';iniciarRetornoVazio(exp)}
+    else encerrarExpedicao(exp);
+    return;
+  }
+  if(!exp.retornando&&(exp.tipo==='guerra'||exp.tipo==='colonizacao')&&exp.alvoCla
+     &&(saoAliados(exp.cla,exp.alvoCla)||!leis.guerra)){
+    // virou aliado (ou a lei desligou) no caminho: não desembarca pra atacar
+    const motivo=saoAliados(exp.cla,exp.alvoCla)?'o alvo virou aliado':'a lei da guerra foi desligada';
+    mostrarEvento('🕊 Expedição do '+exp.cla.nome+' abortada: '+motivo+'. Ninguém ataca aliado nem fura a lei — a frota volta pra casa.',7500,{x:exp.cla.cx,y:exp.cla.cy});
+    if(campanha&&campanha.atacante===exp.cla&&campanha.defensor===exp.alvoCla)campanha=null;
+    if(exp.fase==='navegando'&&exp.barco){
+      const rm=rotaMaritima(exp.desembarque,exp.origem);
+      exp.retornando=true;exp.tempo=0;exp.seg=0;
+      if(rm){exp.rota=caminhoAgua(exp.barco.x,exp.barco.y,rm.aguaDestino.x,rm.aguaDestino.y)||rm.rota;
+        exp.desembarqueVolta=rm.desembarque}
+      for(const p of membros)p.estado='voltando pra casa de barco ⛵';
+    }else if(exp.fase==='marcha'){
+      iniciarRetornoExpedicao(exp);
+    }else encerrarExpedicao(exp,'voltando pra casa');
+    return;
+  }
+  if(exp.fase==='embarque'){
+    // tripulação anda até a costa com as próprias pernas
+    let perto=0;
+    membros.forEach((p,k)=>{
+      const tx=exp.embarque.x+((k%3)-1)*0.8,ty=exp.embarque.y+(Math.floor(k/3)%2)*0.7;
+      const dx=tx-p.x,dy=ty-p.y,dist=Math.hypot(dx,dy);
+      if(dist<2.6){perto++;return}
+      const vel=1.9*(0.82+gene(p,'velocidade')/100*0.36);
+      const nx=p.x+dx/dist*Math.min(dist,vel*passo),ny=p.y+dy/dist*Math.min(dist,vel*passo);
+      if(terraEm(nx,ny)){p.x=nx;p.y=ny}
+      else if(terraEm(nx,p.y))p.x=nx;
+      else if(terraEm(p.x,ny))p.y=ny;
+      else{p.tx=tx;p.ty=ty;decidir(p);delete p._viagemId;p._viagemId=exp.id} // contorna pela IA um passo
+      p.passo+=passo*9;p.dir=dx>=0?1:-1;p.tx=tx;p.ty=ty;
+    });
+    if(perto>=Math.ceil(membros.length*0.75)||exp.tempo>34){
+      // embarca quem chegou; quem ficou pra trás fica (sem teleporte)
+      const embarcando=membros.filter(p=>Math.hypot(p.x-exp.embarque.x,p.y-exp.embarque.y)<4.2);
+      const ficando=membros.filter(p=>!embarcando.includes(p));
+      for(const p of ficando){delete p._viagemId;p.estado='ficou em terra, perdeu o barco';p.espera=1}
+      exp.membrosIds=embarcando.map(p=>p.id);
+      if(!embarcando.length){encerrarExpedicao(exp,'ninguém embarcou');return}
+      exp.fase='navegando';exp.tempo=0;exp.seg=0;
+      if(exp.barco){
+        for(const p of embarcando){p.embarcado=true;p.x=exp.barco.x;p.y=exp.barco.y;
+          p.estado=(ROTULO_EXPEDICAO[exp.tipo]||'expedição')+' — navegando ⛵'}
+      }
+    }
+    return;
+  }
+  if(exp.fase==='navegando'||exp.fase==='retorno-vazio'){
+    const chegou=moverBarcoExpedicao(exp,passo);
+    if(exp.barco&&exp.barco.hp<=0){naufragarExpedicao(exp);return}
+    if(!chegou)return;
+    if(exp.fase==='retorno-vazio'){
+      if(exp.barco)barcos.push({x:exp.barco.x,y:exp.barco.y,ang:exp.barco.ang,vel:0.8,
+        cor:exp.cla.cor,cla:exp.cla,era:exp.cla.era||0});
+      encerrarExpedicao(exp);return;
+    }
+    desembarcarExpedicao(exp);
+    exp.tempo=0;
+    if(exp.retornando){
+      if(exp.tipo==='exploracao')relatarExploracao(exp);
+      encerrarExpedicao(exp,'voltou pra casa 🏠');
+      recalcularTerritorio();
+      return;
+    }
+    if(exp.tipo==='exploracao'){
+      exp.descobertaPendente=levantarTerra(exp);
+      exp.fase='levantamento';
+      for(const p of membros){p.estado='explorando a terra nova 🧭';
+        p.tx=exp.desembarque.x+(Math.random()-0.5)*9;p.ty=exp.desembarque.y+(Math.random()-0.5)*7;
+        if(!terraEm(p.tx,p.ty)){p.tx=exp.desembarque.x;p.ty=exp.desembarque.y}}
+      return;
+    }
+    if(exp.tipo==='colonizacao'){fundarColonia(exp);iniciarRetornoVazio(exp);return}
+    if(exp.tipo==='reforco'){
+      const bairro=bairroMaisPerto(exp.cla,exp.desembarque.x,exp.desembarque.y,20);
+      for(const p of membros){p.casaId=null;p.estado='chegou de reforço pra colônia 🧺';
+        p.tx=exp.desembarque.x+(Math.random()-0.5)*4;p.ty=exp.desembarque.y+(Math.random()-0.5)*3}
+      if(exp.suprimento)exp.cla.comida=Math.min(limiteComida(exp.cla),(exp.cla.comida||0)+exp.suprimento);
+      liberarMembros(exp);
+      mostrarEvento('🧺 Reforço chegou'+(bairro?' na colônia '+bairro.bairro.nome:'')+': gente e suprimento desembarcaram do barco do '+exp.cla.nome+'.',7000,{x:exp.desembarque.x,y:exp.desembarque.y});
+      atualizarPresencaBairros(exp.cla);recalcularTerritorio();
+      iniciarRetornoVazio(exp);return;
+    }
+    if(exp.tipo==='guerra'){
+      // desembarque de ataque: guerra começa em terra, com quem atravessou
+      if(exp.alvoCla&&leis.guerra&&!saoAliados(exp.cla,exp.alvoCla)){
+        if(!guerra)guerra={a:exp.cla,b:exp.alvoCla,tempo:0,
+          duracao:42+Math.hypot(exp.cla.cx-exp.alvoCla.cx,exp.cla.cy-exp.alvoCla.cy)*0.4};
+        if(campanha&&campanha.atacante===exp.cla)campanha.fase='ataque';
+        mostrarEvento('⚔ DESEMBARQUE! O exército do '+exp.cla.nome+' pisou em terra do '+exp.alvoCla.nome+' e atacou. A batalha agora é em terra firme.',9000,{x:exp.desembarque.x,y:exp.desembarque.y});
+        registrarHistoria('⚔ Ataque anfíbio do '+exp.cla.nome+' contra o '+exp.alvoCla.nome+': travessia, desembarque e batalha em terra.');
+      }
+      for(const p of membros){p._campanhaMembro=true;p.tx=exp.alvoCla?exp.alvoCla.cx:exp.desembarque.x;
+        p.ty=exp.alvoCla?exp.alvoCla.cy:exp.desembarque.y;p.estado='guerreando';p.espera=0}
+      liberarMembros(exp);
+      for(const p of membros){p._campanhaMembro=true;p.estado='guerreando';
+        if(exp.alvoCla){p.tx=exp.alvoCla.cx;p.ty=exp.alvoCla.cy}}
+      iniciarRetornoVazio(exp);return;
+    }
+    encerrarExpedicao(exp);
+    return;
+  }
+  if(exp.fase==='marcha'){
+    // viagem a pé seguindo a rota de terra (exploração/retorno terrestre)
+    const alvo=exp.rota[Math.min(exp.seg+1,exp.rota.length-1)];
+    let liderPerto=false;
+    membros.forEach((p,k)=>{
+      const tx=alvo[0]+((k%3)-1)*0.8,ty=alvo[1]+(Math.floor(k/3)%2)*0.7;
+      const dx=tx-p.x,dy=ty-p.y,dist=Math.hypot(dx,dy);
+      if(dist<1.1){if(k===0)liderPerto=true;return}
+      const vel=1.75*(0.82+gene(p,'velocidade')/100*0.36);
+      const nx=p.x+dx/dist*Math.min(dist,vel*passo),ny=p.y+dy/dist*Math.min(dist,vel*passo);
+      if(terraEm(nx,ny)){p.x=nx;p.y=ny}
+      else if(terraEm(nx,p.y))p.x=nx;
+      else if(terraEm(p.x,ny))p.y=ny;
+      p.passo+=passo*9;p.dir=dx>=0?1:-1;p.tx=tx;p.ty=ty;
+    });
+    if(liderPerto){
+      exp.seg++;
+      if(exp.seg>=exp.rota.length-1){
+        exp.tempo=0;
+        if(exp.retornando){
+          if(exp.tipo==='exploracao')relatarExploracao(exp);
+          encerrarExpedicao(exp,'voltou pra casa 🏠');return;
+        }
+        if(exp.tipo==='exploracao'){
+          exp.descobertaPendente=levantarTerra(exp);
+          exp.fase='levantamento';
+          for(const p of membros)p.estado='explorando a terra nova 🧭';
+          return;
+        }
+        if(exp.tipo==='colonizacao'){fundarColonia(exp);exp.fase='encerrada';return}
+        if(exp.tipo==='reforco'){
+          for(const p of membros){p.casaId=null;p.estado='chegou de reforço pra colônia 🧺'}
+          if(exp.suprimento)exp.cla.comida=Math.min(limiteComida(exp.cla),(exp.cla.comida||0)+exp.suprimento);
+          liberarMembros(exp);atualizarPresencaBairros(exp.cla);recalcularTerritorio();
+          exp.fase='encerrada';return;
+        }
+        if(exp.tipo==='guerra'){
+          if(exp.alvoCla&&leis.guerra&&!saoAliados(exp.cla,exp.alvoCla)&&!guerra)
+            guerra={a:exp.cla,b:exp.alvoCla,tempo:0,duracao:42};
+          liberarMembros(exp);
+          for(const p of membros){p._campanhaMembro=true;p.estado='guerreando';
+            if(exp.alvoCla){p.tx=exp.alvoCla.cx;p.ty=exp.alvoCla.cy}}
+          exp.fase='encerrada';return;
+        }
+        encerrarExpedicao(exp);return;
+      }
+    }
+    if(exp.tempo>240){ // viagem terrestre longa demais: volta
+      if(exp.tipo==='exploracao'&&!exp.retornando){exp.descobertaPendente=levantarTerra(exp);iniciarRetornoExpedicao(exp)}
+      else encerrarExpedicao(exp,'passeando');
+    }
+    return;
+  }
+  if(exp.fase==='levantamento'){
+    // exploradores andam pela terra nova levantando o lugar
+    for(const p of membros){
+      const dx=p.tx-p.x,dy=p.ty-p.y,dist=Math.hypot(dx,dy);
+      if(dist<0.8){
+        p.tx=exp.desembarque.x+(Math.random()-0.5)*10;p.ty=exp.desembarque.y+(Math.random()-0.5)*8;
+        if(!terraEm(p.tx,p.ty)){p.tx=exp.desembarque.x;p.ty=exp.desembarque.y}
+        continue;
+      }
+      const nx=p.x+dx/dist*Math.min(dist,1.6*passo),ny=p.y+dy/dist*Math.min(dist,1.6*passo);
+      if(terraEm(nx,ny)){p.x=nx;p.y=ny;p.passo+=passo*8;p.dir=dx>=0?1:-1}
+      else{p.tx=exp.desembarque.x;p.ty=exp.desembarque.y}
+    }
+    if(exp.tempo>7)iniciarRetornoExpedicao(exp);
+    return;
+  }
+}
+function iniciarRetornoVazio(exp){
+  // barco que deixou colonos/soldados volta vazio pra casa (sem teleporte)
+  if(!exp.viaMar||!exp.barco){exp.fase='encerrada';return}
+  exp.membrosIds=[];
+  const rm=rotaMaritima(exp.desembarque,exp.origem);
+  if(!rm){exp.fase='encerrada';return}
+  exp.rota=caminhoAgua(exp.barco.x,exp.barco.y,rm.aguaDestino.x,rm.aguaDestino.y)||rm.rota;
+  exp.seg=0;exp.tempo=0;exp.retornando=true;exp.fase='retorno-vazio';
+}
+function atualizarNaviosGuerra(passo){
+  for(const n of naviosGuerra){
+    if(n.hp<=0)continue;
+    n.era=n.cla.era||0;
+    const exp=expedicoes.find(e=>e.id===n.alvoExpedicaoId);
+    // alvo: navio inimigo perto > barco da expedição (defesa) > escoltar
+    let alvo=null,alvoNavio=null,md=1e9;
+    for(const o of naviosGuerra){
+      if(o===n||o.hp<=0||o.cla===n.cla||saoAliados(n.cla,o.cla))continue;
+      const d=Math.hypot(o.x-n.x,o.y-n.y);
+      if(d<md){md=d;alvoNavio=o;alvo=o}
+    }
+    if(!alvo&&n.defesa&&exp&&exp.barco&&exp.fase==='navegando'&&!exp.retornando&&exp.tipo!=='retorno'
+       &&leis.guerra&&!saoAliados(n.cla,exp.cla)
+       &&Math.hypot(exp.barco.x-n.cla.cx,exp.barco.y-n.cla.cy)<42){
+      // interceptação é defesa da costa: frota inimiga longe ainda não é alvo,
+      // e bote de sobrevivente em retirada não é caçado
+      alvo=exp.barco;md=Math.hypot(alvo.x-n.x,alvo.y-n.y);
+    }
+    let destino=null;
+    if(alvo)destino=alvo;
+    else if(n.escolta&&exp&&exp.barco)destino={x:exp.barco.x+2.2,y:exp.barco.y+1.6};
+    else if(n.defesa){const costaDef=costaPertoDe(n.cla.cx,n.cla.cy,52);
+      destino=costaDef?costaDef.agua:{x:n.cla.cx,y:n.cla.cy}} // patrulha a própria costa
+    else if(exp&&exp.barco)destino=exp.barco;
+    if(destino){
+      const equip=equipNaval(n.era);
+      const distAlvo=alvo?Math.hypot(alvo.x-n.x,alvo.y-n.y):1e9;
+      const querDistancia=alvo?equip.alcance*0.82:0;
+      if(!alvo||distAlvo>querDistancia){
+        const dx=destino.x-n.x,dy=destino.y-n.y,dist=Math.hypot(dx,dy);
+        if(dist>0.4){
+          const vel=[1.7,2.1,2.6,2.9,3.6,4.2,5.0,6.2,7.6,9.0][Math.max(0,Math.min(9,n.era))];
+          // navega só na água: testa leques de direção até achar mar
+          let moveu=false;
+          for(const desvio of [0,0.5,-0.5,1.0,-1.0,1.7,-1.7,2.6,-2.6]){
+            const ang=Math.atan2(dy,dx)+desvio;
+            const nx=n.x+Math.cos(ang)*vel*passo,ny=n.y+Math.sin(ang)*vel*passo;
+            if(nx>1&&ny>1&&nx<LARG-1&&ny<ALT-1&&mapa[Math.floor(ny)*LARG+Math.floor(nx)]<=1){
+              n.x=nx;n.y=ny;n.ang=ang;moveu=true;break;
+            }
+          }
+          if(!moveu&&mapa[Math.floor(n.y)*LARG+Math.floor(n.x)]>1){
+            const agua=costaPertoDe(n.x,n.y,30);
+            if(agua){n.x=agua.agua.x;n.y=agua.agua.y} // encalhou: reflutua, barco não anda em terra
+          }
+        }
+      }
+      n.recarga-=passo;
+      if(alvo&&leis.guerra&&distAlvo<=equip.alcance&&n.recarga<=0){
+        n.recarga=equip.recarga*(0.85+Math.random()*0.4);
+        tirosNavais.push({x:n.x,y:n.y,alvo:alvo,alvoNavio:alvoNavio,expedicao:alvoNavio?null:exp,
+          dano:equip.dano*(0.75+Math.random()*0.6),vel:13+n.era*1.6,cla:n.cla,era:n.era,tempo:0});
+        if(Math.random()<0.3)tocarTom(120+n.era*30,0.12,'sawtooth');
+      }
+    }
+  }
+  // tiros navais voam até o alvo (convencional, sem cogumelo nenhum)
+  for(const t of tirosNavais){
+    t.tempo+=passo;
+    const alvo=t.alvo;
+    if(!alvo||(t.alvoNavio&&t.alvoNavio.hp<=0)){t.morto=true;continue}
+    const dx=alvo.x-t.x,dy=alvo.y-t.y,dist=Math.hypot(dx,dy);
+    if(dist<0.9||t.tempo>4){
+      t.morto=true;
+      if(dist<1.6){
+        alvo.hp-=t.dano*(t.alvoNavio?1:0.55); // transporte aguenta mais que barco de guerra
+        for(let k=0;k<5;k++)particulas.push({x:alvo.x+(Math.random()-0.5)*1.6,y:alvo.y,
+          vy:-1-Math.random(),vx:(Math.random()-0.5),tempo:0,dur:0.8,tipo:'agua'});
+        if(t.alvoNavio&&alvo.hp<=0){
+          mostrarEvento('💥 Batalha naval: um barco de guerra do '+alvo.cla.nome+' afundou atingido por '+equipNaval(t.era).nome+' do '+t.cla.nome+'!',7500,{x:alvo.x,y:alvo.y});
+          registrarHistoria('💥 Batalha naval: barco do '+alvo.cla.nome+' afundado pelo '+t.cla.nome+' ('+equipNaval(t.era).nome+').');
+        }
+        if(t.expedicao&&alvo.hp<=0&&t.expedicao.fase==='navegando')naufragarExpedicao(t.expedicao);
+      }
+      continue;
+    }
+    t.x+=dx/dist*t.vel*passo;t.y+=dy/dist*t.vel*passo;
+  }
+  tirosNavais=tirosNavais.filter(t=>!t.morto);
+  naviosGuerra=naviosGuerra.filter(n=>n.hp>0&&expedicoes.some(e=>e.id===n.alvoExpedicaoId&&e.fase!=='encerrada'));
+}
+function forcaCla(cla){
+  const pop=pessoas.filter(p=>p.vivo&&p.cla===cla).length;
+  return pop*(1+(cla.era||0)*0.22)+casas.filter(c=>c.cla===cla&&c.pronta&&!c.ruina).length*1.5;
+}
+function escolherDestinoExploracao(cla){
+  const era=cla.era||0;
+  const alcance=era===0?58:(era===1?88:(era>=4?175:125))+(obraPronta(cla,'porto')?28:0);
+  const compCasa=componenteTerraEm(cla.cx,cla.cy);
+  let melhor=null,bs=-1e9;
+  for(const comp of analisarComponentes()){
+    if(comp.tamanho<24)continue;
+    // costa dessa massa mais perto do clã
+    let costa=null,md=1e9;
+    for(const c of comp.costas){
+      const d=Math.hypot(c.x-cla.cx,c.y-cla.cy);
+      if(d<md){md=d;costa=c}
+    }
+    if(!costa||md>alcance)continue;
+    const conhecida=conheceTerra(cla,costa.x,costa.y);
+    if(comp.id===compCasa){
+      // exploração a pé: região longe da mesma terra, ainda desconhecida
+      if(md<34||conhecida)continue;
+      const score=md*0.4+Math.min(30,comp.tamanho/60);
+      if(score>bs){bs=score;melhor={x:costa.x,y:costa.y,viaMar:false,comp:comp.id}}
+    }else{
+      if(conhecida)continue; // já conhece: exploração é pra terra nova
+      const score=Math.min(46,comp.tamanho/14)-md*0.32;
+      if(score>bs){bs=score;melhor={x:costa.x,y:costa.y,viaMar:true,comp:comp.id}}
+    }
+  }
+  return melhor;
+}
+function escolherDestinoColonizacao(cla){
+  const con=garantirConhecimento(cla);
+  const compCasa=componenteTerraEm(cla.cx,cla.cy);
+  let melhor=null,bs=-1e9;
+  for(const terra of con.terras){
+    if(terra.propria)continue;
+    const distCasa=Math.hypot(terra.x-cla.cx,terra.y-cla.cy);
+    if(terra.comp===compCasa&&distCasa<52)continue; // perto de casa é bairro, não colônia
+    // já tem presença própria lá? então é reforço, não colonização nova
+    if(garantirBairros(cla).some(b=>Math.hypot(b.x-terra.x,b.y-terra.y)<17))continue;
+    if(casas.some(c=>c.cla===cla&&c.pronta&&Math.hypot(c.x-terra.x,c.y-terra.y)<15))continue;
+    let ocupante=null;
+    if(terra.ocupante)ocupante=clas.find(c=>c.nome===terra.ocupante&&c!==cla)||null;
+    // ocupante pode ter mudado desde a exploração: confere presença atual
+    for(const o of clas){
+      if(o===cla)continue;
+      if(presencaLocal(o,terra.x,terra.y,22).forca>=5){ocupante=o;break}
+    }
+    if(ocupante){
+      if(saoAliados(cla,ocupante))continue; // aliado não é alvo de colonização
+      if(!leis.guerra)continue; // terra ocupada só com guerra ligada
+      if(forcaCla(cla)<forcaCla(ocupante)*1.3)continue; // só disputa se for bem mais forte
+    }
+    const score=(ocupante?-26:34)+Math.min(30,(terra.tamanho||0)/22)
+      +(terra.recursos&&terra.recursos.length?terra.recursos.length*7:0)-distCasa*0.14;
+    if(score>bs){bs=score;melhor={x:terra.x,y:terra.y,ocupante:ocupante,terra:terra}}
+  }
+  return melhor;
+}
+function planejarExpedicoes(){
+  for(const cla of clas){
+    const pop=pessoas.filter(p=>p.vivo&&p.cla===cla).length;
+    if(pop===0||cla._extinto)continue;
+    garantirConhecimento(cla);
+    atualizarPresencaBairros(cla);
+    cla._expEspera=Math.max(0,(cla._expEspera||0)-5);
+    const viagemAtiva=expedicoes.some(e=>e.cla===cla&&e.fase!=='encerrada'&&e.tipo!=='guerra');
+    if(viagemAtiva||cla._expEspera>0)continue;
+    if(guerra&&(guerra.a===cla||guerra.b===cla))continue; // em guerra, frota é de guerra
+    const era=cla.era||0,comida=cla.comida||0;
+    // 1) reforço pra colônia fraca que já existe
+    const coloniaFraca=garantirBairros(cla).find(b=>b.colonia&&(b.pop<6||b.casas<1));
+    if(coloniaFraca&&pop>=30&&comida>=38&&(era>=1||obraPronta(cla,'porto'))){
+      const exp=lancarExpedicao('reforco',cla,{x:coloniaFraca.x,y:coloniaFraca.y},
+        {qtd:4,custoComida:22,suprimento:26,minMembros:3});
+      if(exp){cla._expEspera=70;continue}
+    }
+    // 2) colonização: só terra explorada, com pressão territorial e suprimento
+    const capacidade=capacidadeCla(cla);
+    const pressao=pop>=55||(capacidade>0&&pop>capacidade*0.82)||((cla.territorioTiles||0)/Math.max(1,pop)<13&&pop>=34);
+    if(pop>=28&&comida>=46&&(era>=1||obraPronta(cla,'porto'))&&pressao){
+      const destino=escolherDestinoColonizacao(cla);
+      if(destino){
+        const exp=lancarExpedicao('colonizacao',cla,{x:destino.x,y:destino.y},
+          {qtd:pop>=70?10:8,casais:true,custoComida:34,suprimento:34,minMembros:5,
+           alvoCla:destino.ocupante||null,ocupanteNome:destino.ocupante?destino.ocupante.nome:null});
+        if(exp){cla._expEspera=95;continue}
+      }
+    }
+    // 3) exploração: descobrir antes de colonizar/conquistar
+    if(pop>=14&&comida>=24){
+      const destino=escolherDestinoExploracao(cla);
+      if(destino){
+        const exp=lancarExpedicao('exploracao',cla,{x:destino.x,y:destino.y},
+          {qtd:4,custoComida:13,suprimento:16,minMembros:3,viaMar:destino.viaMar});
+        if(exp){cla._expEspera=48;continue}
+      }
+    }
+  }
+}
+function atualizarExpedicoes(passo){
+  relogioExpedicoes+=passo;
+  if(relogioExpedicoes>=5){relogioExpedicoes=0;planejarExpedicoes()}
+  for(const exp of [...expedicoes])atualizarExpedicao(exp,passo);
+  expedicoes=expedicoes.filter(e=>e.fase!=='encerrada');
+  atualizarNaviosGuerra(passo);
+  atualizarCampanha(passo);
+}
+// ----- campanha de guerra: reunir, marchar/embarcar, atacar -----
+function iniciarCampanha(atacante,defensor){
+  if(!leis.guerra||!atacante||!defensor||atacante===defensor)return false;
+  if(saoAliados(atacante,defensor))return false; // aliado não é alvo
+  if(campanha||guerra)return false;
+  const pop=pessoas.filter(p=>p.vivo&&p.cla===atacante).length;
+  const qtd=Math.max(3,Math.min(18,Math.round(pop*0.42)));
+  const soldados=escolherMembros(atacante,qtd,{militar:true,minIdade:16,maxIdade:57,minMembros:3});
+  if(soldados.length<3){tensao=52;avisosTensao={};return false}
+  const viaMar=!mesmoComponenteTerra(atacante.cx,atacante.cy,defensor.cx,defensor.cy);
+  let ponto;
+  if(viaMar){
+    const costa=costaPertoDe(atacante.cx,atacante.cy,52);
+    ponto=costa?costa.terra:{x:atacante.cx,y:atacante.cy};
+  }else{
+    const dx=defensor.cx-atacante.cx,dy=defensor.cy-atacante.cy,dist=Math.hypot(dx,dy)||1;
+    ponto={x:atacante.cx+dx/dist*7,y:atacante.cy+dy/dist*7};
+    if(!terraEm(ponto.x,ponto.y))ponto={x:atacante.cx,y:atacante.cy};
+  }
+  campanha={atacante:atacante,defensor:defensor,fase:'reuniao',tempo:0,
+    membrosIds:soldados.map(p=>p.id),ponto:ponto,viaMar:viaMar};
+  soldados.forEach((p,k)=>{
+    p._campanha=true;p.tarefa=null;p.espera=0;
+    p.estado='reunindo exército no estandarte ⚔';
+    p.tx=ponto.x+((k%5)-2)*0.9;p.ty=ponto.y+(Math.floor(k/5)%3-1)*0.9;
+  });
+  mostrarEvento('⚔ O '+atacante.nome+' está REUNINDO UM EXÉRCITO de '+soldados.length+' guerreiros no estandarte'+(viaMar?' na costa, pra embarcar':'')+' — dá pra ver a concentração antes do ataque contra o '+defensor.nome+'!',9000,{x:ponto.x,y:ponto.y});
+  registrarHistoria('⚔ '+atacante.nome+' reuniu exército de '+soldados.length+' guerreiros contra o '+defensor.nome+'.');
+  return true;
+}
+function cancelarCampanha(motivo){
+  if(!campanha)return;
+  for(const id of campanha.membrosIds){
+    const p=pessoaPorId(id);
+    if(p&&p.vivo){delete p._campanha;p.estado='voltando pra casa';p.tx=p.cla.cx;p.ty=p.cla.cy;p.espera=0}
+  }
+  if(motivo)mostrarEvento('🕊 Campanha cancelada: '+motivo+'. Os guerreiros voltaram pra casa.',6500);
+  campanha=null;
+}
+function atualizarCampanha(passo){
+  if(!campanha)return;
+  if(!leis.guerra){cancelarCampanha('a lei da guerra foi desligada');return}
+  if(saoAliados(campanha.atacante,campanha.defensor)){cancelarCampanha('os clãs viraram aliados');return}
+  if(campanha.fase!=='reuniao')return;
+  campanha.tempo+=passo;
+  const membros=campanha.membrosIds.map(pessoaPorId).filter(p=>p&&p.vivo);
+  if(membros.length<2){cancelarCampanha('o exército se desfez');return}
+  let reunidos=0;
+  membros.forEach((p,k)=>{
+    if(Math.hypot(p.x-campanha.ponto.x,p.y-campanha.ponto.y)<4.6)reunidos++;
+    else if(!p._viagemId){p.tx=campanha.ponto.x+((k%5)-2)*0.9;
+      p.ty=campanha.ponto.y+(Math.floor(k/5)%3-1)*0.9;p.espera=0;
+      p.estado='reunindo exército no estandarte ⚔'}
+  });
+  if(reunidos<Math.ceil(membros.length*0.7)&&campanha.tempo<32)return;
+  // timeout não fura a concentração: só avança quem realmente se reuniu
+  // no estandarte; quem não chegou fica em casa, e sem massa mínima cancela
+  let exercito=membros;
+  if(reunidos<Math.ceil(membros.length*0.7)){
+    exercito=membros.filter(p=>Math.hypot(p.x-campanha.ponto.x,p.y-campanha.ponto.y)<4.6);
+    if(exercito.length<3){cancelarCampanha('o exército não se concentrou no estandarte');tensao=55;return}
+    for(const p of membros)if(!exercito.includes(p)){delete p._campanha;
+      p.estado='ficou em casa, não chegou ao estandarte';p.tx=p.cla.cx;p.ty=p.cla.cy;p.espera=0}
+    campanha.membrosIds=exercito.map(p=>p.id);
+  }
+  // exército reunido: marcha em terra ou embarca pra travessia
+  const atacante=campanha.atacante,defensor=campanha.defensor;
+  for(const p of exercito)delete p._campanha;
+  if(campanha.viaMar){
+    campanha.fase='travessia';
+    const costaDef=costaPertoDe(defensor.cx,defensor.cy,52);
+    const destino=costaDef?costaDef.terra:{x:defensor.cx,y:defensor.cy};
+    const exp=lancarExpedicao('guerra',atacante,destino,
+      {membros:exercito,origem:campanha.ponto,alvoCla:defensor,suprimento:22,minMembros:2});
+    if(!exp){cancelarCampanha('não achou rota de mar segura');tensao=55}
+  }else{
+    campanha.fase='marcha';
+    guerra={a:atacante,b:defensor,tempo:0,
+      duracao:36+Math.hypot(atacante.cx-defensor.cx,atacante.cy-defensor.cy)*0.55};
+    for(const p of exercito){p._campanhaMembro=true;p.estado='marchando pra guerra ⚔';
+      p.tx=defensor.cx+(Math.random()-0.5)*7;p.ty=defensor.cy+(Math.random()-0.5)*6;p.espera=0}
+    mostrarEvento('⚔ O exército reunido do '+atacante.nome+' marchou contra o '+defensor.nome+'!',8000,{x:defensor.cx,y:defensor.cy});
+    registrarHistoria('⚔ Marcha do exército do '+atacante.nome+' contra o '+defensor.nome+'.');
+  }
+}
+function encerrarGuerraComRetorno(){
+  // quem atravessou o mar pra lutar volta de barco; quem marchou, volta a pé
+  if(campanha&&campanha.viaMar){
+    const sobreviventes=campanha.membrosIds.map(pessoaPorId)
+      .filter(p=>p&&p.vivo&&p.cla===campanha.atacante&&!p._viagemId&&p!==controlado&&!p.gestacao);
+    if(sobreviventes.length){
+      const costa=costaPertoDe(sobreviventes[0].x,sobreviventes[0].y,52);
+      lancarExpedicao('retorno',campanha.atacante,{x:campanha.atacante.cx,y:campanha.atacante.cy},
+        {membros:sobreviventes,origem:costa?costa.terra:{x:sobreviventes[0].x,y:sobreviventes[0].y},
+         suprimento:14,minMembros:1,silencioso:true});
+    }
+  }
+  for(const p of pessoas)if(p._campanhaMembro)delete p._campanhaMembro;
+  campanha=null;
 }
 function fecharDecisao(){decisaoAtual=null;const el=document.getElementById('decisao');if(el)el.style.display='none'}
 function abrirDecisao(titulo,texto,opcaoA,opcaoB,efeitoA,efeitoB){
@@ -2990,6 +4473,149 @@ function atualizarClaPequenoFaminto(passo){
     }
   }
 }
+
+// ===== v70: GESTAÇÃO E COOLDOWN POR CASAL =====
+// Nascimento não é sorteio solto: casal real (parceiro mútuo, adulto, sem
+// parentesco) concebe conforme ritmo do clã, fertilidade dos genes, comida,
+// moradia/capacidade, saúde e idade. A gestação dura tempo de jogo
+// (~9 meses: ano do jogo = 4s a 1x, gestação ≈ 3s), a mãe é identificável
+// na ficha, e depois do parto há cooldown do casal/mãe e limite de filhos
+// com espaçamento. Controlado nunca concebe sem o jogador; gestante não é
+// recrutada pra expedição/guerra. Morte encerra a gestação; migração e
+// conquista levam a gestação junto com a mãe, sem duplicar.
+const GESTACAO_TOTAL=3.0; // ~0,75 ano de jogo
+const COOLDOWN_PARTO=4.4; // ~1,1 ano de espaçamento pós-parto
+function garantirPessoaV70(p){
+  if(!p)return p;
+  if(typeof p.femea!=='boolean'){
+    // save antigo sem sexo: infere de quem já foi mãe/pai no registro
+    if(pessoas.some(o=>o.maeId===p.id))p.femea=true;
+    else if(pessoas.some(o=>o.paiId===p.id))p.femea=false;
+    else p.femea=Math.random()<0.5;
+  }
+  if(p.gestacao&&!(p.gestacao&&isFinite(p.gestacao.tempo)&&isFinite(p.gestacao.total)&&p.gestacao.total>0))p.gestacao=null;
+  if(p.gestacao){p.gestacao.tempo=Math.max(0,Math.min(p.gestacao.total,p.gestacao.tempo))}
+  if(!isFinite(p.cooldownFilho)||p.cooldownFilho<0)p.cooldownFilho=0;
+  if(!isFinite(p.filhosTotal)){
+    p.filhosTotal=pessoas.filter(o=>o.paiId===p.id||o.maeId===p.id).length;
+  }
+  return p;
+}
+function limiteFilhos(p){
+  garantirGenes(p);
+  return 4+Math.round(gene(p,'fertilidade')/20); // 4..9 conforme fertilidade
+}
+function casalPodeConceber(mae,pai,cla,popCla,gestantesCla){
+  if(!mae||!pai||mae===pai)return false;
+  garantirPessoaV70(mae);garantirPessoaV70(pai);
+  if(!mae.vivo||!pai.vivo||mae.cla!==cla||pai.cla!==cla)return false;
+  if(mae.parceiroId!==pai.id||pai.parceiroId!==mae.id)return false; // casal real e mútuo
+  if(saoParentes(mae,pai))return false;
+  if(mae===controlado||pai===controlado)return false; // controlado não concebe sem o jogador
+  if(mae.gestacao||mae.cooldownFilho>0||pai.cooldownFilho>0)return false; // sem duplicar, com espaçamento
+  if(mae.embarcado||pai.embarcado||mae._viagemId||pai._viagemId)return false;
+  if(mae.desmaiado>0||pai.desmaiado>0||mae.doente>0||pai.doente>0)return false;
+  garantirGenes(mae);garantirGenes(pai);
+  const idadeMaxMae=44+(gene(mae,'fertilidade')-50)/6;
+  if(mae.idade<18||mae.idade>idadeMaxMae||pai.idade<18||pai.idade>64)return false;
+  if(mae.fome<24||pai.fome<18||mae.hp<44||pai.hp<36)return false; // saúde e barriga mandam
+  if((mae.filhosTotal||0)>=limiteFilhos(mae))return false;
+  if(popCla>=135||popCla+gestantesCla>=135)return false; // teto do clã conta quem está a caminho
+  const capacidade=capacidadeCla(cla);
+  // moradia: com casas, respeita capacidade (+folga); sem casa ainda, só
+  // família pequena da fogueira concebe — vila sem teto não explode
+  if(capacidade>0&&popCla+gestantesCla>=capacidade+14)return false;
+  if(capacidade===0&&popCla>=14)return false;
+  return true;
+}
+function atualizarGestacoes(passo){
+  // cooldown e gestação avançam pra todo mundo, inclusive controlado/migrante
+  for(const p of pessoas){
+    if(!p.vivo)continue;
+    garantirPessoaV70(p);
+    if(p.cooldownFilho>0)p.cooldownFilho=Math.max(0,p.cooldownFilho-passo);
+    if(p.gestacao){
+      p.gestacao.tempo-=passo;
+      if(leis.fome)p.fome=Math.max(0,p.fome-passo*0.55); // gestação consome mais
+      if(p.gestacao.tempo<=0&&!p.embarcado&&terraEm(p.x,p.y)){
+        const pai=pessoaPorId(p.gestacao.paiId);
+        const claMae=p.cla;
+        p.gestacao=null;
+        p.cooldownFilho=COOLDOWN_PARTO*(0.85+Math.random()*0.4);
+        if(pai&&pai.vivo)pai.cooldownFilho=Math.max(pai.cooldownFilho||0,p.cooldownFilho*0.92);
+        // bebê nasce onde a mãe está; a casa da família continua sendo o lar
+        const bx=p.x,by=p.y;
+        const bebe=criarPessoa(claMae,bx+(Math.random()-0.5)*0.8,by+(Math.random()-0.5)*0.8,
+          pai&&pai.vivo?pai:null,p);
+        if(!pai||!pai.vivo){bebe.paiId=p.gestacaoPaiId||bebe.paiId;bebe.paiNome=p.gestacaoPaiNome||bebe.paiNome}
+        bebe.casaId=p.casaId||bebe.casaId;
+        p.estado='cuidando do bebê '+bebe.nome+' 👶';p.espera=Math.max(p.espera||0,2.2);
+        p.social=Math.min(100,p.social+22);p.fe=Math.min(100,feDaPessoa(p)+6);
+        if(pai&&pai.vivo){pai.social=Math.min(100,pai.social+18);pai.estado='conhecendo o bebê '+bebe.nome+' 👶'}
+        claMae._nascimentos=(claMae._nascimentos||0)+1;
+        const agoraAnuncio=ano;
+        if(!claMae._ultimoAnuncioNascimento||agoraAnuncio-claMae._ultimoAnuncioNascimento>6){
+          claMae._ultimoAnuncioNascimento=agoraAnuncio;
+          mostrarEvento('👶 Nasceu '+nomeCompleto(bebe)+' no '+claMae.nome+', filho de '+p.nome+(pai&&pai.vivo?' e '+pai.nome:'')+' — depois de gestação de verdade, junto da mãe.',6000,{x:bebe.x,y:bebe.y},false);
+        }
+        if(claMae._nascimentos===1||claMae._nascimentos%25===0)
+          registrarHistoria('👶 '+nomeCompleto(bebe)+' nasceu no '+claMae.nome+' (nascimento nº '+claMae._nascimentos+' do clã), filho de '+p.nome+(pai&&pai.vivo?' e '+pai.nome:'')+'.');
+      }else if(p.gestacao.tempo<=0){
+        p.gestacao.tempo=0.05; // em barco/água espera desembarcar: bebê não nasce no mar
+      }
+    }
+  }
+  // concepção: só casais reais, taxa pelo ritmo do clã e condições da vida
+  let totalVivos=pessoas.filter(p=>p.vivo).length;
+  if(totalVivos>=460)return;
+  for(const cla of clas){
+    if(cla.ritmoReproducao==null)cla.ritmoReproducao=0.55+Math.random()*1.35;
+    const povo=pessoas.filter(p=>p.vivo&&p.cla===cla);
+    const popCla=povo.length;
+    if(popCla<2||popCla>=135)continue;
+    const gestantesCla=povo.filter(p=>p.gestacao).length;
+    const comidaPorPessoa=(cla.comida||0)/Math.max(1,popCla);
+    const fatorComida=comidaPorPessoa>2.2?1.3:(comidaPorPessoa>0.8?1.05:(comidaPorPessoa>0.25?0.68:0.38));
+    const capacidade=capacidadeCla(cla);
+    const fatorMoradia=capacidade===0?0.7:Math.max(0.4,Math.min(1.15,(capacidade+14-popCla)/18));
+    // casais únicos (pela mãe), ordem embaralhada pra não favorecer o começo da lista
+    const maes=povo.filter(p=>p.femea&&p.parceiroId!=null);
+    for(let k=maes.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));const tmp=maes[k];maes[k]=maes[j];maes[j]=tmp}
+    for(const mae of maes){
+      if(totalVivos>=460)break;
+      const pai=pessoaPorId(mae.parceiroId);
+      if(!pai||pai.femea)continue; // concepção é do casal mãe+pai; outros casais vivem sua vida
+      if(!casalPodeConceber(mae,pai,cla,popCla,gestantesCla))continue;
+      const fertMedia=(gene(mae,'fertilidade')+gene(pai,'fertilidade'))/2;
+      const fatorIdade=mae.idade<21?0.75:(mae.idade>38?0.6:1);
+      const fatorSaude=Math.min(1.1,(mae.hp/(mae.hpMax||100)+pai.hp/(pai.hpMax||100))/2+0.25);
+      const taxa=0.32*cla.ritmoReproducao*(0.45+fertMedia/100*1.05)
+        *fatorComida*fatorMoradia*fatorIdade*fatorSaude*culturaBonus(cla,'familia');
+      if(Math.random()<passo*taxa){
+        mae.gestacao={paiId:pai.id,tempo:GESTACAO_TOTAL*(0.92+Math.random()*0.16),total:GESTACAO_TOTAL};
+        mae.gestacaoPaiId=pai.id;mae.gestacaoPaiNome=pai.nome;
+        mae.estado='esperando bebê 🤰';
+        // sem spam: só a primeira gestação do clã vira evento
+        if(!cla._gestacaoAnunciada){cla._gestacaoAnunciada=true;
+          mostrarEvento('🤰 '+mae.nome+' e '+pai.nome+' estão esperando um bebê no '+cla.nome+' — gestação leva tempo, e o bebê nasce junto da mãe.',6000,{x:mae.x,y:mae.y},false)}
+      }
+    }
+  }
+}
+function textoGestacao(p){
+  garantirPessoaV70(p);
+  if(p.gestacao){
+    const meses=Math.max(1,Math.min(9,Math.round((1-p.gestacao.tempo/p.gestacao.total)*9)));
+    const pai=pessoaPorId(p.gestacao.paiId);
+    return '🤰 Esperando bebê'+(pai?' com '+pai.nome:'')+' — cerca de '+meses+(meses===1?' mês':' meses')+' de gestação.';
+  }
+  const parceiro=pessoaPorId(p.parceiroId);
+  if(parceiro&&parceiro.gestacao){
+    const meses=Math.max(1,Math.min(9,Math.round((1-parceiro.gestacao.tempo/parceiro.gestacao.total)*9)));
+    return '🤰 '+parceiro.nome+' está esperando um bebê de vocês — cerca de '+meses+(meses===1?' mês':' meses')+'.';
+  }
+  return '';
+}
 function atualizarSim(dt){
   // efeitos avançam mesmo pausado (nuvem não congela na tela)
   if(velocidade===0){
@@ -2998,9 +4624,10 @@ function atualizarSim(dt){
     return;
   }
   const passo=dt*velocidade;
+  reconstruirGrades(); // grade fresca por passo: consultas do tick usam posição atual
   relogioTerritorio+=passo;
   if(relogioTerritorio>(qualidadeAdaptativa.nivel>=2?7:(velocidade>=16?4.5:2.2))){relogioTerritorio=0;recalcularTerritorio();totalRocas=0;for(const u of usoSolo)if(u===1)totalRocas++}
-  atualizarFogo(passo);atualizarProjeteis(passo);atualizarVeiculos(passo);manterRedeViaria(passo);narradorDasMares(passo);
+  atualizarFogo(passo);atualizarProjeteis(passo);atualizarVeiculos(passo);manterRedeViaria(passo);narradorDasMares(passo);atualizarExpedicoes(passo);
   ano+=passo*0.25;horaDia=(horaDia+passo*0.35)%24;atualizarMundoV64(passo);atualizarCulturaFe(passo);
   if(guerra&&!leis.guerra)guerra=null;
   if(!leis.guerra)tensao=Math.max(0,Math.min(tensao,18)-passo*1.5); // sem lei de guerra, a tensao esfria
@@ -3063,7 +4690,7 @@ function atualizarSim(dt){
     const vivosD=clas.filter(c=>pessoas.some(p=>p.cla===c&&p.vivo));
     if(vivosD.length>=2){
       const a=vivosD[Math.floor(Math.random()*vivosD.length)];let b=vivosD[Math.floor(Math.random()*vivosD.length)];
-      if(a!==b&&!aliancas.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a))){
+      if(a!==b&&!hostilidadeAtiva(a,b)&&!aliancas.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a))){
         aliancas.push({a:a,b:b,desde:Math.floor(ano)});tensao=Math.max(0,tensao-18);
         mostrarEvento('🤝 Aliança! '+a.nome+' e '+b.nome+' selaram paz e comércio. A tensão caiu.',6500);
         registrarHistoria('🤝 '+a.nome+' e '+b.nome+' formaram uma aliança.');
@@ -3091,16 +4718,28 @@ function atualizarSim(dt){
         tocarTom(marca===90?220:440,0.5,'triangle');
       }
     }
-    if(tensao>100){
-      const ordenados=[...vivosCla].sort((a,b)=>b.era-a.era);
-      if(aliancas.some(x=>(x.a===ordenados[0]&&x.b===ordenados[ordenados.length-1])||(x.b===ordenados[0]&&x.a===ordenados[ordenados.length-1]))){
+    if(tensao>100&&!campanha){
+      const ordenados=[...vivosCla].sort((a,b)=>forcaCla(b)-forcaCla(a));
+      const atacante=ordenados[0];
+      const defensor=[...ordenados].reverse().find(c=>c!==atacante&&!saoAliados(atacante,c));
+      if(!defensor){
         tensao=42;avisosTensao={};mostrarEvento('🕊 Diplomacia venceu: aliados não guerreiam entre si. A crise esfriou.',6500);
+      }else if(!mesmoComponenteTerra(atacante.cx,atacante.cy,defensor.cx,defensor.cy)
+               &&!conheceCla(atacante,defensor)){
+        // sem conhecer a terra do outro, primeiro explora: nada de ataque onisciente
+        tensao=68;avisosTensao={};
+        const costaDef=costaPertoDe(defensor.cx,defensor.cy,52);
+        const exp=costaDef?lancarExpedicao('exploracao',atacante,costaDef.terra,
+          {qtd:4,custoComida:Math.min(13,atacante.comida||0),suprimento:16,minMembros:3,viaMar:true}):null;
+        mostrarEvento(exp
+          ?'🧭 Rumores de outro povo além-mar: antes de qualquer guerra, o '+atacante.nome+' mandou exploradores conhecer aquela terra.'
+          :'🧭 O '+atacante.nome+' ouviu rumores de outro povo além-mar, mas ainda não conhece o caminho. Sem exploração, sem ataque.',7500);
       }else{
-      recordes.guerras++;guerra={a:ordenados[0],b:ordenados[ordenados.length-1],tempo:0,duracao:34+Math.hypot(ordenados[0].cx-ordenados[ordenados.length-1].cx,ordenados[0].cy-ordenados[ordenados.length-1].cy)*0.55};
-      if(guerra.a===guerra.b)guerra.b=ordenados[1];
-      avisosTensao={};
-      avancarObjetivo(6);mostrarEvento('⚔ GUERRA! '+guerra.a.nome+' ('+ERAS[guerra.a.era].nome+') atacou o '+guerra.b.nome+' ('+ERAS[guerra.b.era].nome+')!',8000,{x:guerra.b.cx,y:guerra.b.cy});
-      tocarTom(160,0.8,'sawtooth');
+        recordes.guerras++;avisosTensao={};
+        avancarObjetivo(6);
+        if(iniciarCampanha(atacante,defensor))tensao=88;
+        else tensao=55;
+        tocarTom(160,0.8,'sawtooth');
       }
     }
   }else if(!guerra)tensao=Math.max(0,tensao-passo*0.35);
@@ -3113,10 +4752,12 @@ function atualizarSim(dt){
       const vencedor=popA>popB?guerra.a:guerra.b,perdedor=vencedor===guerra.a?guerra.b:guerra.a;
       guerra=null;tensao=18;avisosTensao={};
       conquistarVila(vencedor,perdedor);
+      encerrarGuerraComRetorno();
     }
     if(guerra&&guerra.tempo>(guerra.duracao||34)){
       guerra=null;tensao=25;avisosTensao={};
-      for(const p of pessoas)if(p.vivo&&(p.estado.includes('lutando')||p.estado.includes('atirando')||p.estado==='guerreando')){p.estado='voltando pra casa';p.tx=p.cla.cx;p.ty=p.cla.cy;p.espera=0}
+      for(const p of pessoas)if(p.vivo&&!p._viagemId&&(p.estado.includes('lutando')||p.estado.includes('atirando')||p.estado==='guerreando')){p.estado='voltando pra casa';p.tx=p.cla.cx;p.ty=p.cla.cy;p.espera=0}
+      encerrarGuerraComRetorno(); // quem veio de barco volta de barco
       mostrarEvento('🕊 Trégua! Os clãs depuseram as armas e as ilhas respiram.');
     }
   }
@@ -3124,7 +4765,7 @@ function atualizarSim(dt){
   for(const p of pessoas){
     if(!p.vivo)continue;
     garantirGenes(p);
-    if(p.embarcado&&terraEm(p.x,p.y)){p.embarcado=false;p.estado=p.estado.replace(' (de barco)','')} // barco nao fica em terra
+    if(p.embarcado&&!p._viagemId&&terraEm(p.x,p.y)){p.embarcado=false;p.estado=p.estado.replace(' (de barco)','')} // barco nao fica em terra
     p.idade+=passo*0.25;
     if(leis.fome)p.fome=Math.max(0,p.fome-passo*(1.95+p.curiosidade*0.7+(p.idade<14?0.35:0))*(p===controlado?0.45:1)); // no controle, fome não pune o jogador em 43s
     else p.fome=Math.max(p.fome,80);
@@ -3147,11 +4788,24 @@ function atualizarSim(dt){
     else if(p.doente>0){const res=gene(p,'resistencia');
       p.doente-=passo*(obraPronta(p.cla,'hospital')?1.9:1)*(0.65+res/100*0.7); // resistente cura mais rápido
       ferir(p,passo*0.8*(1.35-res/100*0.7),'doença',true);if(!p.vivo)continue;
-      if(Math.random()<passo*0.05){const viz=pessoas.find(o=>o.vivo&&o!==p&&!o.doente&&Math.hypot(o.x-p.x,o.y-p.y)<2.6);
+      if(Math.random()<passo*0.05){garantirGrades();const _vz=gradePessoas.maisPerto(p.x,p.y,2.6,o=>o.vivo&&o!==p&&!o.doente);const viz=_vz?_vz.obj:null;
         if(viz&&Math.random()<0.4*(1.5-gene(viz,'resistencia')/100)){viz.doente=26;viz.estado='doente 🤒'}}}
     else if(Math.random()<passo*0.00035*(1.5-gene(p,'resistencia')/100)&&(p.cla.era||0)<6){p.doente=26;p.estado='doente 🤒';
       mostrarEvento('🤒 '+p.nome+' adoeceu no '+p.cla.nome+'. Sem médico, doença se espalha.',5500)}
     if(p.desmaiado>0){if(p===controlado)atualizarControlado(p,passo);continue} // desmaiado não luta, anda nem decide
+    if(p._viagemId)continue; // em expedição: quem move é o barco/marcha da viagem
+    if(p._campanha){ // reunindo exército: marcha pro estandarte e fica em formação
+      const dxC=p.tx-p.x,dyC=p.ty-p.y,distC=Math.hypot(dxC,dyC);
+      if(distC>0.55){
+        const velC=2.0*(0.82+gene(p,'velocidade')/100*0.36);
+        const nxC=p.x+dxC/distC*Math.min(distC,velC*passo),nyC=p.y+dyC/distC*Math.min(distC,velC*passo);
+        if(terraEm(nxC,nyC)){p.x=nxC;p.y=nyC}
+        else if(terraEm(nxC,p.y))p.x=nxC;
+        else if(terraEm(p.x,nyC))p.y=nyC;
+        p.passo+=passo*9;p.dir=dxC>=0?1:-1;
+      }
+      continue;
+    }
     if(p!==controlado)combater(p,passo); // controlado quem decide o ataque é o jogador
     if(leis.velhice&&p.idade>p.vidaMax){p.vivo=false;aoMorrer(p,'velhice');if(p.lider)elegerLider(p.cla);continue}
     if(leis.fome&&p.fome<=0){ // inanição mata, mas povo pequeno tem reserva da comunidade
@@ -3204,28 +4858,8 @@ function atualizarSim(dt){
   // nenhum clã some do mapa: famílias migrantes repovoam clã pequeno
   // clã pequeno NÃO se repovoa sozinho: quem coloca gente é o jogador
   for(const cla of clas)if(!cla.lider||!cla.lider.vivo||cla.lider.cla!==cla)elegerLider(cla);
-  // nascimento por clã, respeitando o teto das casas dele (nenhum clã monopoliza o mapa)
-  let totalVivos=vivos.length;
-  for(const cla of clas){
-    const popCla=vivos.filter(p=>p.cla===cla).length;
-    if(popCla<2||popCla>=135||popCla>=capacidadeCla(cla)+6||totalVivos>=460)continue; // vila pode passar de cem; teto é performance
-    const adultos=vivos.filter(p=>p!==controlado&&p.cla===cla&&p.idade>=18&&p.idade<48+(gene(p,'fertilidade')-50)/8&&p.fome>35); // controlado não vira pai/mãe sem o jogador
-    if(adultos.length<2)continue;
-    const fertMedia=adultos.reduce((s,p)=>s+gene(p,'fertilidade'),0)/adultos.length;
-    if(cla.ritmoReproducao==null)cla.ritmoReproducao=0.55+Math.random()*1.35; // cada vila tem seu ritmo de família
-    const comidaPorPessoa=(cla.comida||0)/Math.max(1,popCla);
-    const fatorComida=comidaPorPessoa>2.2?1.35:(comidaPorPessoa>0.8?1:(comidaPorPessoa>0.25?0.55:0.22));
-    const esperado=passo*0.55*cla.ritmoReproducao*Math.min(2.6,adultos.length/12)
-      *(0.55+fertMedia/100*0.9)*culturaBonus(cla,'familia')*fatorComida;
-    let nascimentos=Math.floor(esperado)+(Math.random()<esperado%1?1:0);
-    for(let nb=0;nb<Math.min(3,nascimentos)&&totalVivos<460&&popCla+nb<135;nb++){
-      const pai=adultos[Math.floor(Math.random()*adultos.length)];
-      const parceiro=pessoaPorId(pai.parceiroId);
-      const candidatas=adultos.filter(o=>o!==pai&&!saoParentes(pai,o));
-      const mae=(parceiro&&candidatas.includes(parceiro)&&Math.random()<0.85)?parceiro:candidatas[Math.floor(Math.random()*candidatas.length)];
-      if(mae){criarPessoa(cla,pai.x,pai.y,pai,mae);totalVivos++}
-    }
-  }
+  // v70: concepção/gestação/cooldown por casal (sem nascimento instantâneo)
+  atualizarGestacoes(passo);
   atualizarClaPequenoFaminto(passo);atualizarMinerais(passo);
   // política: era moderna tem eleição periódica; eras antigas, sucessão quando líder morre
   if(Math.random()<passo*0.004)for(const cla of clas)if((cla.era||0)>=6&&pessoas.some(p=>p.cla===cla&&p.vivo))elegerLider(cla,true);
@@ -3241,7 +4875,7 @@ function atualizarSim(dt){
     const pops=clas.filter(c=>!c._extinto).map(c=>({c:c,pop:vivos.filter(p=>p.cla===c).length})).sort((a,b)=>a.pop-b.pop);
     const menor=pops[0],maior=pops[pops.length-1];
     if(menor&&maior&&menor.pop>=2&&menor.pop<7&&maior.pop>15&&(maior.c.comida||0)>25){
-      const migrantes=vivos.filter(p=>p!==controlado&&!p.desmaiado&&p.cla===maior.c&&p.idade>=16&&p.idade<45).slice(0,3); // controlado não migra sem o jogador
+      const migrantes=vivos.filter(p=>p!==controlado&&!p.desmaiado&&!p._viagemId&&!p.gestacao&&p.cla===maior.c&&p.idade>=16&&p.idade<45).slice(0,3); // controlado não migra sem o jogador
       for(const m of migrantes){m.cla=menor.c;m.tarefa=null;m.estado='migrando';m.tx=menor.c.cx+(Math.random()-0.5)*4;m.ty=menor.c.cy+(Math.random()-0.5)*4}
       if(migrantes.length){elegerLider(menor.c);mostrarEvento('🧳 Uma família do '+maior.c.nome+' migrou para repovoar o '+menor.c.nome+'.',6000)}
     }
@@ -3276,7 +4910,7 @@ function atualizarSim(dt){
     const rico=clas.find(c=>(c.comida||0)>40&&pessoas.some(p=>p.cla===c&&p.vivo));
     const pobre=clas.find(c=>c!==rico&&(c.comida||0)<10&&pessoas.some(p=>p.cla===c&&p.vivo));
     if(rico&&pobre){
-      const mensageiro=pessoas.find(p=>p.vivo&&p!==controlado&&p.cla===rico&&p.idade>=16&&p.idade<50&&!p.embarcado);
+      const mensageiro=pessoas.find(p=>p.vivo&&p!==controlado&&!p._viagemId&&!p.gestacao&&p.cla===rico&&p.idade>=16&&p.idade<50&&!p.embarcado);
       if(mensageiro){rico.comida-=25;pobre.comida=(pobre.comida||0)+23;
         pobre.comida=(pobre.comida||0)+Math.round(10*(bonusFoco(rico,'comercio')-1));mensageiro.carregando='cesto';mensageiro.estado='caravana de comércio';mensageiro.tx=pobre.cx;mensageiro.ty=pobre.cy;mensageiro.espera=0;
         mostrarEvento('🧺 Caravana: o '+rico.nome+' mandou comida pro '+pobre.nome+'. Comércio aproxima os povos e baixa a tensão.',6500);
@@ -3299,11 +4933,11 @@ function atualizarSim(dt){
       const r=e.tipo==='tornado'?3.4:2.6;
       for(const p of pessoas)if(p.vivo&&Math.hypot(p.x-e.x,p.y-e.y)<r&&Math.random()<passo*1.6)ferir(p,e.tipo==='tornado'?24:26,e.tipo==='tornado'?'tornado':'caranguejo gigante');
       if(e.tipo==='tornado'&&Math.random()<passo*0.35){
-        const c=casas.find(c=>c.pronta&&!c.ruina&&Math.hypot(c.x-e.x,c.y-e.y)<3.4);
+        garantirGrades();const _ct=gradeCasas.maisPerto(e.x,e.y,3.4,c=>c.pronta&&!c.ruina);const c=_ct?_ct.obj:null;
         if(c){c.ruina=true;c.pronta=false;c.progresso=0;mostrarEvento('🌪 O tornado arrancou o telhado de uma casa!',4500)}
       }
       if(e.tipo==='gigante'&&Math.random()<passo*0.25){
-        const c=casas.find(c=>c.pronta&&!c.ruina&&Math.hypot(c.x-e.x,c.y-e.y)<3);
+        garantirGrades();const _cg=gradeCasas.maisPerto(e.x,e.y,3,c=>c.pronta&&!c.ruina);const c=_cg?_cg.obj:null;
         if(c){c.ruina=true;c.pronta=false;c.progresso=0;mostrarEvento('🦀 O Caranguejo Gigante esmagou uma casa!',4500)}
       }
     }
@@ -3322,7 +4956,7 @@ function atualizarSim(dt){
     if(a.femea&&a.idade>=esp.maturidade&&a.criaEspera<=0&&animais.length<150){
       a.criaEspera=6+Math.random()*11;
       const daEspecie=animais.filter(o=>o.vivo&&o.especie===a.especie).length;
-      const parceiro=animais.some(o=>o!==a&&o.vivo&&o.especie===a.especie&&!o.femea&&o.idade>=esp.maturidade&&Math.hypot(o.x-a.x,o.y-a.y)<34);
+      garantirGrades();const parceiro=gradeAnimais.algumEmRaio(a.x,a.y,34,o=>o!==a&&o.vivo&&o.especie===a.especie&&!o.femea&&o.idade>=esp.maturidade);
       if(parceiro&&daEspecie<tetoAtual(a.especie)){
         const ninhada=(esp.peixe||a.especie==='capivara')?2+Math.floor(Math.random()*2):1;
         for(let k=0;k<ninhada&&daEspecie+k<tetoAtual(a.especie);k++)
@@ -3330,10 +4964,10 @@ function atualizarSim(dt){
       }
     }
     if(a.especie==='cachorro'&&Math.random()<0.01){
-      const dono=pessoas.find(p=>p.vivo&&Math.hypot(p.x-a.x,p.y-a.y)<22);
+      garantirGrades();const _dono=gradePessoas.maisPerto(a.x,a.y,22,p=>p.vivo);const dono=_dono?_dono.obj:null;
       if(dono){a.tx=dono.x+1.5;a.ty=dono.y+1}
     }
-    if(esp.cardume&&Math.random()<0.02){const viz=animais.find(o=>o!==a&&o.vivo&&o.especie===a.especie&&Math.hypot(o.x-a.x,o.y-a.y)<16);if(viz){a.tx=viz.x+(Math.random()-0.5)*3;a.ty=viz.y+(Math.random()-0.5)*3}}
+    if(esp.cardume&&Math.random()<0.02){garantirGrades();const _viz=gradeAnimais.maisPerto(a.x,a.y,16,o=>o!==a&&o.vivo&&o.especie===a.especie);const viz=_viz?_viz.obj:null;if(viz){a.tx=viz.x+(Math.random()-0.5)*3;a.ty=viz.y+(Math.random()-0.5)*3}}
     const dx=a.tx-a.x,dy=a.ty-a.y,dist=Math.hypot(dx,dy);
     if(dist<0.8){
       a.espera-=passo;
@@ -3397,7 +5031,7 @@ function atualizarSim(dt){
   for(const b of barcos){
     if(b.cla&&b.cla._extinto)b.cla=null; // clã acabou: barco fica sem dono, não pesca pra fantasma
     if(b.cla&&(b.cla.era||0)>=2&&Math.random()<passo*0.02){b.rede=3;b.cla.comida=Math.min(limiteComida(b.cla),(b.cla.comida||0)+Math.round(14*(1+Math.min(0.8,poderMineral(b.cla)/160))*fatorPescaAtual(b.x,b.y)*bonusFoco(b.cla,'comercio'))); // navio maior pesca/comercia mais
-      const presa=animais.find(a=>a.vivo&&ESPECIES[a.especie].peixe&&Math.hypot(a.x-b.x,a.y-b.y)<7);if(presa)presa.vivo=false}
+      garantirGrades();const _pr=gradeAnimais.maisPerto(b.x,b.y,7,a=>a.vivo&&ESPECIES[a.especie].peixe);const presa=_pr?_pr.obj:null;if(presa)presa.vivo=false}
     if(b.rede>0)b.rede-=passo;
     if(b.cla)b.era=b.cla.era||0; // frota acompanha a era do clã, sempre
     if(!(b.x>=0&&b.y>=0&&b.x<LARG&&b.y<ALT)||mapa[Math.floor(b.y)*LARG+Math.floor(b.x)]>=2){const pos=aguaPerto(b.x,b.y)||aguaPerto(LARG/2,ALT/2);if(pos){b.x=pos.x;b.y=pos.y}} // encalhou: reflutua (nunca fica em terra)
@@ -3933,19 +5567,47 @@ function desenharSim(t){
     }
   }
   for(const cla of clas){desenharMuralha(cla,t);desenharCentro(cla,t);
-    if(t>=6&&(cla.era||0)>=1&&cla.zonaAgro&&cla.zonaAgro.w){ // cerca dos talhões de plantação
-      const z=cla.zonaAgro,x0=camX+(z.x-z.w/2)*t,y0=camY+(z.y-z.h/2)*t;
-      ctx.strokeStyle='rgba(122,82,48,0.95)';ctx.lineWidth=Math.max(1.6,t*0.13);
-      ctx.strokeRect(x0,y0,z.w*t,z.h*t);
-      ctx.fillStyle='#6e4a26';
-      for(let px2=0;px2<=z.w;px2+=2){ctx.fillRect(x0+px2*t-1,y0-2,2.4,5);ctx.fillRect(x0+px2*t-1,y0+z.h*t-3,2.4,5)}
-      for(let py2=0;py2<=z.h;py2+=2){ctx.fillRect(x0-2,y0+py2*t-1,5,2.4);ctx.fillRect(x0+z.w*t-3,y0+py2*t-1,5,2.4)}
-      ctx.strokeStyle='rgba(122,82,48,0.45)';ctx.lineWidth=Math.max(1,t*0.07);
-      for(let d2=1;d2<3;d2++){ctx.beginPath();ctx.moveTo(x0+z.w*t*d2/3,y0);ctx.lineTo(x0+z.w*t*d2/3,y0+z.h*t);ctx.stroke()}
-      ctx.beginPath();ctx.moveTo(x0,y0+z.h*t/2);ctx.lineTo(x0+z.w*t,y0+z.h*t/2);ctx.stroke();
-      if(t>=9){ctx.font='bold '+Math.max(10,t*0.55)+'px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,0.5)';
-        const rot='🌾 plantação';const w=ctx.measureText(rot).width+12;
-        ctx.fillRect(camX+z.x*t-w/2,y0-Math.max(18,t*0.9),w,Math.max(16,t*0.8));ctx.fillStyle='#fff';ctx.fillText(rot,camX+z.x*t,y0-Math.max(6,t*0.3))}
+    if(t>=6&&(cla.era||0)>=1){ // cerca dos talhões: principal e roça de cada bairro maduro
+      for(const {zona:z,bairro} of zonasAgroDoCla(cla)){
+        const x0=camX+(z.x-z.w/2)*t,y0=camY+(z.y-z.h/2)*t;
+        if(x0> larguraTela()+40||y0>alturaTela()+40||x0+z.w*t<-40||y0+z.h*t<-40)continue;
+        ctx.strokeStyle=bairro?'rgba(46,125,72,0.95)':'rgba(122,82,48,0.95)';
+        ctx.lineWidth=Math.max(1.6,t*0.13);
+        ctx.strokeRect(x0,y0,z.w*t,z.h*t);
+        ctx.fillStyle='#6e4a26';
+        for(let px2=0;px2<=z.w;px2+=2){ctx.fillRect(x0+px2*t-1,y0-2,2.4,5);ctx.fillRect(x0+px2*t-1,y0+z.h*t-3,2.4,5)}
+        for(let py2=0;py2<=z.h;py2+=2){ctx.fillRect(x0-2,y0+py2*t-1,5,2.4);ctx.fillRect(x0+z.w*t-3,y0+py2*t-1,5,2.4)}
+        ctx.strokeStyle='rgba(122,82,48,0.45)';ctx.lineWidth=Math.max(1,t*0.07);
+        for(let d2=1;d2<3;d2++){ctx.beginPath();ctx.moveTo(x0+z.w*t*d2/3,y0);ctx.lineTo(x0+z.w*t*d2/3,y0+z.h*t);ctx.stroke()}
+        ctx.beginPath();ctx.moveTo(x0,y0+z.h*t/2);ctx.lineTo(x0+z.w*t,y0+z.h*t/2);ctx.stroke();
+        if(t>=(bairro?11:9)){ctx.font='bold '+Math.max(10,t*0.55)+'px monospace';ctx.textAlign='center';
+          const rot=bairro?('🌾 roça de '+bairro.nome):'🌾 plantação';
+          const w=ctx.measureText(rot).width+12;
+          ctx.fillStyle='rgba(0,0,0,0.5)';
+          ctx.fillRect(camX+z.x*t-w/2,y0-Math.max(18,t*0.9),w,Math.max(16,t*0.8));
+          ctx.fillStyle='#fff';ctx.fillText(rot,camX+z.x*t,y0-Math.max(6,t*0.3));ctx.textAlign='left'}
+      }
+    }
+    if(t>=7){ // bairro ocupado: mastro com bandeira do clã e nome (colônia ganha âncora)
+      for(const b of garantirBairros(cla)){
+        if(b.casas<1&&b.pop<3)continue; // bairro/colônia sem presença não desenha bandeira
+        const px=camX+b.x*t,py=camY+b.y*t;
+        if(px<-70||py<-70||px>larguraTela()+70||py>alturaTela()+70)continue;
+        const sB=Math.max(0.5,t/16);
+        ctx.fillStyle='rgba(196,172,138,0.5)';
+        ctx.beginPath();ctx.ellipse(px,py,t*1.15,t*0.42,0,0,6.29);ctx.fill(); // pracinha do bairro
+        ctx.fillStyle='#5a4632';ctx.fillRect(px-1.2*sB,py-17*sB,2.4*sB,17*sB);
+        ctx.fillStyle=cla.cor;ctx.fillRect(px+1.2*sB,py-17*sB,9*sB,5.5*sB);
+        ctx.fillStyle='#FFD166';ctx.fillRect(px+3.4*sB,py-15.4*sB,2.4*sB,2.4*sB);
+        if(t>=10){
+          ctx.font='bold '+Math.max(10,t*0.52)+'px monospace';ctx.textAlign='center';
+          const rot=(b.colonia?'⚓ ':'🏘 ')+b.nome+' · '+b.casas+'🏠 '+b.pop+'👥';
+          const w=ctx.measureText(rot).width+12;
+          ctx.fillStyle='rgba(0,0,0,0.52)';
+          ctx.fillRect(px-w/2,py-t*1.72,w,Math.max(15,t*0.76));
+          ctx.fillStyle='#fff';ctx.fillText(rot,px,py-t*1.18);ctx.textAlign='left';
+        }
+      }
     }
     if(t>=8&&(cla.era||0)>=5){ // carros estacionados perto das casas
       let n=0;for(const c of casas){if(c.cla!==cla||!c.pronta||n>=5)continue;if((Math.floor(c.semente*10)%3)!==0)continue;n++;
@@ -3961,6 +5623,20 @@ function desenharSim(t){
   for(const a of animais)if(a.vivo&&naTela(a.x,a.y))itens.push({y:a.y+(a.especie==='passaro'?0.01:0),f:()=>desenharAnimal(a,t)});
   for(const b of barcos)if(naTela(b.x,b.y))itens.push({y:b.y,f:()=>desenharBarco(b,t)});
   for(const v of veiculos)if(naTela(v.x,v.y))itens.push({y:v.y,f:()=>desenharVeiculo(v,t)});
+  for(const exp of expedicoes)if(exp.barco&&naTela(exp.barco.x,exp.barco.y))
+    itens.push({y:exp.barco.y,f:()=>{desenharBarco(exp.barco,t);
+      if(t>=9){ctx.font='bold '+Math.max(10,t*0.55)+'px monospace';ctx.textAlign='center';
+        const rot={exploracao:'🧭 exploração',colonizacao:'⛵ colonos',reforco:'🧺 reforço',guerra:'⚔ frota',retorno:'⛵ retorno'}[exp.tipo]||'⛵ expedição';
+        const w=ctx.measureText(rot).width+10;
+        ctx.fillStyle='rgba(0,0,0,0.52)';ctx.fillRect(camX+exp.barco.x*t-w/2,camY+exp.barco.y*t-t*1.9,w,Math.max(15,t*0.76));
+        ctx.fillStyle='#fff';ctx.fillText(rot,camX+exp.barco.x*t,camY+exp.barco.y*t-t*1.36);ctx.textAlign='left'}}});
+  for(const n of naviosGuerra)if(naTela(n.x,n.y))
+    itens.push({y:n.y,f:()=>{desenharBarco(n,t);
+      const px=camX+n.x*t,py=camY+n.y*t;
+      ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(px-16,py-t*1.55,32,5);
+      ctx.fillStyle=n.hp/n.hpMax>0.35?'#7CFC9A':'#ff7043';
+      ctx.fillRect(px-15,py-t*1.55+1,30*Math.max(0,n.hp/n.hpMax),3);
+      ctx.fillStyle=n.cla.cor;ctx.fillRect(px-1,py-t*1.95,2,t*0.42);ctx.fillRect(px+1,py-t*1.95,9,5)}});
   for(const tu of turistas)if(naTela(tu.x,tu.y))itens.push({y:tu.y,f:()=>desenharTurista(tu,t)});
   itens.sort((a,b)=>a.y-b.y);
   for(const it of itens)it.f();
@@ -3979,6 +5655,30 @@ function desenharSim(t){
     ctx.strokeStyle=pr.era>=7?'#54e0ff':'#FFE9A8';ctx.lineWidth=2.4;
     ctx.beginPath();ctx.moveTo(camX+pr.x*t,camY+pr.y*t);
     ctx.lineTo(camX+(pr.x-pr.vx*0.045)*t,camY+(pr.y-pr.vy*0.045)*t);ctx.stroke();
+  }
+  if(campanha&&campanha.fase==='reuniao'){ // estandarte: concentração visível antes do ataque
+    const px=camX+campanha.ponto.x*t,py=camY+campanha.ponto.y*t;
+    ctx.strokeStyle='rgba(255,209,102,0.85)';ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.ellipse(px,py,t*2.6+Math.sin(tempo*4)*2,t*1.05,0,0,6.29);ctx.stroke();
+    const sE=Math.max(0.7,t/14);
+    ctx.fillStyle='#4a3520';ctx.fillRect(px-1.6*sE,py-30*sE,3.2*sE,30*sE);
+    ctx.fillStyle=campanha.atacante.cor;
+    ctx.beginPath();ctx.moveTo(px+1.6*sE,py-30*sE);ctx.lineTo(px+19*sE,py-25.5*sE);
+    ctx.lineTo(px+1.6*sE,py-20*sE);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#FFD166';ctx.beginPath();ctx.arc(px+7*sE,py-25.2*sE,2.6*sE,0,6.29);ctx.fill();
+    if(t>=8){ctx.font='bold '+Math.max(10,t*0.55)+'px monospace';ctx.textAlign='center';
+      const rot='⚔ reunindo exército';
+      const w=ctx.measureText(rot).width+12;
+      ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(px-w/2,py-t*2.9,w,Math.max(16,t*0.8));
+      ctx.fillStyle='#fff';ctx.fillText(rot,px,py-t*2.34);ctx.textAlign='left'}
+  }
+  for(const tn of tirosNavais){ // tiro naval convencional voando
+    ctx.strokeStyle=tn.era>=6?'rgba(255,150,80,0.95)':'rgba(255,230,160,0.95)';
+    ctx.lineWidth=2.6;ctx.beginPath();
+    ctx.moveTo(camX+tn.x*t,camY+tn.y*t);
+    const alvoT=tn.alvo,angT=alvoT?Math.atan2(alvoT.y-tn.y,alvoT.x-tn.x):0;
+    ctx.lineTo(camX+(tn.x-Math.cos(angT)*0.9)*t,camY+(tn.y-Math.sin(angT)*0.9)*t);
+    ctx.stroke();
   }
   for(const pt of particulas){ // fumaça, folha, fogo, água, sangue
     const f=1-pt.tempo/pt.dur,px2=camX+pt.x*t,py2=camY+pt.y*t;
@@ -4226,10 +5926,10 @@ function contextoAcao(p){
   }
   if(leis.guerra&&p.idade>=14){ // criança controlada não ataca adulto: o botão nem oferece
     const armaD=armaDistanciaDaEra(p.cla.era||0);
-    let inimigo=null,md=armaD.alcance;
-    for(const o of pessoas)if(o.vivo&&!o.desmaiado&&o!==p&&o.cla!==p.cla&&o.idade>=14
-        &&!o.embarcado&&terraEm(o.x,o.y)&&!saoAliados(p.cla,o.cla)){ // aliado/embarcado/na água/desmaiado: sem botão de atacar
-      const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<md){md=d;inimigo=o}}
+    garantirGrades();
+    const _ini=gradePessoas.maisPerto(p.x,p.y,armaD.alcance,o=>o.vivo&&!o.desmaiado&&o!==p&&o.cla!==p.cla&&o.idade>=14
+        &&!o.embarcado&&terraEm(o.x,o.y)&&!saoAliados(p.cla,o.cla)); // aliado/embarcado/na água/desmaiado: sem botão de atacar
+    let inimigo=_ini?_ini.obj:null,md=_ini?_ini.dist:armaD.alcance;
     if(inimigo){
       const longe=md>1.55||(p.cla.era||0)<1||(p.cla.era||0)>3;
       poe({tipo:'atacar',rotulo:longe?(armaD.icone+' '+((p.cla.era||0)>=4?'Atirar':'Arremessar')+' '+armaD.nome+' em '+inimigo.nome):('⚔ Atacar '+inimigo.nome),d:md,alvo:inimigo},110);
@@ -4242,20 +5942,18 @@ function contextoAcao(p){
        feDaPessoa(p)<40?55:34);
    }}
   const armaCaca=armaDistanciaDaEra(p.cla.era||0);
-  let bicho=null,mdB=armaCaca.alcance;
-  for(const a of animais){
-    if(!a.vivo)continue;
-    const hab=ESPECIES[a.especie].habitat;
-    if(hab==='ceu'||hab==='agua'||a.especie==='cachorro')continue; // não se caça pássaro voando, peixe no mar nem o cachorro da vila
-    const d=Math.hypot(a.x-p.x,a.y-p.y);if(d<mdB){mdB=d;bicho=a}
-  }
+  garantirGrades();
+  const _bicho=gradeAnimais.maisPerto(p.x,p.y,armaCaca.alcance,a=>{ // não se caça pássaro voando, peixe no mar nem o cachorro da vila
+    if(!a.vivo||a.especie==='cachorro')return false;
+    const hab=ESPECIES[a.especie].habitat;return hab!=='ceu'&&hab!=='agua'});
+  let bicho=_bicho?_bicho.obj:null,mdB=_bicho?_bicho.dist:armaCaca.alcance;
   if(bicho)poe({tipo:'cacar',rotulo:(mdB>1.8?armaCaca.icone+' Caçar à distância ':'🏹 Caçar ')+ESPECIES[bicho.especie].nome.toLowerCase(),d:mdB,alvo:bicho},40);
   // conversar: prefere quem já conversa (>=6); bebê só se não houver mais ninguém, e vira brincadeira
-  let gente=null,mdG=2.3,bebe=null,mdBebe=2.3;
-  for(const o of pessoas)if(o.vivo&&o!==p&&o.cla===p.cla&&!o.embarcado){
-    const d=Math.hypot(o.x-p.x,o.y-p.y);
-    if(o.idade>=6){if(d<mdG){mdG=d;gente=o}}
-    else if(d<mdBebe){mdBebe=d;bebe=o}}
+  garantirGrades();
+  const _gente=gradePessoas.maisPerto(p.x,p.y,2.3,o=>o.vivo&&o!==p&&o.cla===p.cla&&!o.embarcado&&o.idade>=6);
+  const _bebe=gradePessoas.maisPerto(p.x,p.y,2.3,o=>o.vivo&&o!==p&&o.cla===p.cla&&!o.embarcado&&o.idade<6);
+  let gente=_gente?_gente.obj:null,mdG=_gente?_gente.dist:2.3;
+  let bebe=_bebe?_bebe.obj:null,mdBebe=_bebe?_bebe.dist:2.3;
   if(gente)poe({tipo:'conversar',rotulo:'💬 Conversar com '+gente.nome,d:mdG,alvo:gente},30);
   else if(bebe)poe({tipo:'conversar',rotulo:'🧸 Brincar com '+bebe.nome,d:mdBebe,alvo:bebe},28);
   let arvore=null,roca=null;
@@ -4370,7 +6068,7 @@ function concluirAcaoManual(p,m){
     }
   }else if(m.tipo==='pescar'){
     const ganho=40*fatorPescaAtual(p.x,p.y)*bonusFoco(p.cla,'agricultura')*culturaBonus(p.cla,'pesca')*(temTalento(p,'pescador nato')?1.28:1);
-    const presa=animais.find(a=>a.vivo&&ESPECIES[a.especie].peixe&&Math.hypot(a.x-p.x,a.y-p.y)<9);
+    garantirGrades();const _presaG=gradeAnimais.maisPerto(p.x,p.y,9,a=>a.vivo&&ESPECIES[a.especie].peixe);const presa=_presaG?_presaG.obj:null;
     if(presa){
       presa.vivo=false;const safra=presa.especie==='tainha'&&safraTainha();
       p.cla.comida=Math.min(limiteComida(p.cla),(p.cla.comida||0)+Math.round((safra?46:18)*estadoMare().fatorPesca));
@@ -4498,7 +6196,7 @@ function mostrarFicha(p){
       +'Profissão: <b id="f-profissao"></b> · Vida: <b id="f-hp"></b>/<span id="f-hpmax">100</span><br>'
       +'Agora: <b id="f-estado"></b><br>'
       +'<span id="f-personalidade"></span><br><span id="f-fe"></span><br><span id="f-cultura"></span><br>'
-      +'<div id="f-relacoes"></div>'
+      +'<div id="f-relacoes"></div><div id="f-v70"></div>'
       +'Inteligência: <span id="f-inteligencia"></span>/100<br>'
       +'<div id="f-genes"></div>'
       +'<button id="ficha-controlar" style="display:block;width:100%;margin:8px 0;padding:12px;background:#8a4b1f;color:#fff;border:none;border-radius:11px;font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer"></button>'
@@ -4540,6 +6238,19 @@ function mostrarFicha(p){
   poe('f-fe','🙏 Fé pessoal: '+Math.round(feDaPessoa(p))+'/100 · '+garantirCultura(p.cla).fe);
   poe('f-estado',p.estado+(p.fome<25?' · fraco de fome':'')+(p.doente>0?' · doente 🤒':''));
   poe('f-inteligencia',String(Math.round(p.inteligencia)));
+  {const linhasV70=[];
+   const tg=textoGestacao(p);if(tg)linhasV70.push(tg);
+   if(p._viagemId){const exp=expedicoes.find(e=>e.id===p._viagemId);
+     if(exp)linhasV70.push((ROTULO_EXPEDICAO[exp.tipo]||'🧭 Expedição')+' do '+exp.cla.nome
+       +(exp.fase==='navegando'?' — navegando ⛵':exp.fase==='embarque'?' — embarcando':exp.fase==='levantamento'?' — explorando a terra':' — a caminho'))}
+   if(p._campanha)linhasV70.push('⚔ Reunindo com o exército no estandarte, antes do ataque.');
+   const casaFicha=casaPorId(p.casaId);
+   const bairroFicha=bairroMaisPerto(p.cla,casaFicha?casaFicha.x:p.x,casaFicha?casaFicha.y:p.y,14);
+   if(bairroFicha)linhasV70.push('🏘 '+(bairroFicha.bairro.colonia?'Colônia ':'Bairro ')+bairroFicha.bairro.nome
+     +' — '+bairroFicha.bairro.casas+' casas, '+bairroFicha.bairro.pop+' moradores'
+     +(bairroFicha.bairro.zonaAgro?', com roça própria 🌾':''));
+   const elV70=document.getElementById('f-v70');
+   if(elV70)elV70.innerHTML=linhasV70.map(t=>'<div>'+t+'</div>').join('');}
   const barra=(id,v)=>{const n=document.getElementById(id);if(n)n.style.width=Math.round(Math.max(0,Math.min(100,v)))+'%'};
   barra('f-fome',p.fome);barra('f-energia',p.energia);barra('f-social',p.social);
   {const rel=relacoesDe(p);
@@ -4608,6 +6319,8 @@ function mostrarFichaCasa(c){
   corpo.innerHTML='<h2>'+(c.ruina?'🏚 Ruína':(c.pronta?'🏠 Construção':'🚧 Obra'))+' — '+ERAS[c.era].nome+'</h2>'
     +cla.nome+' · '+pop+' pessoas · '+ritmoNome(cla.ritmo)+'<br>'
     +(c.familia?'🏠 Casa da família <b>'+c.familia+'</b>'+(pessoaPorId(c.donoId)?' (dono: '+pessoaPorId(c.donoId).nome+')':'')+' · '+moradoresDaCasa(c).length+' moradores<br>':'')
+    +(()=>{const bf=bairroMaisPerto(cla,c.x,c.y,15);
+       return bf?('🏘 '+(bf.bairro.colonia?'Colônia ':'Bairro ')+'<b>'+bf.bairro.nome+'</b> (fundado no ano '+bf.bairro.fundadoAno+') — '+bf.bairro.casas+' casas, '+bf.bairro.pop+' moradores'+(bf.bairro.zonaAgro?' · 🌾 roça própria do bairro, ligada por estrada':' · ainda sem roça própria')+'<br>'):''})()
     +(c.ruina?'Escombros de uma era passada. O povo pode reconstruir aqui por metade da madeira.':(c.pronta?'Pronta, abrigando o povo.':'Progresso: '+Math.floor(c.progresso)+'% · madeira entregue: '+Math.min(c.madeira,c.custo)+'/'+c.custo+' troncos'))+'<br>'
     +'Líder: '+(cla.lider?ERAS[cla.era].titulo+' '+cla.lider.nome:'—')+'<br>'
     +(prox?'Próxima era: '+prox.nome+' (progresso '+Math.floor(cla.progresso)+'/'+prox.ano+')':'Nível de civilização '+(nivelCivilizacao(cla)||1)+' — evolução sem fim')
@@ -4680,20 +6393,20 @@ function toqueNoMundo(sx,sy){
     }
     return true;
   }
+  reconstruirGrades(); // toque pede posição exata: grade fresca
+  const raioToque=Math.max(30,t*2.4)/t+2;
   let melhor=null,md=1e9;
-  for(const p of pessoas){
-    if(!p.vivo)continue;
+  gradePessoas.emRaio(wx,wy,raioToque,p=>{if(!p.vivo)return;
     const d=Math.hypot(camX+p.x*t-sx,camY+p.y*t-12-sy);
-    if(d<md){md=d;melhor=p}
-  }
+    if(d<md){md=d;melhor=p}});
   if(melhor&&md<Math.max(30,t*1.6)){mostrarFicha(melhor);avancarObjetivo(1);return true}
   let melhorA=null,mdA=1e9;
-  for(const a of animais){if(!a.vivo)continue;const d=Math.hypot(camX+a.x*t-sx,camY+a.y*t-8-sy);if(d<mdA){mdA=d;melhorA=a}}
+  gradeAnimais.emRaio(wx,wy,raioToque,a=>{if(!a.vivo)return;const d=Math.hypot(camX+a.x*t-sx,camY+a.y*t-8-sy);if(d<mdA){mdA=d;melhorA=a}});
   if(melhorA&&mdA<Math.max(28,t*1.4)){mostrarFichaAnimal(melhorA);return true}
   let melhorC=null,mdC=1e9;
-  for(const c of casas){const d=Math.hypot(camX+c.x*t-sx,camY+c.y*t-14-sy);if(d<mdC){mdC=d;melhorC=c}}
+  gradeCasas.emRaio(wx,wy,raioToque,c=>{const d=Math.hypot(camX+c.x*t-sx,camY+c.y*t-14-sy);if(d<mdC){mdC=d;melhorC=c}});
   let melhorO=null,mdO=1e9;
-  for(const o of obras){const d=Math.hypot(camX+o.x*t-sx,camY+o.y*t-14-sy);if(d<mdO){mdO=d;melhorO=o}}
+  gradeObras.emRaio(wx,wy,raioToque,o=>{const d=Math.hypot(camX+o.x*t-sx,camY+o.y*t-14-sy);if(d<mdO){mdO=d;melhorO=o}});
   if(melhorO&&mdO<Math.max(36,t*2.4)&&mdO<=mdC){mostrarFichaObra(melhorO);return true}
   if(melhorC&&mdC<Math.max(34,t*2.2)){mostrarFichaCasa(melhorC);return true}
   fecharFicha();
@@ -4774,6 +6487,7 @@ function aplicarPoder(poder,wx,wy){
       const pos=qtd===1?{x:wx,y:wy}:tilePerto(wx/LARG,wy/ALT,9);
       criarPessoa(cla,pos.x+(Math.random()-0.5)*2,pos.y+(Math.random()-0.5)*2);
     }
+    if(poder==='cla')formarCasaisFundadores(cla);
     elegerLider(cla);recalcularTerritorio();atualizarHud();tocarTom(660,0.25);avancarObjetivo(0);
     zoom=Math.max(zoom,0.85);camX=larguraTela()/2-cla.cx*TILE*zoom;camY=alturaTela()/2-cla.cy*TILE*zoom;document.getElementById('inicio').style.display='none';
     if(poder==='cla')registrarHistoria('🏕 '+cla.nome+' foi fundado'+(cla.lider?', liderado por '+cla.lider.nome+' ('+ERAS[cla.era||0].titulo+')':'')+'.');
@@ -4900,13 +6614,34 @@ function salvarMundo(){
       v:1,mapa:mapaParaTexto(),mapaTravado:mapaTravado,
       ano:ano,tensao:tensao,horaDia:horaDia,leis:garantirLeis(),calendario:calendario,safraAnoAnunciado:safraAnoAnunciado,safraFimAnunciado:safraFimAnunciado,escolhasPendentes:escolhasPendentes.map(e=>({cla:clas.indexOf(e.cla),rotulo:e.rotulo,restante:e.restante})),objetivoEtapa:objetivoEtapa,objetivosFeitos:[...objetivosFeitos],
       diario:diario,recordes:recordes,velocidade:velocidade,guerra:guerra?{a:clas.indexOf(guerra.a),b:clas.indexOf(guerra.b),tempo:guerra.tempo,duracao:guerra.duracao}:null,camX:camX,camY:camY,zoom:zoom,historicoPop:historicoPop,aliancas:aliancas.map(x=>({a:clas.indexOf(x.a),b:clas.indexOf(x.b),desde:x.desde})),
-      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,ritmoReproducao:c.ritmoReproducao,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1,nivel:Math.floor(numSave(c.nivel,0,0)),zonaAgro:(c.zonaAgro&&isFinite(c.zonaAgro.x)&&isFinite(c.zonaAgro.y)&&isFinite(c.zonaAgro.w)&&isFinite(c.zonaAgro.h))?c.zonaAgro:null,bairros:Array.isArray(c.bairros)?c.bairros.filter(b=>b&&isFinite(b.x)&&isFinite(b.y)):[],cultura:garantirCultura(c),focos:garantirFocos(c),escolhasEra:c.escolhasEra||[],focoAtual:c.focoAtual||null,lixo:c.lixo||0,renda:c.renda||0,praia:c.praia||null,minerais:garantirMinerais(c),extinto:!!c._extinto,jaTevePovo:!!c._jaTevePovo,criseTempo:numSave(c._criseTempo,0,0,400),ajudaCrise:numSave(c._ajudaCrise,0,0,120)})),
-      pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome==null?80:p.fome,energia:p.energia==null?80:p.energia,social:p.social==null?60:p.social,coragem:p.coragem||0.5,preguica:p.preguica||0.5,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,casaId:p.casaId||null,desmaiado:numSave(p.desmaiado,0,0,30),doente:p.doente||0,embarcado:!!p.embarcado,talento:p.talento||null,feitos:numSave(p.feitos,0,0),carregando:p.carregando||null,fe:Math.round(feDaPessoa(p)),missoes:Array.isArray(p.missoes)?p.missoes:null,missoesFeitas:numSave(p.missoesFeitas,0,0),paiId:p.paiId||null,maeId:p.maeId||null,paiNome:p.paiNome||null,maeNome:p.maeNome||null,parceiroId:p.parceiroId||null,parceiroFalecido:p.parceiroFalecido||null,amigos:(p.amigos||[]).slice(0,2),rivais:(p.rivais||[]).slice(0,2),luto:p.luto||0,genes:(()=>{garantirGenes(p);const g={};for(const d of GENES_DEF)g[d.chave]=Math.round(p.genes[d.chave]);return g})(),heranca:Object.fromEntries(Object.entries(p.heranca||{}).filter(([k,v])=>v!=='nascenca')),sobrenome:p.sobrenome||null,oficioFamilia:p.oficioFamilia||null,oficioDe:p.oficioDe||null,eraOficio:(p.eraOficio==null?null:p.eraOficio)})),
+      clas:clas.map(c=>({nome:c.nome,cor:c.cor,cx:c.cx,cy:c.cy,ritmo:c.ritmo,ritmoReproducao:c.ritmoReproducao,progresso:c.progresso,era:c.era,madeira:c.madeira,comida:c.comida||0,fogueira:!!c.fogueira,veiculoAnunciado:!!c._veiculoAnunciado,liderIdx:c.lider?pessoas.filter(p=>p.vivo).indexOf(c.lider):-1,nivel:Math.floor(numSave(c.nivel,0,0)),zonaAgro:(c.zonaAgro&&isFinite(c.zonaAgro.x)&&isFinite(c.zonaAgro.y)&&isFinite(c.zonaAgro.w)&&isFinite(c.zonaAgro.h))?c.zonaAgro:null,bairros:garantirBairros(c).map(b=>({id:b.id,x:b.x,y:b.y,nome:b.nome,fundadoAno:b.fundadoAno,
+        casas:b.casas||0,pop:b.pop||0,maduro:!!b.maduro,colonia:!!b.colonia,
+        zonaAgro:(b.zonaAgro&&isFinite(b.zonaAgro.x)&&isFinite(b.zonaAgro.y))?b.zonaAgro:null,
+        maduroAnunciado:!!b._maduroAnunciado})),
+      conhecimento:garantirConhecimentoSemSemear(c),conhecimentoSemeado:!!c._conhecimentoSemeado,
+      expEspera:numSave(c._expEspera,0,0,300),gestacaoAnunciada:!!c._gestacaoAnunciada,
+      nascimentos:numSave(c._nascimentos,0,0),cultura:garantirCultura(c),focos:garantirFocos(c),escolhasEra:c.escolhasEra||[],focoAtual:c.focoAtual||null,lixo:c.lixo||0,renda:c.renda||0,praia:c.praia||null,minerais:garantirMinerais(c),extinto:!!c._extinto,jaTevePovo:!!c._jaTevePovo,criseTempo:numSave(c._criseTempo,0,0,400),ajudaCrise:numSave(c._ajudaCrise,0,0,120)})),
+      pessoas:pessoas.filter(p=>p.vivo).map(p=>({id:p.id,nome:p.nome,cla:idxCla(p.cla),x:p.x,y:p.y,idade:p.idade,fome:p.fome==null?80:p.fome,energia:p.energia==null?80:p.energia,social:p.social==null?60:p.social,coragem:p.coragem||0.5,preguica:p.preguica||0.5,sociavel:p.sociavel,curiosidade:p.curiosidade,inteligencia:p.inteligencia,vidaMax:p.vidaMax,pele:p.pele,lider:!!p.lider,hp:p.hp,casaId:p.casaId||null,desmaiado:numSave(p.desmaiado,0,0,30),doente:p.doente||0,embarcado:!!p.embarcado,talento:p.talento||null,feitos:numSave(p.feitos,0,0),carregando:p.carregando||null,fe:Math.round(feDaPessoa(p)),missoes:Array.isArray(p.missoes)?p.missoes:null,missoesFeitas:numSave(p.missoesFeitas,0,0),paiId:p.paiId||null,maeId:p.maeId||null,paiNome:p.paiNome||null,maeNome:p.maeNome||null,parceiroId:p.parceiroId||null,parceiroFalecido:p.parceiroFalecido||null,amigos:(p.amigos||[]).slice(0,2),rivais:(p.rivais||[]).slice(0,2),luto:p.luto||0,genes:(()=>{garantirGenes(p);const g={};for(const d of GENES_DEF)g[d.chave]=Math.round(p.genes[d.chave]);return g})(),heranca:Object.fromEntries(Object.entries(p.heranca||{}).filter(([k,v])=>v!=='nascenca')),sobrenome:p.sobrenome||null,oficioFamilia:p.oficioFamilia||null,oficioDe:p.oficioDe||null,eraOficio:(p.eraOficio==null?null:p.eraOficio),
+      femea:typeof p.femea==='boolean'?p.femea:null,
+      gestacao:p.gestacao?{paiId:p.gestacao.paiId,tempo:p.gestacao.tempo,total:p.gestacao.total}:null,
+      gestacaoPaiId:p.gestacaoPaiId||null,gestacaoPaiNome:p.gestacaoPaiNome||null,
+      cooldownFilho:numSave(p.cooldownFilho,0,0,30),filhosTotal:numSave(p.filhosTotal,0,0,30)})),
       casas:casas.map(c=>({id:c.id||null,x:c.x,y:c.y,cla:idxCla(c.cla),era:c.era,progresso:c.progresso,madeira:c.madeira,custo:c.custo,pronta:!!c.pronta,ruina:!!c.ruina,eraAlvo:c.eraAlvo,semente:c.semente||0,donoId:c.donoId||null,familia:c.familia||null})),
       obras:obras.map(o=>({tipo:o.tipo,x:o.x,y:o.y,dirx:o.dirx||1,diry:o.diry||0,cla:idxCla(o.cla),era:o.era,progresso:o.progresso,madeira:o.madeira,custo:o.custo,pronta:!!o.pronta,ruina:!!o.ruina,eraAlvo:o.eraAlvo,semente:o.semente||0})),
       animais:animais.filter(a=>a.vivo).map(a=>({especie:a.especie,x:a.x,y:a.y,idade:a.idade,vidaMax:a.vidaMax,femea:!!a.femea,safra:!!a.safra})),
       barcos:barcos.map(b=>({x:b.x,y:b.y,ang:b.ang,vel:b.vel,cor:b.cor,cla:b.cla?idxCla(b.cla):-1,era:b.era||0})),
       tocos:tocos,
+      expedicoes:expedicoes.filter(e=>e.fase!=='encerrada').map(e=>({id:e.id,tipo:e.tipo,cla:idxCla(e.cla),
+        alvoCla:e.alvoCla?idxCla(e.alvoCla):-1,origem:e.origem,destino:e.destino,embarque:e.embarque,
+        desembarque:e.desembarque,desembarqueVolta:e.desembarqueVolta||null,viaMar:!!e.viaMar,
+        rota:e.rota,seg:e.seg,fase:e.fase,tempo:e.tempo,retornando:!!e.retornando,
+        membrosIds:e.membrosIds,suprimento:e.suprimento||0,descobertaPendente:e.descobertaPendente||null,
+        barco:e.barco?{x:e.barco.x,y:e.barco.y,ang:e.barco.ang,hp:e.barco.hp,hpMax:e.barco.hpMax,bote:!!e.barco.bote}:null})),
+      campanha:campanha?{atacante:idxCla(campanha.atacante),defensor:idxCla(campanha.defensor),
+        fase:campanha.fase,tempo:campanha.tempo,membrosIds:campanha.membrosIds,
+        ponto:campanha.ponto,viaMar:!!campanha.viaMar}:null,
+      naviosGuerra:naviosGuerra.map(n=>({id:n.id,cla:idxCla(n.cla),x:n.x,y:n.y,ang:n.ang,
+        hp:n.hp,hpMax:n.hpMax,alvoExpedicaoId:n.alvoExpedicaoId,defesa:!!n.defesa,escolta:!!n.escolta})),
       usoSolo:btoa(String.fromCharCode.apply(null,usoSolo.subarray(0,8192)))+'' // placeholder substituído abaixo
     };
     dados.usoSolo=(()=>{let b='';for(let i=0;i<usoSolo.length;i+=8192)b+=String.fromCharCode.apply(null,usoSolo.subarray(i,i+8192));return btoa(b)})();
@@ -4936,9 +6671,17 @@ function carregarMundo(){
     for(let i=0;i<bin.length;i++)mapa[i]=bin.charCodeAt(i);
     for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++)variacao[y*LARG+x]=ruido(x,y,57);
     mapaTravado=!!d.mapaTravado;atualizarBarra();
-    ano=numSave(d.ano,0,0);leis=(d.leis&&typeof d.leis==='object')?{fome:d.leis.fome!==false,guerra:d.leis.guerra!==false,doenca:d.leis.doenca!==false,velhice:d.leis.velhice!==false,incendios:d.leis.incendios!==false}:{fome:true,guerra:true,doenca:true,velhice:true,incendios:true};calendario=numSave(d.calendario,0,0);safraAnoAnunciado=numSave(d.safraAnoAnunciado,-1);safraFimAnunciado=numSave(d.safraFimAnunciado,-1);turistas=[];tensao=numSave(d.tensao,0,0,100);velocidade=[0,1,4,16].includes(d.velocidade)?Math.min(d.velocidade,4):1; // reabre calmo, nunca a 16x sozinhohoraDia=numSave(d.horaDia,9,0,24)%24;
+    ano=numSave(d.ano,0,0);leis=(d.leis&&typeof d.leis==='object')?{fome:d.leis.fome!==false,guerra:d.leis.guerra!==false,doenca:d.leis.doenca!==false,velhice:d.leis.velhice!==false,incendios:d.leis.incendios!==false}:{fome:true,guerra:true,doenca:true,velhice:true,incendios:true};calendario=numSave(d.calendario,0,0);safraAnoAnunciado=numSave(d.safraAnoAnunciado,-1);safraFimAnunciado=numSave(d.safraFimAnunciado,-1);turistas=[];tensao=numSave(d.tensao,0,0,100);velocidade=[0,1,4,16].includes(d.velocidade)?Math.min(d.velocidade,4):1; // reabre calmo, nunca a 16x sozinho
+horaDia=numSave(d.horaDia,9,0,24)%24;
     objetivoEtapa=numSave(d.objetivoEtapa,0,0,99);objetivosFeitos=new Set(Array.isArray(d.objetivosFeitos)?d.objetivosFeitos:[]);diario=Array.isArray(d.diario)?d.diario:[];historicoPop=Array.isArray(d.historicoPop)?d.historicoPop:[];recordes=d.recordes||{maiorPop:0,conquistas:0,guerras:0};delete recordes.bombas;
-    clas=(Array.isArray(d.clas)?d.clas:[]).map(c=>({nome:c.nome||'Clã das Ilhas',cor:c.cor||'#27ae60',cx:numSave(c.cx,LARG/2,1,LARG-1),cy:numSave(c.cy,ALT/2,1,ALT-1),lider:null,ritmo:numSave(c.ritmo,1,0.2,3),ritmoReproducao:numSave(c.ritmoReproducao,0.55+Math.random()*1.35,0.3,2.4),progresso:numSave(c.progresso,0,0),era:Math.floor(numSave(c.era,0,0,ERAS.length-1)),madeira:numSave(c.madeira,0,0),comida:numSave(c.comida,0,0,1200),fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx,nivel:Math.floor(numSave(c.nivel,0,0)),zonaAgro:(c.zonaAgro&&isFinite(c.zonaAgro.x)&&isFinite(c.zonaAgro.y)&&isFinite(c.zonaAgro.w)&&isFinite(c.zonaAgro.h))?c.zonaAgro:null,bairros:Array.isArray(c.bairros)?c.bairros.filter(b=>b&&isFinite(b.x)&&isFinite(b.y)):[],cultura:c.cultura||culturaNova(),focos:(c.focos&&typeof c.focos==='object')?c.focos:{},escolhasEra:Array.isArray(c.escolhasEra)?c.escolhasEra:[],focoAtual:c.focoAtual||null,lixo:numSave(c.lixo,0,0,100),renda:numSave(c.renda,0,0),praia:(c.praia&&isFinite(c.praia.x)&&isFinite(c.praia.y))?c.praia:null,minerais:(c.minerais&&typeof c.minerais==='object')?c.minerais:{ferro:0,cobre:0,ouro:0,diamante:0},_extinto:!!c.extinto,_jaTevePovo:!!c.jaTevePovo,_criseTempo:numSave(c.criseTempo,0,0,400),_ajudaCrise:numSave(c.ajudaCrise,0,0,120)}));
+    clas=(Array.isArray(d.clas)?d.clas:[]).map(c=>({nome:c.nome||'Clã das Ilhas',cor:c.cor||'#27ae60',cx:numSave(c.cx,LARG/2,1,LARG-1),cy:numSave(c.cy,ALT/2,1,ALT-1),lider:null,ritmo:numSave(c.ritmo,1,0.2,3),ritmoReproducao:numSave(c.ritmoReproducao,0.55+Math.random()*1.35,0.3,2.4),progresso:numSave(c.progresso,0,0),era:Math.floor(numSave(c.era,0,0,ERAS.length-1)),madeira:numSave(c.madeira,0,0),comida:numSave(c.comida,0,0,1200),fogueira:!!c.fogueira,_veiculoAnunciado:!!c.veiculoAnunciado,_liderIdx:c.liderIdx,nivel:Math.floor(numSave(c.nivel,0,0)),zonaAgro:(c.zonaAgro&&isFinite(c.zonaAgro.x)&&isFinite(c.zonaAgro.y)&&isFinite(c.zonaAgro.w)&&isFinite(c.zonaAgro.h))?c.zonaAgro:null,bairros:Array.isArray(c.bairros)?c.bairros.filter(b=>b&&isFinite(b.x)&&isFinite(b.y))
+        .map(b=>({id:b.id,x:b.x,y:b.y,nome:b.nome||null,fundadoAno:b.fundadoAno,
+          casas:numSave(b.casas,0,0),pop:numSave(b.pop,0,0),maduro:!!b.maduro,colonia:!!b.colonia,
+          zonaAgro:(b.zonaAgro&&isFinite(b.zonaAgro.x)&&isFinite(b.zonaAgro.y)&&b.zonaAgro.w>2&&b.zonaAgro.h>2)?b.zonaAgro:null,
+          _maduroAnunciado:!!b.maduroAnunciado,_viaRoca:false})):[], // save antigo {x,y} ganha identidade na migração
+      conhecimento:(c.conhecimento&&typeof c.conhecimento==='object')?c.conhecimento:null,
+      _conhecimentoSemeado:!!c.conhecimentoSemeado,_expEspera:numSave(c.expEspera,0,0,300),
+      _gestacaoAnunciada:!!c.gestacaoAnunciada,_nascimentos:numSave(c.nascimentos,0,0),cultura:c.cultura||culturaNova(),focos:(c.focos&&typeof c.focos==='object')?c.focos:{},escolhasEra:Array.isArray(c.escolhasEra)?c.escolhasEra:[],focoAtual:c.focoAtual||null,lixo:numSave(c.lixo,0,0,100),renda:numSave(c.renda,0,0),praia:(c.praia&&isFinite(c.praia.x)&&isFinite(c.praia.y))?c.praia:null,minerais:(c.minerais&&typeof c.minerais==='object')?c.minerais:{ferro:0,cobre:0,ouro:0,diamante:0},_extinto:!!c.extinto,_jaTevePovo:!!c.jaTevePovo,_criseTempo:numSave(c.criseTempo,0,0,400),_ajudaCrise:numSave(c.ajudaCrise,0,0,120)}));
     aliancas=(d.aliancas||[]).filter(x=>clas[x.a]&&clas[x.b]).map(x=>({a:clas[x.a],b:clas[x.b],desde:x.desde}));
     pessoas=(Array.isArray(d.pessoas)?d.pessoas:[]).filter(p=>p&&clas[p.cla]).map(p=>({
       id:p.id||proximaPessoaId++,nome:p.nome||'Sem nome',cla:clas[p.cla],
@@ -4949,11 +6692,19 @@ function carregarMundo(){
       sociavel:numSave(p.sociavel,0.5,0,1),curiosidade:numSave(p.curiosidade,0.5,0,1),
       inteligencia:numSave(p.inteligencia,50,0,100),vidaMax:numSave(p.vidaMax,85,30,200),
       pele:p.pele||'#c68642',estado:'passeando',espera:Math.random()*2,passo:Math.random()*6.28,
-      lider:!!p.lider,vivo:true,casaId:p.casaId||null,desmaiado:numSave(p.desmaiado,0,0,30),tarefa:null,carregando:null,acaoTempo:0,hp:numSave(p.hp,100,1,140),doente:leis.doenca?numSave(p.doente,0,0,60):0,profissao:'coletor',embarcado:!!p.embarcado,dir:1,sangrando:0,talento:p.talento||null,feitos:numSave(p.feitos,0,0),carregando:p.carregando||null,fe:numSave(p.fe,45,0,100),missoes:Array.isArray(p.missoes)?p.missoes.filter(m=>m&&m.tipo&&m.meta>0):null,missoesFeitas:numSave(p.missoesFeitas,0,0),paiId:p.paiId||null,maeId:p.maeId||null,paiNome:p.paiNome||null,maeNome:p.maeNome||null,parceiroId:p.parceiroId||null,parceiroFalecido:p.parceiroFalecido||null,amigos:Array.isArray(p.amigos)?p.amigos.slice(0,2):[],rivais:Array.isArray(p.rivais)?p.rivais.slice(0,2):[],luto:numSave(p.luto,0,0,60),genes:(p.genes&&typeof p.genes==='object')?p.genes:null,heranca:(p.heranca&&typeof p.heranca==='object')?p.heranca:{},sobrenome:p.sobrenome||null,oficioFamilia:p.oficioFamilia||null,oficioDe:p.oficioDe||null,eraOficio:(typeof p.eraOficio==='number'?p.eraOficio:null)}));
+      lider:!!p.lider,vivo:true,casaId:p.casaId||null,desmaiado:numSave(p.desmaiado,0,0,30),tarefa:null,carregando:null,acaoTempo:0,hp:numSave(p.hp,100,1,140),doente:leis.doenca?numSave(p.doente,0,0,60):0,profissao:'coletor',embarcado:!!p.embarcado,dir:1,sangrando:0,talento:p.talento||null,feitos:numSave(p.feitos,0,0),carregando:p.carregando||null,fe:numSave(p.fe,45,0,100),missoes:Array.isArray(p.missoes)?p.missoes.filter(m=>m&&m.tipo&&m.meta>0):null,missoesFeitas:numSave(p.missoesFeitas,0,0),paiId:p.paiId||null,maeId:p.maeId||null,paiNome:p.paiNome||null,maeNome:p.maeNome||null,parceiroId:p.parceiroId||null,parceiroFalecido:p.parceiroFalecido||null,amigos:Array.isArray(p.amigos)?p.amigos.slice(0,2):[],rivais:Array.isArray(p.rivais)?p.rivais.slice(0,2):[],luto:numSave(p.luto,0,0,60),genes:(p.genes&&typeof p.genes==='object')?p.genes:null,heranca:(p.heranca&&typeof p.heranca==='object')?p.heranca:{},sobrenome:p.sobrenome||null,oficioFamilia:p.oficioFamilia||null,oficioDe:p.oficioDe||null,eraOficio:(typeof p.eraOficio==='number'?p.eraOficio:null),
+      femea:typeof p.femea==='boolean'?p.femea:null,
+      gestacao:(p.gestacao&&isFinite(p.gestacao.tempo)&&isFinite(p.gestacao.total))
+        ?{paiId:p.gestacao.paiId||null,tempo:numSave(p.gestacao.tempo,1,0,10),total:numSave(p.gestacao.total,3,0.5,10)}:null,
+      gestacaoPaiId:p.gestacaoPaiId||null,gestacaoPaiNome:p.gestacaoPaiNome||null,
+      cooldownFilho:numSave(p.cooldownFilho,0,0,30),
+      filhosTotal:isFinite(p.filhosTotal)?p.filhosTotal:null}));
     proximaPessoaId=pessoas.reduce((m,p)=>Math.max(m,(p.id||0)+1),proximaPessoaId);
     for(const c of clas)garantirCultura(c); // save antigo: cultura ganha símbolo/costume/devoção sem reset
     for(const p of pessoas)garantirGenes(p); // save antigo sem genes: migra dos atributos, sem reset
     migrarSobrenomes(); // save antigo sem sobrenome: herda da família ou sorteia, sem reset
+    for(const c of clas){garantirBairros(c);garantirConhecimentoSemSemear(c)} // bairro {x,y} antigo ganha nome/fundação/estado
+    for(const p of pessoas)garantirPessoaV70(p); // save antigo: sexo/gestação/cooldown migram sem reset
     for(const c of clas){
       const lider=pessoas[c._liderIdx];
       if(lider&&lider.cla===c&&lider.vivo){c.lider=lider;lider.lider=true}
@@ -4975,7 +6726,49 @@ function carregarMundo(){
         if(d.mineralQtd){const b=atob(d.mineralQtd);for(let i=0;i<Math.min(b.length,mineralQtd.length);i++)mineralQtd[i]=b.charCodeAt(i)}
         if(!d.mineral)gerarMineraisNaturais();
         relogioNarrador=typeof d.relogioNarrador==='number'?d.relogioNarrador:42}catch(e){gerarBiomasNaturais();gerarMineraisNaturais()}
-    fogos.clear();projeteis=[];veiculos=[];sanearPlantacoesEstradas();recalcularTerritorio();
+    fogos.clear();projeteis=[];veiculos=[];tirosNavais=[];
+    expedicoes=(Array.isArray(d.expedicoes)?d.expedicoes:[])
+      .filter(e=>e&&clas[e.cla]&&e.destino&&Array.isArray(e.rota)&&e.rota.length>1)
+      .map(e=>{
+        const cla=clas[e.cla];
+        const exp={id:e.id||proximaExpedicaoId++,tipo:e.tipo||'exploracao',cla:cla,
+          alvoCla:e.alvoCla>=0?clas[e.alvoCla]:null,origem:e.origem||{x:cla.cx,y:cla.cy},
+          destino:e.destino,embarque:e.embarque||e.origem||{x:cla.cx,y:cla.cy},
+          desembarque:e.desembarque||e.destino,desembarqueVolta:e.desembarqueVolta||null,
+          viaMar:!!e.viaMar,rota:e.rota,seg:Math.max(0,Math.min(e.rota.length-1,e.seg||0)),
+          fase:e.fase||'navegando',tempo:numSave(e.tempo,0,0,300),retornando:!!e.retornando,
+          membrosIds:Array.isArray(e.membrosIds)?e.membrosIds:[],suprimento:numSave(e.suprimento,0,0,200),
+          descobertaPendente:e.descobertaPendente||null,
+          barco:e.barco?{x:e.barco.x,y:e.barco.y,ang:e.barco.ang||0,vel:1,cor:cla.cor,cla:cla,
+            era:cla.era||0,hp:numSave(e.barco.hp,80,1,600),hpMax:numSave(e.barco.hpMax,80,1,600),
+            expedicaoId:e.id,bote:!!e.barco.bote}:null};
+        if(exp.id>=proximaExpedicaoId)proximaExpedicaoId=exp.id+1;
+        for(const id of exp.membrosIds){
+          const p=pessoaPorId(id);
+          if(p&&p.vivo){p._viagemId=exp.id;
+            if(exp.fase==='navegando'&&exp.barco){p.embarcado=true;p.x=exp.barco.x;p.y=exp.barco.y}}
+        }
+        return exp;
+      });
+    campanha=(d.campanha&&clas[d.campanha.atacante]&&clas[d.campanha.defensor]
+      &&d.campanha.atacante!==d.campanha.defensor&&leis.guerra)
+      ?{atacante:clas[d.campanha.atacante],defensor:clas[d.campanha.defensor],
+        fase:d.campanha.fase||'reuniao',tempo:numSave(d.campanha.tempo,0,0,300),
+        membrosIds:Array.isArray(d.campanha.membrosIds)?d.campanha.membrosIds:[],
+        ponto:d.campanha.ponto||{x:clas[d.campanha.atacante].cx,y:clas[d.campanha.atacante].cy},
+        viaMar:!!d.campanha.viaMar}:null;
+    if(campanha&&campanha.fase==='reuniao')
+      for(const id of campanha.membrosIds){const p=pessoaPorId(id);
+        if(p&&p.vivo&&p.cla===campanha.atacante){p._campanha=true;p.estado='reunindo exército no estandarte ⚔';
+          p.tx=campanha.ponto.x;p.ty=campanha.ponto.y}}
+    naviosGuerra=(Array.isArray(d.naviosGuerra)?d.naviosGuerra:[])
+      .filter(n=>n&&clas[n.cla]&&isFinite(n.x)&&isFinite(n.y))
+      .map(n=>({id:n.id||proximaExpedicaoId++,cla:clas[n.cla],x:n.x,y:n.y,ang:n.ang||0,vel:1,
+        cor:clas[n.cla].cor,era:clas[n.cla].era||0,hp:numSave(n.hp,70,1,700),
+        hpMax:numSave(n.hpMax,70,1,700),alvoExpedicaoId:n.alvoExpedicaoId,
+        recarga:0.5,defesa:!!n.defesa,escolta:!!n.escolta}));
+    reconstruirGrades();
+    sanearPlantacoesEstradas();recalcularTerritorio();
     efeitos=[];particulas=[];guerra=(d.guerra&&clas[d.guerra.a]&&clas[d.guerra.b]&&d.guerra.a!==d.guerra.b)?{a:clas[d.guerra.a],b:clas[d.guerra.b],tempo:numSave(d.guerra.tempo,0,0),duracao:numSave(d.guerra.duracao,40,5)}:null;selecionado=null;seguindo=null;controlado=null;document.body.classList.remove('controlando');atualizarHudControle();poderArmado=null;avisosTensao={};
     eraAtual=clas.reduce((m,c)=>Math.max(m,c.era||0),0);
     terrenoSujo=true;objetosChave='';
@@ -5035,6 +6828,11 @@ function montarAlmanaque(){
     +'<h3>🧺 Clã pequeno e faminto (v67)</h3><p>Clã com pouca gente e pouca comida raciona o estoque, recebe ajuda de vizinho com sobra ou faz mutirão de pesca e coleta pra se recuperar. Se mesmo assim não der pra sustentar a vila, as últimas famílias fecham as casas e vão viver em outro clã — ou partem de canoa. Ninguém some do nada.</p>'
     +'<h3>🏠 Casa de família, sono e expansão (v68)</h3><p>Cada casa tem família dona: casal mora junto, filho com os pais — e filho adulto constrói a própria casa. Dormir é <b>dentro de casa</b>: à noite ou cansado, o povo volta pra casa e dorme deitado lá dentro, sem andar dormindo. Cada vila tem seu ritmo de reprodução (umas enchem rápido, outras devagar) e pode passar de <b>cem pessoas</b>, com casas, plantação e estoque acompanhando. O território se propaga pela terra firme inteira — ilha, continente, onde o clã estiver — até encontrar outro povo no meio do caminho; aí a fronteira esquenta. Estrada só existe ligando lugares reais: centro, bairro, casa, obra, plantação e vila vizinha.</p>'
     +'<h3>💎 Minerais (v68)</h3><p>Em Ferramentas → MINERAIS você pinta jazidas de <b>ferro, cobre, ouro e diamante</b> na terra e na serra (também nascem jazidas naturais). O povo minera — com mina construída, muito mais — e a veia um dia se esgota. Estoque mineral acelera a tecnologia: futuro com diamante é outro nível comparado a futuro só com ferro. Clã rico compra mineral dos vizinhos pagando em comida, constrói casas maiores e põe navios maiores no mar.</p>'
+    +'<h3>🏘 Bairro de verdade e território por presença (v70)</h3><p>Bairro agora tem <b>nome, fundação, casas e moradores contados</b> — e só projeta território quando está ocupado de verdade. Bairro maduro ganha <b>roça própria fora das casas</b>, com cerca e estrada ligando bairro ↔ roça e centro ↔ bairro; quem mora no bairro planta e colhe no talhão do bairro. O território nasce da presença real: centro, casas prontas, bairro ocupado, obra e roça trabalhada empurram a fronteira conforme a gente que está lá. Vila grande, com casas e bairros espalhados, ainda toma a ilha ou o continente inteiro — mas é ocupação, não pintura à distância.</p>'
+    +'<h3>🤰 Gestação e família (v70)</h3><p>Bebê não nasce de sorteio solto: <b>casal de verdade</b> concebe conforme o ritmo do clã, a fertilidade dos genes, comida, moradia, saúde e idade. A <b>gestação dura cerca de 9 meses</b> do jogo, a mãe aparece na ficha esperando o bebê, e depois do parto há <b>tempo de descanso e espaçamento</b> antes do próximo filho, com limite de filhos por família. O bebê nasce junto da mãe, na casa da família, herdando genes, talento e sobrenome. Quem você controla nunca concebe sem você.</p>'
+    +'<h3>🧭 Exploração antes de colonizar (v70)</h3><p>Antes de ocupar terra nova, o clã manda <b>exploradores</b>: grupo pequeno viaja a pé ou de barco, descobre ilha e terra firme, jazida, manguezal, coral e se já mora outro povo lá — e <b>só conta quando retorna</b>. O conhecimento fica guardado por clã e salvo no mundo. Se a terra já tem dono, o contato pode virar aliança ou tensão antes de qualquer briga.</p>'
+    +'<h3>🏝 Colonização além-mar (v70)</h3><p>Com população apertada, comida guardada e terra <b>já explorada</b>, o clã lança colonos de barco: embarcam na costa, navegam pela água, desembarcam e fundam uma <b>colônia com nome</b> — gente primeiro, depois casas, roça própria e território a partir dessa presença. Barco de reforço leva mais gente e suprimento. Se a terra conhecida já tem outro povo, colonizar vira disputa — e aliado nunca é alvo.</p>'
+    +'<h3>⚔ Exército reunido, ataque anfíbio e batalha naval (v70)</h3><p>Guerra não começa do nada: o clã <b>reúne o exército num estandarte visível</b>, com tempo de concentração que dá pra perceber, e só depois marcha — ou <b>embarca, atravessa o mar, desembarca e ataca em terra</b>. No caminho, a defesa pode interceptar: <b>batalha naval</b> com equipamento da era — canoa e lança, arco, balista, canhão de navio de guerra, fragata e míssil <b>convencional</b> moderno e do futuro. Sem bomba atômica, sem cogumelo nuclear, sem recomeço: a história só anda pra frente, e a lei da guerra desligada bloqueia campanha e ataque naval.</p>'
     +'<h3>Guerra e evolução sem fim</h3><p>Da Era Industrial em diante a tensão entre clãs cresce e pode virar guerra e conquista — mas nada apaga o mundo. Depois da Era do Futuro vêm a Era Espacial e a Era Interestelar, e depois dela níveis de civilização sem limite: a história das ilhas só anda pra frente.</p>';
 }
 document.querySelectorAll('#hud button').forEach(b=>{
@@ -5096,7 +6894,12 @@ function abrirStats(){
   document.getElementById('stats-corpo').innerHTML=
     '<p>População total: <b>'+pessoas.filter(p=>p.vivo).length+'</b> · Animais: <b>'+animais.filter(a=>a.vivo).length+'</b> · Casas prontas: <b>'+casas.filter(c=>c.pronta).length+'</b> · Guerras: <b>'+(recordes.guerras||0)+'</b> · Conquistas: <b>'+(recordes.conquistas||0)+'</b></p>'
     +clas.map(c=>'<p><b style="color:'+c.cor+'">● '+c.nome+'</b> — '+nomeEraCla(c)+' · '+pessoas.filter(p=>p.vivo&&p.cla===c).length+' pessoas · comida '+Math.floor(c.comida||0)+' · madeira '+Math.floor(c.madeira||0)+' · ⛏'+Math.floor(garantirMinerais(c).ferro)+' 🟠'+Math.floor(garantirMinerais(c).cobre)+' 🟡'+Math.floor(garantirMinerais(c).ouro)+' 💎'+Math.floor(garantirMinerais(c).diamante)
-      +(aliancas.filter(x=>x.a===c||x.b===c).length?' · 🤝 aliado de '+aliancas.filter(x=>x.a===c||x.b===c).map(x=>(x.a===c?x.b:x.a).nome).join(', '):'')+(c.focoAtual?' · foco '+focoNome(c.focoAtual):'')+'<br>'+garantirCultura(c).nome+' · '+garantirCultura(c).lingua+' · prestígio '+(garantirCultura(c).prestigio||0)+'</p>').join('')+'<p>Biomas costeiros: 🌿 manguezal '+contarBioma(1)+' · 🌾 restinga '+contarBioma(2)+' · 🪸 coral '+contarBioma(3)+' trechos</p>'
+      +(aliancas.filter(x=>x.a===c||x.b===c).length?' · 🤝 aliado de '+aliancas.filter(x=>x.a===c||x.b===c).map(x=>(x.a===c?x.b:x.a).nome).join(', '):'')+(c.focoAtual?' · foco '+focoNome(c.focoAtual):'')+'<br>'+garantirCultura(c).nome+' · '+garantirCultura(c).lingua+' · prestígio '+(garantirCultura(c).prestigio||0)+'</p>').join('')    +clas.map(c=>'<p>🏘 '+c.nome+': '+garantirBairros(c).filter(b=>b.maduro).length+' bairro(s) ocupado(s)'
+      +(garantirBairros(c).some(b=>b.colonia)?' · 🏝 colônia(s): '+garantirBairros(c).filter(b=>b.colonia).map(b=>b.nome+' ('+b.pop+' moradores)').join(', '):'')
+      +' · 🧭 terras conhecidas: '+garantirConhecimento(c).terras.length
+      +' · 🤰 gestações: '+pessoas.filter(x=>x.cla===c&&x.vivo&&x.gestacao).length
+      +(expedicoes.some(e=>e.cla===c)?' · ⛵ expedição em andamento':'')+'</p>').join('')
+    +'<p>Biomas costeiros: 🌿 manguezal '+contarBioma(1)+' · 🌾 restinga '+contarBioma(2)+' · 🪸 coral '+contarBioma(3)+' trechos</p>'
     +'<p>'+resumoMundoV64()+'</p>'
     +'<p>⚖ Leis: '+LEIS_DEF.map(d=>d.nome+' '+(leis[d.chave]?'ligada':'DESLIGADA')).join(' · ')+'</p>'
     +clas.filter(c=>(c.era||0)>=6).map(c=>'<p>🏖 '+c.nome+': '+turistas.filter(t=>t.cla===c).length+' turistas · lixo '+Math.round(c.lixo||0)+'/100 · garis '+(c.garis||0)+(c.focoAtual?' · foco '+focoNome(c.focoAtual):'')+'</p>').join('')
