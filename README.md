@@ -21,3 +21,4 @@ O mundo começa vazio de gente. Você funda clãs, solta animais e governa como 
 - **Mundo salvo** no navegador (save fragmentado com conferência, mundo antigo abre sem reset), minimapa, almanaque de estudo, diário e livro de recordes.
 
 Arquivo único (`index.html`), sem biblioteca, custo zero.
+- **v77 — fé e deus**: o povo começa sem saber que você existe; a fé nasce dos milagres que eles veem, com nome de deus, caixa de orações com prazo, profeta (um por clã, pode ser preso ou achado charlatão), 10 mandamentos escolhendo 1 entre 2, pragas que nunca exterminam, relíquia do raio divino e Era da Caverna sem fogo até o raio ensinar. Mais: cemitério com enterro, crime/polícia/cadeia, exército em formação, território começando pequeno com bandeira, nomes de clã pelo lugar sem repetir, capa pixel art nova e correção do travamento em velocidade alta/carregamento.
