@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>365 Ilhas v77</title>
+<title>365 Ilhas v78</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -308,7 +308,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v77</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v78</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -318,7 +318,7 @@
 <div id="carregando" role="status" aria-label="Carregando 365 Ilhas">
 <canvas id="capa-arte" width="480" height="360" aria-hidden="true"></canvas>
 <div id="capa-conteudo">
- <div id="capa-selo">Angra dos Reis · Baía da Ilha Grande · v77</div>
+ <div id="capa-selo">Angra dos Reis · Baía da Ilha Grande · v78</div>
  <h1><span>365</span> ILHAS</h1>
  <p id="capa-sub">Um simulador de deus tropical: funde povos, veja vilas virarem cidades e atravesse as eras sem apagar a história.</p>
  <div class="barra-load"><i id="load-fill"></i></div><p id="load-txt">Gerando a baía...</p>
@@ -1376,7 +1376,7 @@ function pintarTerritorio(){
     const x=i%LARG,y=(i/LARG)|0,cor=clas[dono].cor;
     const vizinho=(x+1<LARG?territorio[i+1]:-1),vizinho2=(y+1<ALT?territorio[i+LARG]:-1);
     const disputada=(vizinho>=0&&vizinho!==dono)||(vizinho2>=0&&vizinho2!==dono);
-    const borda=(x+1<LARG&&territorio[i+1]!==dono)||(y+1<ALT&&territorio[i+LARG]!==dono);
+    const borda=(x+1>=LARG||territorio[i+1]!==dono)||(y+1>=ALT||territorio[i+LARG]!==dono)||(x===0||territorio[i-1]!==dono)||(y===0||territorio[i-LARG]!==dono); // v78: 4 lados
     let a=disputada?150:(borda?120:10+30*Math.min(1,territorioForca[i]/7)); // v77: véu leve e bonito; quem marca a fronteira é a linha desenhada por cima
     if(mapa[i]===2||mapa[i]===5)a*=0.55;
     const p=i*4;d[p]=parseInt(cor.slice(1,3),16);d[p+1]=parseInt(cor.slice(3,5),16);d[p+2]=parseInt(cor.slice(5,7),16);d[p+3]=a}
@@ -2255,10 +2255,12 @@ function atualizarCulturaFe(passo){
 // - Fé por clã nasce ZERO e o povo não sabe que o deus existe. Só milagre
 //   TESTEMUNHADO (poder do jogador perto de gente) cria fé; cultura ancestral
 //   (devocao) é outra coisa e não vira fé sozinha.
-// - Oração se responde de DOIS jeitos: usar o poder correspondente na região
-//   do clã (detectado, rende mais fé) OU botão "Atender" gastando fé guardada
-//   (garantido, rende menos). Jogável nos dois estilos, sem travar quem não
-//   achou o clã no mapa gigante.
+// - v78 (pedido do Mateus): oração NÃO se responde clicando "aceitar". O
+//   jogador faz o milagre com a própria mão — usa o poder certo sobre a
+//   vila dentro do prazo — e a fé sobe pelo ato testemunhado, sem bônus
+//   de clique. O painel só mostra o pedido, onde e o prazo, e prepara o
+//   poder; quem clica no mapa é o deus. Todo pedido tem um caminho grátis
+//   (chuva/raio/mata/peixe) ou só nasce com o poder já desbloqueado.
 // - Escada de poderes por fé ACUMULADA (nunca cai) com caminho amor x medo;
 //   poder grande também consome fé GUARDADA (reserva). Chuva/raio/gente/bicho/
 //   terreno são sempre grátis: nunca há softlock sem fé.
@@ -2313,14 +2315,14 @@ const PRAGAS_DEF=[
   {chave:'mare-ruim',nome:'Maré ruim, sem peixe',desc:'Pesca rende quase nada por um tempo.'},
   {chave:'ventania',nome:'Ventania',desc:'Telhado e obra sofrem, povo se assusta.'}];
 const ORACAO_DEF={
-  chuva:{texto:'pede chuva pra mata e pra roça',custo:6,poderes:['chuva']},
-  comida:{texto:'pede comida, a barriga do povo ronca',custo:7,poderes:['bencao','cardume','chuva']},
-  cura:{texto:'pede cura pros doentes e feridos',custo:8,poderes:['cura','profeta']},
-  paz:{texto:'pede paz, o medo da guerra aperta',custo:9,poderes:['acalmar','manifestacao','sonho']},
-  cardume:{texto:'pede peixe, o mar anda vazio',custo:7,poderes:['cardume']},
-  fogo:{texto:'pede o segredo do fogo pra cozinhar',custo:6,poderes:['raio','fogo','raio-divino']},
-  bencao:{texto:'pede uma bênção pro povo',custo:5,poderes:['bencao','manifestacao','sonho']},
-  protecao:{texto:'pede proteção pra vila',custo:9,poderes:['proteger','manifestacao']}};
+  chuva:{texto:'pede chuva pra mata e pra roça',fazer:'Use Chuva (grátis) sobre a vila',poderes:['chuva']},
+  comida:{texto:'pede comida, a barriga do povo ronca',fazer:'Use Bênção ou Cardume na costa da vila — ou Chuva/Plantar mata (grátis) pra comida voltar',poderes:['bencao','cardume','chuva','arvore','peixe']},
+  cura:{texto:'pede cura pros doentes e feridos',fazer:'Use Cura em área sobre o povo — ou Bênção/Ungir profeta no clã',poderes:['cura','profeta','bencao']},
+  paz:{texto:'pede paz, o medo da guerra aperta',fazer:'Use Acalmar guerra ou Sonho ao líder no clã — ou um Raio (grátis) na mata ao lado da vila, longe das casas, pra assustar e baixar as armas',poderes:['acalmar','manifestacao','sonho','raio']},
+  cardume:{texto:'pede peixe, o mar anda vazio',fazer:'Use Cardume na costa da vila — ou solte Peixe (grátis) no mar perto deles',poderes:['cardume','peixe']},
+  fogo:{texto:'pede o segredo do fogo pra cozinhar',fazer:'Use Raio (grátis) numa mata ao lado da vila, longe das casas e do povo',poderes:['raio','fogo','raio-divino']},
+  bencao:{texto:'pede uma bênção pro povo',fazer:'Use Bênção sobre o povo — ou Chuva/Plantar mata (grátis) perto da vila',poderes:['bencao','manifestacao','sonho','chuva','arvore']},
+  protecao:{texto:'pede proteção pra vila',fazer:'Use Proteger vila tocando no clã',poderes:['proteger','manifestacao']}};
 let feDeus=null;
 let relogioFe=0;
 function feDeusNovo(){
@@ -2492,8 +2494,15 @@ function registrarMilagre(tipo,x,y,opts){
     if(tipo==='amor'&&testemunhas.some(p=>p.fome<38))contexto=1.55;
     if((tipo==='raio'||tipo==='fogo')&&!opts.feriu)contexto=1.35; // perto, sem ferir: sinal, não castigo
     if(opts.feriu)contexto=0.8;
-    const base=(opts.forca||11)*contexto*Math.min(1.7,0.45+Math.sqrt(testemunhas.length)/2.6)*0.42; // v77 balanço: fé sobe em vários sinais, não num clique
+    const base=(opts.forca||11)*contexto*Math.min(1.7,0.45+Math.sqrt(testemunhas.length)/2.6)*0.34; // v78: fé sobe em vários sinais, não num clique
     let ganho=base*(1-f.nivel/135);
+    // v78: sinal atrás de sinal no MESMO povo rende cada vez menos, seja
+    // qual for o poder (alternar chuva/raio não fura) — fé não se farma
+    // clicando; sinal na hora da necessidade, espaçado, é que convence
+    if(tempoSim-(f._ultimoSinalTempo||-999)<45)f._sinaisSeguidos=Math.min(7,(f._sinaisSeguidos||0)+1);
+    else f._sinaisSeguidos=0;
+    f._ultimoSinalTempo=tempoSim;
+    ganho*=Math.pow(0.60,f._sinaisSeguidos);
     if(f.rejeita&&caminho==='amor')ganho*=0.55; // coração duro demora a amolecer
     if(f.rejeita&&caminho==='medo')ganho*=0.35; // medo em quem rejeita vira raiva, não fé
     ganho=Math.max(0.4,ganho);
@@ -2524,7 +2533,7 @@ function registrarMilagre(tipo,x,y,opts){
     // fé guardada/acumulada: rende conforme o tamanho do povo que crê;
     // clã em raiva/rejeição não rende (param de rezar)
     const rende=!(f.rejeita||ano<f.raivaAteAno);
-    const moeda=rende?ganho*(0.42+Math.min(1.3,pop/30)):0;
+    const moeda=rende?ganho*(0.30+Math.min(0.9,pop/42)):0; // v78: reserva enche devagar
     ganhoTotal+=moeda;
     if(caminho==='amor')g.amorAcum+=moeda;else if(caminho==='medo')g.medoAcum+=moeda;
     else{g.amorAcum+=moeda/2;g.medoAcum+=moeda/2}
@@ -2574,14 +2583,16 @@ function necessidadeOracao(cla){
   const famintos=povo.filter(p=>p.fome<38).length;
   const e=estacaoAtual();
   if((cla.era||0)===0&&!f.conheceFogo&&Math.random()<0.55)return'fogo';
-  if(doentes>=Math.max(2,pop*0.16))return'cura';
+  if(doentes>=Math.max(2,pop*0.16)
+     &&(poderFeDesbloqueado('bencao')||poderFeDesbloqueado('cura')||poderFeDesbloqueado('profeta')))
+    return'cura'; // v78: nunca pedir o impossível (sem caminho, sem oração de cura)
   if(guerra&&(guerra.a===cla||guerra.b===cla))return'paz';
   if(e.seca&&((cla.comida||0)<pop*1.6||famintos>=3))return'chuva';
   if((cla.comida||0)<pop*0.9||famintos>=Math.max(3,pop*0.3))
     return Math.random()<0.45?'cardume':'comida'; // soltarCardume acha a água perto; sem água, atender vira comida
   if(tensao>62&&Math.random()<0.5)return'paz';
   if(f.nivel>=42&&Math.random()<0.4)return'bencao';
-  if(f.nivel>=55&&Math.random()<0.3)return'protecao';
+  if(f.nivel>=55&&poderFeDesbloqueado('proteger')&&garantirFeDeus().reserva>=PODERES_FE.proteger.custo&&Math.random()<0.3)return'protecao'; // v78: sem poder/reserva, sem pedido impossível
   return null;
 }
 function criarOracao(cla,tipo,forcar){
@@ -2611,20 +2622,23 @@ function criarOracao(cla,tipo,forcar){
   return oracao;
 }
 function resolverOracaoPorPoder(cla,poder,x,y){
+  // v78: só resolve pelo ato manual do jogador (poder usado perto da vila,
+  // testemunhado — quem chama é registrarMilagre). NENHUM bônus de clique:
+  // a fé que subiu foi a do milagre que o povo viu, e só ela.
   const g=garantirFeDeus();
   const idx=g.oracoes.findIndex(o=>o.cla===cla
     &&ORACAO_DEF[o.tipo]&&ORACAO_DEF[o.tipo].poderes.includes(poder)
-    &&Math.hypot(o.cla.cx-x,o.cla.cy-y)<42);
+    &&Math.hypot(o.x-x,o.y-y)<46);
   if(idx<0)return false;
   const oracao=g.oracoes.splice(idx,1)[0];
   const f=garantirFeCla(cla);
-  f.nivel=Math.min(100,f.nivel+6);f.amor=Math.min(100,f.amor+6);
   f.oracoesExpiradasSeguidas=0;
-  g.reserva+=9;g.acumulada+=9;g.amorAcum+=9;g.oracoesRespondidas++;
-  const txt='🙏 Oração respondida! O '+cla.nome+' pediu e '+(f.nomeDeus||'o deus')+' ouviu — a fé disparou.';
+  g.oracoesRespondidas++;
+  const txt='🙏 Oração respondida com as suas mãos! O '+cla.nome+' pediu, você fez o milagre na frente deles e a fé subiu pelo que viram.';
   mostrarEvento(txt,7500,{x:cla.cx,y:cla.cy});
   registrarHistoria(txt);
   verificarOfertaMandamento();atualizarBadgeFe();atualizarBotoesFe();
+  if(document.getElementById('painel-fe')&&document.getElementById('painel-fe').style.display==='flex')montarPainelFe();
   return true;
 }
 function expirarOracao(oracao){
@@ -2641,70 +2655,25 @@ function expirarOracao(oracao){
   }
   atualizarBadgeFe();
 }
-function atenderOracao(id){
+function focarOracao(id){
+  // v78: o painel NÃO atende oração. Ele só leva a câmera até a vila e
+  // deixa o poder certo armado — o milagre quem faz é o jogador, tocando
+  // no mapa. Sem clique de "aceitar", sem fé de graça.
   const g=garantirFeDeus();
-  const idx=g.oracoes.findIndex(o=>o.id===id);
-  if(idx<0)return false;
-  const oracao=g.oracoes[idx],def=ORACAO_DEF[oracao.tipo];
-  if(g.reserva<def.custo){
-    mostrarEvento('🙏 Fé guardada insuficiente pra atender: custa '+def.custo+', você tem '+Math.floor(g.reserva)+'. Use o poder correspondente na região do clã ou junte fé com milagres.',6500,null,false);
-    return false;
-  }
-  g.reserva-=def.custo;
-  g.oracoes.splice(idx,1);
-  aplicarEfeitoOracao(oracao);
-  const cla=oracao.cla,f=garantirFeCla(cla);
-  f.nivel=Math.min(100,f.nivel+5);f.amor=Math.min(100,f.amor+5);
-  f.oracoesExpiradasSeguidas=0;g.oracoesRespondidas++;
-  g.reserva+=4;g.acumulada+=4;g.amorAcum+=4; // gratidão devolve parte
-  const txt='🙏 Você atendeu a oração do '+cla.nome+' ('+def.texto+'). O povo agradeceu a '+(f.nomeDeus||'você')+'.';
-  mostrarEvento(txt,7000,{x:cla.cx,y:cla.cy});
-  registrarHistoria(txt);
-  verificarOfertaMandamento();atualizarBadgeFe();atualizarBotoesFe();montarPainelFe();
+  const o=g.oracoes.find(x=>x.id===id);
+  if(!o)return false;
+  const def=ORACAO_DEF[o.tipo];
+  const poder=def.poderes.find(p=>!PODERES_FE[p]||poderFeDesbloqueado(p))||def.poderes[0];
+  zoom=Math.max(zoom,0.95);
+  camX=larguraTela()/2-o.cla.cx*TILE*zoom;
+  camY=alturaTela()/2-o.cla.cy*TILE*zoom;
+  seguindo=null;
+  poderArmado=poder;
+  document.querySelectorAll('#poderes button').forEach(x=>x.classList.toggle('ativo',x.dataset.poder===poderArmado));
+  document.getElementById('painel-fe').style.display='none';
+  mostrarEvento('🙏 O '+o.cla.nome+' '+def.texto+'. '+def.fazer+' — prazo de '+Math.max(0,Math.ceil(o.restante))+'s.',8000,{x:o.cla.cx,y:o.cla.cy},false);
+  atualizarHud();
   return true;
-}
-function aplicarEfeitoOracao(oracao){
-  const cla=oracao.cla,pop=Math.max(1,popDoCla(cla));
-  if(oracao.tipo==='chuva'){
-    efeitos.push({tipo:'chuva',x:cla.cx,y:cla.cy,tempo:0,dur:9});
-    garantirFeCla(cla).fruta=Math.min(100,garantirFeCla(cla).fruta+22);
-    for(const p of pessoas)if(p.vivo&&p.cla===cla)p.fome=Math.min(100,p.fome+12);
-  }else if(oracao.tipo==='comida'){
-    cla.comida=Math.min(limiteComida(cla),(cla.comida||0)+34+pop);
-    for(const p of pessoas)if(p.vivo&&p.cla===cla)p.fome=Math.min(100,p.fome+18);
-  }else if(oracao.tipo==='cura'){
-    efeitos.push({tipo:'cura',x:cla.cx,y:cla.cy,tempo:0,dur:3});
-    for(const p of pessoas)if(p.vivo&&p.cla===cla&&Math.hypot(p.x-cla.cx,p.y-cla.cy)<30){
-      garantirGenes(p);p.hp=p.hpMax;p.doente=0;p.sangrando=0;}
-  }else if(oracao.tipo==='paz'){
-    tensao=Math.max(0,tensao-34);
-    if(guerra&&(guerra.a===cla||guerra.b===cla)){
-      guerra.a._treguaAte=ano+14;guerra.b._treguaAte=ano+14;guerra=null;
-      cancelarCampanha('a oração de paz foi ouvida');
-    }
-    for(const p of pessoas)if(p.vivo&&p.cla===cla)p.social=Math.min(100,p.social+24);
-  }else if(oracao.tipo==='cardume'){
-    if(!soltarCardume(cla.cx,cla.cy,cla))cla.comida=Math.min(limiteComida(cla),(cla.comida||0)+30+pop);
-  }else if(oracao.tipo==='fogo'){
-    // raio atendido cai numa árvore perto: fogo + descoberta
-    let alvo=null;
-    for(let k=0;k<220&&!alvo;k++){
-      const x=Math.floor(cla.cx+(Math.random()-0.5)*36),y=Math.floor(cla.cy+(Math.random()-0.5)*28);
-      if(x<1||y<1||x>=LARG-1||y>=ALT-1)continue;
-      if(mapa[y*LARG+x]===4&&Math.hypot(x-cla.cx,y-cla.cy)>4)alvo={x:x+0.5,y:y+0.5};
-    }
-    if(alvo){efeitos.push({tipo:'raio',x:alvo.x,y:alvo.y,tempo:0,dur:0.7});
-      if(acenderFogo(alvo.x,alvo.y,1.3))descobrirFogo(cla,alvo.x,alvo.y,true);
-      else descobrirFogo(cla,alvo.x,alvo.y,true);}
-    else descobrirFogo(cla,cla.cx,cla.cy,true);
-  }else if(oracao.tipo==='protecao'){
-    garantirFeCla(cla).protegidoAteTempo=tempoSim+150;
-    efeitos.push({tipo:'protecao',x:cla.cx,y:cla.cy,tempo:0,dur:4});
-  }else{ // bencao
-    efeitos.push({tipo:'cura',x:cla.cx,y:cla.cy,tempo:0,dur:3});
-    for(const p of pessoas)if(p.vivo&&p.cla===cla){
-      p.fome=Math.min(95,p.fome+34);p.energia=Math.min(100,p.energia+36);p.social=100;}
-  }
 }
 function centroCardume(x,y){ // só valida onde o cardume nasceria, sem efeito
   for(let r=0;r<34;r+=2)for(let k=0;k<20;k++){
@@ -2754,7 +2723,7 @@ function escolherMandamento(chave){
   g.mandamentos.push(chave);g.ofertaMandamento=null;
   for(const cla of clas){
     const f=garantirFeCla(cla);
-    if(f.conhece&&!f.rejeita){f.nivel=Math.min(100,f.nivel+4);f.costume=Math.min(100,f.costume+7)}
+    if(f.conhece&&!f.rejeita){f.costume=Math.min(100,f.costume+7)} // v78: escolher mandamento não dá fé de clique
   }
   const txt='📜 Mandamento '+(g.mandamentos.length)+' de 10 entregue: "'+def.texto+'". '+def.efeito;
   mostrarEvento(txt,9000,null,false);registrarHistoria(txt);
@@ -2782,8 +2751,8 @@ function perdoarViolacao(id){
   const g=garantirFeDeus();
   const idx=g.violacoes.findIndex(v=>v.id===id);if(idx<0)return false;
   const v=g.violacoes.splice(idx,1)[0],f=garantirFeCla(v.cla);
-  f.amor=Math.min(100,f.amor+7);f.nivel=Math.min(100,f.nivel+3);
-  const txt='🕊 Você perdoou o '+v.cla.nome+' pela violação. Fé de amor cresceu.';
+  f.oracoesExpiradasSeguidas=0; // v78: perdoar no painel não dá fé de clique
+  const txt='🕊 Você perdoou o '+v.cla.nome+' pela violação. O povo segue em paz com o deus.';
   mostrarEvento(txt,7000,{x:v.cla.cx,y:v.cla.cy});registrarHistoria(txt);
   atualizarBadgeFe();montarPainelFe();
   return true;
@@ -2835,7 +2804,7 @@ function aplicarPraga(id,tipo){
     if(casa&&Math.random()<0.6){casa.progresso=72;casa.pronta=false;casa.baseProgresso=72;
       mostrarEvento('🌪 A ventania arrancou parte do telhado de uma casa do '+cla.nome+' — o povo vai consertar.',6000,{x:casa.x,y:casa.y},false)}
   }
-  f.medo=Math.min(100,f.medo+11);f.nivel=Math.min(100,f.nivel+3);
+  // v78: a praga em si é o sinal visto; fé só muda no desfecho (encerrarPraga)
   const txt='⚖ Praga sobre o '+cla.nome+': '+def.nome+'. Fere, mas não extermina — o povo entendeu o recado.';
   mostrarEvento(txt,8500,{x:cla.cx,y:cla.cy});registrarHistoria(txt);
   atualizarBadgeFe();montarPainelFe();
@@ -2888,8 +2857,9 @@ function ungirProfeta(cla,origem){
   p.estado='profeta de '+(f.nomeDeus||'o céu');
   f.profetaId=p.id;f.ultimoProfetaAno=ano;
   f.profetaJulgamentoTempo=tempoSim+28+Math.random()*30;
-  const txt='🙏 '+(origem==='sonho'?'Depois de um sonho, ':'')+p.nome+' virou PROFETA do '+cla.nome+': anda curando e pregando pessoa a pessoa em nome de '+(f.nomeDeus||'o céu')+'.';
-  mostrarEvento(txt,8500,{x:p.x,y:p.y});registrarHistoria(txt);
+  const txt='🙏 NOVO PROFETA: '+p.nome+', do '+cla.nome+' — auréola dourada sobre a cabeça dele no mapa.';
+  mostrarEvento(txt,8500,{x:p.x,y:p.y});
+  registrarHistoria('🙏 '+(origem==='sonho'?'Depois de um sonho, ':'')+p.nome+' virou PROFETA do '+cla.nome+': anda curando e pregando pessoa a pessoa em nome de '+(f.nomeDeus||'o céu')+'.');
   return p;
 }
 function julgarProfeta(cla){
@@ -2997,7 +2967,7 @@ function atualizarFe(passo){
        cla.comida=Math.max(cla.comida||0,pop*0.45);} // piso de comida enquanto a praga (e o rescaldo) dura
     // fé esfria sem sinal; templo/costume/mandamento seguram
     if(f.conhece&&!f.esquecido){
-      let esfria=0.30;
+      let esfria=0.12; // v78: esfria devagar — fé manual não pode evaporar entre um milagre e outro
       if(templo)esfria*=0.45;
       if(f.costume>=45)esfria*=0.65;
       if(claSegueMandamento(cla,'lembrar'))esfria*=0.42;
@@ -3034,9 +3004,8 @@ function atualizarFe(passo){
           ofertante.tx=a.x;ofertante.ty=a.y;ofertante.espera=0;ofertante._chegou=false}}
       if(f.oferendas===1)registrarHistoria('🙏 Primeira oferenda no altar do '+cla.nome+': comida do povo virou reserva de fé.');
     }
-    // templo/altar rende um fio de fé guardada (povo rezando junto)
-    if(f.conhece&&!f.rejeita&&ano>=f.raivaAteAno&&f.nivel>=18)
-      g.reserva+=(templo?0.12:0.04)*(0.5+pop/40);
+    // v78: templo NÃO gera fé sozinho — só segura o esfriamento (acima).
+    // Fé guardada vem de milagre testemunhado e oferenda do povo.
     // oração nova conforme a necessidade
     if(Math.random()<0.34)criarOracao(cla);
     // profeta espontâneo: alguém se sente chamado
@@ -3165,7 +3134,7 @@ function dicasFe(){
   }
   const g=garantirFeDeus();
   const expirando=g.oracoes.find(o=>o.restante<26);
-  if(expirando)mostrarDicaFe('Oração do '+expirando.cla.nome+' expirando: abra Fé (!) pra atender ou use o poder correspondente perto do clã.',{x:expirando.cla.cx,y:expirando.cla.cy},'oracao-expirando',80);
+  if(expirando)mostrarDicaFe('Oração do '+expirando.cla.nome+' expirando: '+ORACAO_DEF[expirando.tipo].fazer+' antes do prazo acabar.',{x:expirando.cla.cx,y:expirando.cla.cy},'oracao-expirando',80);
 }
 function mostrarDicaFe(txt,alvo,tipo,cooldown){
   const g=garantirFeDeus();
@@ -3331,9 +3300,8 @@ function montarPainelFe(){
     for(const o of g.oracoes){
       const def=ORACAO_DEF[o.tipo],f=garantirFeCla(o.cla);
       h+='<div class="fe-cartao"><b>'+escHtml(o.cla.nome)+'</b> a '+escHtml(f.nomeDeus||'você')+': o povo '+def.texto
-        +'.<br><small>Prazo: '+Math.max(0,Math.ceil(o.restante))+'s · responder com poder na região rende mais, ou atenda gastando fé.</small>'
-        +'<div class="fe-botoes"><button data-fe-acao="atender" data-fe-id="'+o.id+'">Atender ('+def.custo+' fé)</button>'
-        +'<button data-fe-acao="ir" data-fe-id="'+o.id+'">Ir até o clã</button></div></div>';
+        +'.<br><small><b>Faça você mesmo:</b> '+def.fazer+'. Prazo: '+Math.max(0,Math.ceil(o.restante))+'s. A fé sobe pelo milagre que eles virem — não tem botão de aceitar.</small>'
+        +'<div class="fe-botoes"><button data-fe-acao="ir" data-fe-id="'+o.id+'">Ir até a vila e preparar o poder</button></div></div>';
     }
   }
   if(g.violacoes.length){
@@ -3386,16 +3354,10 @@ function montarPainelFe(){
   corpo.querySelectorAll('button[data-fe-acao]').forEach(b=>{
     b.onclick=()=>{
       const acao=b.dataset.feAcao,id=b.dataset.feId;
-      if(acao==='atender')atenderOracao(Number(id));
+      if(acao==='ir')focarOracao(Number(id));
       else if(acao==='perdoar')perdoarViolacao(Number(id));
       else if(acao==='praga')aplicarPraga(Number(id),b.dataset.feTipo);
       else if(acao==='mandamento')escolherMandamento(id);
-      else if(acao==='ir'){
-        const o=garantirFeDeus().oracoes.find(x=>x.id===Number(id));
-        if(o){zoom=Math.max(zoom,0.95);camX=larguraTela()/2-o.cla.cx*TILE*zoom;
-          camY=alturaTela()/2-o.cla.cy*TILE*zoom;seguindo=null;
-          document.getElementById('painel-fe').style.display='none'}
-      }
     };
   });
 }
@@ -8885,6 +8847,24 @@ function desenharFogueira(cla,t){
     ctx.fillStyle=g;ctx.fillRect(px-t*3.4,py-t*3.4,t*6.8,t*6.8);
   }
 }
+function desenharMarcadorProfeta(p,t,px,py,s,alturaCabeca){
+  // v78: auréola dourada permanente + cruz de luz sobre a cabeça — dá pra
+  // saber quem é o profeta de bater o olho, em qualquer zoom/estado
+  if(!p._profeta||!p.cla||garantirFeCla(p.cla).profetaId!==p.id)return;
+  const hy=py-alturaCabeca*s-Math.max(4,3.2*s)+Math.sin(tempo*2.6+p.passo)*0.8*s;
+  const rx=Math.max(4.5,5.6*s),ry=Math.max(1.7,1.9*s);
+  ctx.strokeStyle='rgba(120,72,0,0.75)';ctx.lineWidth=Math.max(2.6,2.5*s);
+  ctx.beginPath();ctx.ellipse(px,hy,rx,ry,0,0,6.29);ctx.stroke();
+  ctx.strokeStyle='#FFD166';ctx.lineWidth=Math.max(1.7,1.7*s);
+  ctx.beginPath();ctx.ellipse(px,hy,rx,ry,0,0,6.29);ctx.stroke();
+  ctx.strokeStyle='rgba(255,246,200,0.95)';ctx.lineWidth=Math.max(1.1,1.1*s);
+  ctx.beginPath();ctx.moveTo(px,hy-ry-Math.max(3,3.4*s));ctx.lineTo(px,hy-ry+Math.max(1,1.2*s));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(px-Math.max(2,2.2*s),hy-ry-Math.max(2,2.2*s));
+  ctx.lineTo(px+Math.max(2,2.2*s),hy-ry-Math.max(2,2.2*s));ctx.stroke();
+  // brilho suave no chão: anel dourado em volta dos pés
+  ctx.strokeStyle='rgba(255,209,102,0.55)';ctx.lineWidth=Math.max(1.2,1.3*s);
+  ctx.beginPath();ctx.ellipse(px,py+1*s,Math.max(5,7.5*s),Math.max(2,2.7*s),0,0,6.29);ctx.stroke();
+}
 function desenharPessoa(p,t){
   const px=camX+p.x*t,py=camY+p.y*t-(p._voando||0)*t*0.85; // v77 tornado levanta de verdade
   const escalaIdade=p.idade<6?0.45:(p.idade<12?0.62:(p.idade<16?0.8:1));
@@ -8911,6 +8891,7 @@ function desenharPessoa(p,t){
       ctx.beginPath();ctx.ellipse(px,py+1*s,11*s*pulso,3.6*s*pulso,0,0,6.29);ctx.stroke();
     }
     if(p.lider){r(5.4,-6.2,4.2,1.8,'#FFD166')}
+    desenharMarcadorProfeta(p,t,px,py,s,7);
     return;
   }
   if(p._reacaoTipo==='ajoelhar'&&p._reacaoAte>tempoSim&&Math.hypot(p.tx-p.x,p.ty-p.y)<1.6){
@@ -8922,6 +8903,7 @@ function desenharPessoa(p,t){
     if(p._profeta){r(4.6,-15,1.3,15,'#8a5a33');r(3.9,-16.6,2.7,2.2,'#FFD166')}
     if(p.lider)r(-2.8,-15.4,5.6,1.9,'#FFD166');
     if(p===selecionado){ctx.strokeStyle='#FFD166';ctx.lineWidth=2;ctx.strokeRect(px-7*s,py-17*s,14*s,18*s)}
+    desenharMarcadorProfeta(p,t,px,py,s,15);
     return;
   }
   const braco=Math.sin(p.passo)*1.8;
@@ -8973,6 +8955,7 @@ function desenharPessoa(p,t){
     ctx.beginPath();ctx.arc(px,py-18.6*s,1.25*s,0,6.29);ctx.fill()}
   if(p.lider){r(-3,-21.6,6,2.2,'#FFD166');r(-3,-23,1.6,1.8,'#FFD166');r(-0.8,-23.4,1.6,2.2,'#FFD166');r(1.4,-23,1.6,1.8,'#FFD166')}
   if(p===selecionado){ctx.strokeStyle='#FFD166';ctx.lineWidth=2;ctx.strokeRect(px-7*s,py-24*s,14*s,25*s)}
+  desenharMarcadorProfeta(p,t,px,py,s,19);
 }
 function desenharAnimal(a,t){
   const e=ESPECIES[a.especie],px=camX+a.x*t,py=camY+a.y*t,s=Math.max(0.5,t/16)*(e.escala||1)*(a.idade<e.maturidade*0.4?0.55:(a.idade<e.maturidade?0.8:1));
@@ -9092,42 +9075,155 @@ function desenharNuvemChuva(e,t){
   }
 }
 let _fronteirasCache=null;
-function desenharFronteiras(t){
-  // v75/v76: linha de fronteira de verdade — contorno escuro + cor do clã,
-  // filete branco onde dois clãs se encostam. Segmentos em coordenadas de
-  // tile, cacheados até o território mudar (não reconstrói a cada frame).
-  if(territorioSujo||!_fronteirasCache){
-    const segs=[];
-    for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
-      const i=y*LARG+x,dono=territorio[i];
-      if(dono<0||!clas[dono])continue;
-      if(x+1<LARG&&territorio[i+1]!==dono)segs.push([dono,x+1,y,x+1,y+1,territorio[i+1]>=0]);
-      if(y+1<ALT&&territorio[i+LARG]!==dono)segs.push([dono,x,y+1,x+1,y+1,territorio[i+LARG]>=0]);
-      if(x===0)segs.push([dono,0,y,0,y+1,false]);
-      if(y===0)segs.push([dono,x,0,x+1,0,false]);
+// v78: fronteira FECHADA de verdade. A v77 só desenhava as bordas direita e
+// de baixo de cada tile: onde o território encostava em terra sem dono pelo
+// norte/oeste, ficava buraco (print do Mateus). Agora cada tile gera as 4
+// arestas dirigidas (interior sempre à direita), as arestas são encadeadas
+// em contornos fechados e o desenho passa pelos pontos médios com curvas
+// quadráticas nos vértices: linha contínua, arredondada, sem escadinha.
+function construirContornosFronteira(){
+  const arestas=new Map(); // "dono|x,y" -> lista de arestas dirigidas [x1,y1,x2,y2,disputada]
+  const add=(dono,x1,y1,x2,y2,disp)=>{
+    const k=dono+'|'+x1+','+y1;
+    if(!arestas.has(k))arestas.set(k,[]);
+    arestas.get(k).push({dono,x1,y1,x2,y2,disp,usada:false});
+  };
+  for(let y=0;y<ALT;y++)for(let x=0;x<LARG;x++){
+    const i=y*LARG+x,dono=territorio[i];
+    if(dono<0||!clas[dono])continue;
+    const viz=(nx,ny)=>(nx<0||ny<0||nx>=LARG||ny>=ALT)?-1:territorio[ny*LARG+nx];
+    if(viz(x,y-1)!==dono)add(dono,x,y,x+1,y,viz(x,y-1)>=0);       // topo: oeste->leste
+    if(viz(x+1,y)!==dono)add(dono,x+1,y,x+1,y+1,viz(x+1,y)>=0);   // direita: norte->sul
+    if(viz(x,y+1)!==dono)add(dono,x+1,y+1,x,y+1,viz(x,y+1)>=0);   // base: leste->oeste
+    if(viz(x-1,y)!==dono)add(dono,x,y+1,x,y,viz(x-1,y)>=0);       // esquerda: sul->norte
+  }
+  const contornos=[];
+  const dirDe=e=>[Math.sign(e.x2-e.x1),Math.sign(e.y2-e.y1)];
+  for(const lista of arestas.values())for(const inicio of lista){
+    if(inicio.usada)continue;
+    const pontos=[],disputadas=[];let atual=inicio,guarda=0;
+    while(atual&&!atual.usada&&guarda++<20000){
+      atual.usada=true;
+      pontos.push([atual.x1,atual.y1]);disputadas.push(!!atual.disp);
+      if(atual.x2===inicio.x1&&atual.y2===inicio.y1){atual=null;break} // fechou
+      const candidatas=(arestas.get(atual.dono+'|'+atual.x2+','+atual.y2)||[]).filter(e=>!e.usada);
+      if(!candidatas.length){atual=null;break}
+      if(candidatas.length===1){atual=candidatas[0];continue}
+      // vértice de pinça (dois lobos se tocando num canto): prefere virar à
+      // direita, depois reto, depois à esquerda — cada lobo fecha o seu anel
+      const [dx,dy]=dirDe(atual);
+      const pref=[[ -dy,dx],[dx,dy],[dy,-dx],[-dx,-dy]]; // direita, reto, esquerda, volta (y pra baixo)
+      atual=null;
+      for(const [px,py] of pref){
+        atual=candidatas.find(e=>{const d=dirDe(e);return d[0]===px&&d[1]===py});
+        if(atual)break;
+      }
+      if(!atual)atual=candidatas[0];
     }
-    _fronteirasCache=segs;
+    if(pontos.length>=3){
+      let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+      for(const [x,y] of pontos){if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y}
+      contornos.push({dono:inicio.dono,pontos,disputadas,fechado:atual===null,
+        minX,minY,maxX,maxY,_path:null,_pathDisp:null});
+    }
   }
-  const segmentos=_fronteirasCache;
-  if(!segmentos.length)return;
-  const vx0=-camX/t-1,vx1=(larguraTela()-camX)/t+1,vy0=-camY/t-1,vy1=(alturaTela()-camY)/t+1;
-  const visivel=sg=>sg[1]>=vx0&&sg[1]<=vx1&&sg[2]>=vy0&&sg[2]<=vy1;
-  // v77: fronteira bonita — halo suave, linha da cor do clã com junta
-  // arredondada e filete claro só onde dois povos se encostam (sem o
-  // contorno preto grosso de antes, que era visível mas feio)
+  return contornos;
+}
+function caminhoContorno(c,soDisputado){
+  // Path2D em coordenadas de TILE, cacheado no contorno: desenhar vira
+  // translate+scale+stroke, sem reconstruir centenas de curvas por frame
+  const pts=c.pontos,n=pts.length;
+  const path=new Path2D();
+  const mx=i=>(pts[i][0]+pts[(i+1)%n][0])/2,my=i=>(pts[i][1]+pts[(i+1)%n][1])/2;
+  if(!soDisputado){
+    path.moveTo(mx(n-1),my(n-1));
+    for(let i=0;i<n;i++)path.quadraticCurveTo(pts[i][0],pts[i][1],mx(i),my(i));
+    path.closePath();
+  }else{
+    // filete branco SÓ nos trechos onde outro clã encosta (não no anel todo)
+    let i=0;
+    while(i<n){
+      if(!c.disputadas[i]){i++;continue}
+      let j=i;while(j<n&&c.disputadas[j])j++;
+      path.moveTo(mx(i-1<0?n-1:i-1),my(i-1<0?n-1:i-1));
+      for(let k=i;k<j;k++)path.quadraticCurveTo(pts[k][0],pts[k][1],mx(k),my(k));
+      i=j;
+    }
+  }
+  return path;
+}
+function desenharFronteiras(t){
+  if(territorioSujo||!_fronteirasCache)_fronteirasCache=construirContornosFronteira();
+  const contornos=_fronteirasCache;
+  if(!contornos.length)return;
+  const vx0=-camX/t-2,vx1=(larguraTela()-camX)/t+2,vy0=-camY/t-2,vy1=(alturaTela()-camY)/t+2;
+  const visiveis=contornos.filter(c=>c.maxX>=vx0&&c.minX<=vx1&&c.maxY>=vy0&&c.minY<=vy1);
+  if(!visiveis.length)return;
   ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=Math.max(3,t*0.34);
-  ctx.beginPath();for(const sg of segmentos)if(visivel(sg)){ctx.moveTo(camX+sg[1]*t,camY+sg[2]*t);ctx.lineTo(camX+sg[3]*t,camY+sg[4]*t)}ctx.stroke();
-  for(let idx=0;idx<clas.length;idx++){
-    ctx.strokeStyle=clas[idx].cor;ctx.globalAlpha=0.92;ctx.lineWidth=Math.max(1.6,t*0.18);
-    ctx.beginPath();let algum=false;
-    for(const sg of segmentos)if(sg[0]===idx&&visivel(sg)){ctx.moveTo(camX+sg[1]*t,camY+sg[2]*t);ctx.lineTo(camX+sg[3]*t,camY+sg[4]*t);algum=true}
-    if(algum)ctx.stroke();ctx.globalAlpha=1;
+  if(typeof Path2D!=='undefined'){
+    ctx.save();ctx.translate(camX,camY);ctx.scale(t,t);
+    ctx.strokeStyle='rgba(4,26,18,0.62)';ctx.lineWidth=Math.max(3.2,t*0.34)/t;
+    for(const c of visiveis){if(!c._path)c._path=caminhoContorno(c,false);ctx.stroke(c._path)}
+    for(let idx=0;idx<clas.length;idx++){
+      ctx.strokeStyle=clas[idx].cor;ctx.globalAlpha=0.95;ctx.lineWidth=Math.max(1.9,t*0.20)/t;
+      for(const c of visiveis)if(c.dono===idx)ctx.stroke(c._path);
+      ctx.globalAlpha=1;
+    }
+    ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=Math.max(0.8,t*0.07)/t;
+    for(const c of visiveis){
+      if(c._pathDisp===null)c._pathDisp=c.disputadas.some(Boolean)?caminhoContorno(c,true):false;
+      if(c._pathDisp)ctx.stroke(c._pathDisp);
+    }
+    ctx.restore();return;
   }
-  ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=Math.max(0.8,t*0.07);
-  ctx.beginPath();let disp=false;
-  for(const sg of segmentos)if(sg[5]&&visivel(sg)){ctx.moveTo(camX+sg[1]*t,camY+sg[2]*t);ctx.lineTo(camX+sg[3]*t,camY+sg[4]*t);disp=true}
-  if(disp)ctx.stroke();
+  // fallback sem Path2D (ambiente de teste): traça na hora
+  const tracar=(c,soDisputado)=>{
+    const pts=c.pontos,n=pts.length;
+    const mx=i=>camX+((pts[i][0]+pts[(i+1)%n][0])/2)*t;
+    const my=i=>camY+((pts[i][1]+pts[(i+1)%n][1])/2)*t;
+    ctx.beginPath();
+    if(!soDisputado){
+      ctx.moveTo(mx(n-1),my(n-1));
+      for(let i=0;i<n;i++)ctx.quadraticCurveTo(camX+pts[i][0]*t,camY+pts[i][1]*t,mx(i),my(i));
+      ctx.closePath();
+    }else{
+      let i=0;
+      while(i<n){
+        if(!c.disputadas[i]){i++;continue}
+        let j=i;while(j<n&&c.disputadas[j])j++;
+        ctx.moveTo(mx(i-1<0?n-1:i-1),my(i-1<0?n-1:i-1));
+        for(let k=i;k<j;k++)ctx.quadraticCurveTo(camX+pts[k][0]*t,camY+pts[k][1]*t,mx(k),my(k));
+        i=j;
+      }
+    }
+    return true;
+  };
+  ctx.strokeStyle='rgba(4,26,18,0.62)';ctx.lineWidth=Math.max(3.2,t*0.34);
+  for(const c of visiveis)if(tracar(c,false))ctx.stroke();
+  for(let idx=0;idx<clas.length;idx++){
+    ctx.strokeStyle=clas[idx].cor;ctx.globalAlpha=0.95;ctx.lineWidth=Math.max(1.9,t*0.20);
+    for(const c of visiveis)if(c.dono===idx&&tracar(c,false))ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=Math.max(0.8,t*0.07);
+  for(const c of visiveis)if(c.disputadas.some(Boolean)&&tracar(c,true))ctx.stroke();
+}
+function desenharOracoesMapa(t){
+  // v78: anel dourado pulsante + "!" desenhado sobre a vila que está
+  // rezando — o jogador vê ONDE fazer o milagre, sem abrir painel
+  const g=garantirFeDeus();
+  for(const o of g.oracoes){
+    const px=camX+o.x*t,py=camY+o.y*t;
+    if(px<-80||py<-80||px>larguraTela()+80||py>alturaTela()+80)continue;
+    const pulso=1+Math.sin(tempo*3.2)*0.10;
+    ctx.strokeStyle='rgba(255,209,102,0.9)';ctx.lineWidth=Math.max(1.8,t*0.13);
+    ctx.beginPath();ctx.ellipse(px,py,t*3.1*pulso,t*1.55*pulso,0,0,6.29);ctx.stroke();
+    const urgente=o.restante<26;
+    ctx.fillStyle=urgente?'#ff6b5e':'#FFD166';
+    const ay=py-t*2.9+Math.sin(tempo*3.2)*2;
+    ctx.fillRect(px-1.6,ay-9,3.2,9);
+    ctx.beginPath();ctx.arc(px,ay+4.5,2.1,0,6.29);ctx.fill();
+  }
 }
 function desenharRotulosClas(t){
   for(const cla of clas){
@@ -9178,9 +9274,14 @@ function desenharSim(t){
     for(const b of barcos){ctx.fillStyle='#f5f0e1';ctx.fillRect(camX+b.x*t-2,camY+b.y*t-1,4,2)}
     for(const a of animais)if(a.vivo){ctx.fillStyle='#8a6a42';ctx.fillRect(camX+a.x*t-1.2,camY+a.y*t-1.2,2.4,2.4)}
     for(const tu of turistas){ctx.fillStyle=tu.cor;ctx.fillRect(camX+tu.x*t-1.6,camY+tu.y*t-1.6,3.2,3.2)}
-    for(const p of pessoas)if(p.vivo){ctx.fillStyle=p.cla?p.cla.cor:'#fff';ctx.beginPath();ctx.arc(camX+p.x*t,camY+p.y*t,2.7,0,6.29);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=1.1;ctx.stroke()}
+    for(const p of pessoas)if(p.vivo){const ehProfeta=p._profeta&&p.cla&&garantirFeCla(p.cla).profetaId===p.id;
+      ctx.fillStyle=ehProfeta?'#FFD166':(p.cla?p.cla.cor:'#fff');
+      ctx.beginPath();ctx.arc(camX+p.x*t,camY+p.y*t,ehProfeta?4.1:2.7,0,6.29);ctx.fill();
+      ctx.strokeStyle=ehProfeta?'rgba(255,246,200,.95)':'rgba(0,0,0,.65)';ctx.lineWidth=ehProfeta?1.8:1.1;ctx.stroke();
+      if(ehProfeta){ctx.strokeStyle='rgba(255,209,102,.8)';ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.ellipse(camX+p.x*t,camY+p.y*t-6.5,4.6,1.7,0,0,6.29);ctx.stroke()}}
     if(seguindo&&seguindo.vivo){ctx.strokeStyle='#FFD166';ctx.lineWidth=2;ctx.beginPath();ctx.arc(camX+seguindo.x*t,camY+seguindo.y*t,6+Math.sin(tempo*5)*1.2,0,6.29);ctx.stroke()}
-    desenharRotulosClas(t);
+    desenharOracoesMapa(t);desenharRotulosClas(t);
     return;
   }
   { // TERRITÓRIO visível: cor do clã + fronteira; roça/estrada/clareira/queimado
@@ -9388,12 +9489,15 @@ function desenharSim(t){
   }
   if(t<10){ // v77: pontinho na cor do clã também no PC, igual ao celular
     for(const p of pessoas)if(p.vivo&&naTela(p.x,p.y)){
-      ctx.fillStyle=p.cla?p.cla.cor:'#fff';
-      ctx.beginPath();ctx.arc(camX+p.x*t,camY+p.y*t-t*0.55,Math.max(2.3,Math.min(3.4,t*0.34)),0,6.29);ctx.fill();
-      ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1;ctx.stroke();
+      const ehProfeta=p._profeta&&p.cla&&garantirFeCla(p.cla).profetaId===p.id;
+      ctx.fillStyle=ehProfeta?'#FFD166':(p.cla?p.cla.cor:'#fff');
+      ctx.beginPath();ctx.arc(camX+p.x*t,camY+p.y*t-t*0.55,ehProfeta?4.4:Math.max(2.3,Math.min(3.4,t*0.34)),0,6.29);ctx.fill();
+      ctx.strokeStyle=ehProfeta?'rgba(255,246,200,.95)':'rgba(0,0,0,.6)';ctx.lineWidth=ehProfeta?1.8:1;ctx.stroke();
+      if(ehProfeta){ctx.strokeStyle='rgba(255,209,102,.85)';ctx.lineWidth=1.4;
+        ctx.beginPath();ctx.ellipse(camX+p.x*t,camY+p.y*t-t*0.55-7,5,1.8,0,0,6.29);ctx.stroke()}
     }
   }
-  desenharRotulosClas(t);
+  desenharOracoesMapa(t);desenharRotulosClas(t);
   ctx.textAlign='left';
   for(const pr of projeteis){ // projétil visível (tiro)
     ctx.strokeStyle=pr.era>=7?'#54e0ff':'#FFE9A8';ctx.lineWidth=2.4;
@@ -9889,6 +9993,7 @@ function aplicarPoder(poder,wx,wy){
     if(!ok){mostrarEvento(ESPECIES[poder].nome+' não vive aí — escolha '+(hab==='agua'?'o mar':hab==='mata'?'a mata':'a terra')+'.',3000,null,false);return}
     criarAnimal(poder,wx,wy);tocarTom(880,0.18);
     mostrarEvento('✨ '+ESPECIES[poder].nome+' solto nas ilhas!',2200,null,false);
+    if(poder==='peixe')registrarMilagre('mar',wx,wy,{poder:'peixe',raio:22,forca:8,caminho:'amor',silencioso:true}); // v78: peixe na costa do povo é sinal visto
     return;
   }
   if(poder==='povoar'){povoarAngra();mostrarEvento('🌍 Angra povoada: 4 clãs fundados pelo jogador, todos sem fé e sem fogo.',4000,null,false);return}
@@ -10047,7 +10152,7 @@ function aplicarPoder(poder,wx,wy){
     if(!pessoas.some(p=>p.vivo&&Math.hypot(p.x-wx,p.y-wy)<raioComPincel(15))){
       mostrarEvento('✨ Ninguém por perto pra abençoar — toque sobre o povo.',3200,null,false);return}
     if(!cobrarPoderFe(poder))return;
-    for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<raioComPincel(15)){p.fome=Math.min(92,p.fome+45);p.energia=Math.min(100,p.energia+50);p.social=100}
+    for(const p of pessoas)if(Math.hypot(p.x-wx,p.y-wy)<raioComPincel(15)){p.fome=Math.min(92,p.fome+45);p.energia=Math.min(100,p.energia+50);p.social=100;p.hp=Math.min(p.hpMax||100,p.hp+26);if(p.doente>0)p.doente=Math.max(0,p.doente-14)} // v78: bênção também levanta ferido
     efeitos.push({tipo:'cura',x:wx,y:wy,tempo:0,dur:3});
     tocarTom(1046,0.6);
     mostrarEvento('✨ Bênção: barriga cheia, energia e alegria pra quem está por perto.');avancarObjetivo(4);
@@ -10502,7 +10607,7 @@ function montarAlmanaque(){
     +'<h3>Livro de Recordes</h3><p>Maior população: '+recordes.maiorPop+' · Conquistas: '+recordes.conquistas+' · Guerras: '+recordes.guerras+' · Ano atual: '+Math.floor(ano)+'</p>'
     +'<h3>História das Ilhas</h3><p>Todos os acontecimentos ficam gravados no botão 📜 História: fundações, eras, líderes, guerras e conquistas, ano a ano — sem recomeço.</p>'
     +'<h3>Fé e o deus escondido</h3><p>O povo nasce com fé ZERO, sem saber que você existe — e na Era da Caverna nem fogo sabe fazer: come fruta (que esgota de tanto colher) e carne crua que pode envenenar. Fé nasce do milagre testemunhado: chuva na seca, raio perto sem ferir (incendeia a mata e ensina o fogo), cura, cardume. Quem vê se espanta, corre pra contar, o povo se reúne, ajoelha e nomeia você conforme o primeiro milagre — Senhor da Chuva, Tupã, Mãe da Vida, Senhor da Maré...</p>'
-    +'<p>Clã crente reza: a caixa de orações (botão 🙏 Fé, com ! quando chega) mostra pedido, clã e prazo. Responda com o poder certo perto do clã ou pelo botão Atender gastando fé guardada. A fé acumulada desbloqueia a escada de poderes — bênção e cardume, profeta e sonho ao líder, cura em área, acalmar guerra, proteger vila, manifestação, raio divino (que deixa relíquia sagrada) e até ilha nova no mar aberto — pelos caminhos do amor ou do medo. Chuva, raio, gente, bicho e terreno são sempre grátis.</p>'
+    +'<p>Clã crente reza: a caixa de orações (botão 🙏 Fé, com ! quando chega) mostra pedido, clã e prazo. Não tem botão de aceitar: você faz o milagre com a própria mão, usando o poder certo sobre a vila dentro do prazo, e a fé sobe pelo que o povo viu. A fé acumulada desbloqueia a escada de poderes — bênção e cardume, profeta e sonho ao líder, cura em área, acalmar guerra, proteger vila, manifestação, raio divino (que deixa relíquia sagrada) e até ilha nova no mar aberto — pelos caminhos do amor ou do medo. Chuva, raio, gente, bicho e terreno são sempre grátis.</p>'
     +'<p>Profeta (um por clã) cura e prega pessoa a pessoa; com fé baixa pode ser preso ou morto como doido, e mesmo com fé pode ser achado charlatão. Aos poucos você entrega até 10 mandamentos, sempre escolhendo 1 de 2, com efeito real e violação detectável: aí você perdoa ou manda praga (seca, doença leve, gafanhotos, maré ruim, ventania) que fere sem exterminar — o povo pode voltar a crer ou ficar com raiva e parar de rezar. Tem clã que rejeita o deus, cisma entre fervorosos, guerra santa, oferenda no altar virando fé guardada e deus esquecido com templo em ruína. Templo só nasce com fé, e a igreja cresce com ela.</p>'
     +'<h3>As eras</h3>'+eras
     +'<h3>Fome e animais</h3><p>Comida não é infinita: fruta rende pouco, pesca rende mais e a agricultura ajuda. Quem fica fraco de fome anda devagar, não trabalha e pode morrer — clã pequeno tem reserva da comunidade e não some fácil. Os animais também envelhecem, morrem e têm filhotes: capivara vive uns 11 anos, tartaruga passa dos 50.</p>'
@@ -10541,6 +10646,7 @@ function montarAlmanaque(){
     +'<h3>🔔 Aviso só do que importa (v75)</h3><p>Na tela só aparece o <b>principal</b> — era nova, guerra, conquista, golpe, surto, desastre — um de cada vez, tempo suficiente pra ler. Doente, nascimento, voo, caravana e festa vão pra <b>📜 História</b> sem pipocar. E o mundo salvo ficou mais seguro: <b>save fragmentado em dois slots com conferência</b> — se algo falhar no meio de salvar, o mundo anterior continua íntegro.</p>'
     +'<h3>🔥 Mundo vivo (v77)</h3><p>Fogo se propaga conforme combustível, vento e umidade — mata seca pega, areia não; o povo apaga com balde, a carroça de bombeiros vem na era industrial e o <b>carro de bombeiro vermelho de sirene</b> na moderna. Tornado é funil de verdade: puxa gente pro alto, quebra árvore e destrói casa. Quem morre ganha <b>cruzinha</b> e, da Era de Roma em diante, o povo constrói <b>cemitério</b> e leva o corpo em procissão — as cruzes enchem com os anos. Crime surge sozinho: ladrão rouba celeiro, guarda/polícia persegue e a <b>cadeia</b> prende. Exército marcha em <b>formação</b>, junto; atentado solitário é raridade. Arsenal varia dentro da era: clã moderno pode ter só pistola (3 tiros), adquirir fuzil depois (2) e laser no futuro (1) — aeroporto de passeio não bombardeia ninguém, mas com arsenal e quartel o bombardeiro sai em guerra. Casa vazia por anos vira ruína aos poucos, com mato tomando conta. Urso, onça, lobo e jacaré têm refúgio de mata e não somem do mundo. Sem usina, janela e poste apagam; ferido grave o médico leva ao hospital. Território nasce pequenininho em volta da fogueira, bandeira da cor do clã marca lugar novo, nome do clã é do lugar (Vila do Abraão, Japuíba, Verolme...) sem repetir e sem verde que some no mato.</p>'
     +'<h3>Tela e controles (v77)</h3><p>O tempo a <b>1x ficou mais calmo</b> (1 ano = 16 segundos) e agora tem <b>pausa, 1x, 2x, 4x, 8x e 16x</b>. Toque numa pessoa e aperte <b>Seguir</b>: a câmera acompanha ela suavemente — arrastar o mapa ou fechar a ficha solta. Em <b>Ferramentas</b> você abre <b>Estatísticas</b> legíveis, <b>Conflitos entre clãs</b> (quem está em guerra, em paz ou aliado) e o <b>Mapa de temperatura</b>, com °C por lugar conforme a estação — calor manda o povo procurar água e sombra, friozinho manda estocar comida, e neve em Angra não existe. Poderes de área e quantidade (minério, mata, biomas, chuva...) ganharam <b>tamanho de pincel</b>: pequeno, médio, grande e enorme. E nas <b>Leis do mundo</b> você escolhe: <b>eu decido</b> o foco da era e as decisões do Narrador, ou <b>eles decidem</b> sozinhos e só avisam — o cardume, as canoas e a festa acontecem de verdade na tela, não só no texto.</p>'
+    +'<h3>🙏 Fé com as suas mãos (v78)</h3><p>Oração não tem botão de aceitar: o povo pede, o anel dourado marca a vila no mapa e <b>você faz o milagre</b> — chuva na seca, cardume na costa, cura sobre o povo, raio perto sem ferir. A fé sobe pelo que eles <b>viram</b>, e repetir o mesmo sinal no mesmo povo rende cada vez menos. A <b>fronteira</b> agora fecha o território inteiro com linha contínua arredondada na cor do clã. E o <b>profeta</b> tem auréola dourada permanente sobre a cabeça, visível de longe: quando surge um novo, o jogo avisa nome e clã.</p>'
     +'<h3>Guerra e evolução sem fim</h3><p>Da Era Industrial em diante a tensão entre clãs cresce e pode virar guerra e conquista — mas nada apaga o mundo. Depois da Era do Futuro vêm a Era Espacial e a Era Interestelar, e depois dela níveis de civilização sem limite: a história das ilhas só anda pra frente.</p>';
 }
 document.querySelectorAll('#hud button').forEach(b=>{
