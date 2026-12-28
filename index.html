@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>365 Ilhas v78</title>
+<title>365 Ilhas v79</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -53,6 +53,8 @@
   .btn-guardado.ativo{border-color:#FFD166;color:#FFD166}
   #btn-vilas{bottom:70px}
   #btn-historia{bottom:122px}
+  #btn-conflitos-aba{bottom:226px}
+  #btn-conflitos-aba .badge-guerra{display:inline-block;min-width:20px;padding:1px 5px;border-radius:999px;background:#c0392b;color:#fff;font-weight:900;animation:fe-pulsa 1s infinite alternate}
   body:not(.vilas-abertas) #faixa-clas{display:none!important}
   body.painel-aberto .btn-guardado{display:none}
   body.painel-aberto #poderes{display:flex}
@@ -120,6 +122,7 @@
     .btn-guardado{left:8px;padding:8px 12px;font-size:12px}
     #btn-vilas{bottom:max(58px,calc(env(safe-area-inset-bottom) + 52px))}
     #btn-historia{bottom:max(104px,calc(env(safe-area-inset-bottom) + 98px))}
+    #btn-conflitos-aba{bottom:max(196px,calc(env(safe-area-inset-bottom) + 190px))}
     #historia{padding:8px}
     #historia .caixa{max-height:92dvh;padding:16px;font-size:14px}
     #objetivo{top:calc(max(6px,env(safe-area-inset-top)) + 98px);left:8px;right:auto;transform:none;max-width:62vw;font-size:10px;padding:5px 8px;line-height:1.35}
@@ -200,7 +203,7 @@
   #objetivo{top:188px;left:12px;transform:none;max-width:330px;text-align:left;font-size:13px;line-height:1.45;padding:9px 13px;border-radius:13px;cursor:pointer}
   body.vilas-abertas #objetivo{display:none!important} /* cartoes abertos: objetivo sai da frente */
   /* cartoes das vilas: coluna legivel na esquerda (PC) */
-  #faixa-clas{top:188px;left:12px;right:auto;transform:none;flex-direction:column;gap:9px;width:322px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 432px) /* v77 integração: coluna de cartões não desce sobre o botão Fé */;overflow-y:auto;overflow-x:hidden;padding:3px;scrollbar-width:thin}
+  #faixa-clas{top:188px;left:12px;right:auto;transform:none;flex-direction:column;gap:9px;width:322px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 484px) /* v79: coluna de cartões não desce sobre os botões Fé/Conflitos */;overflow-y:auto;overflow-x:hidden;padding:3px;scrollbar-width:thin}
   .chip-cla{display:block;width:100%;padding:11px 13px;border-radius:14px;font-size:13px;line-height:1.5;text-align:left;background:rgba(8,30,45,.94)}
   .chip-cla .cla-top{display:flex;align-items:center;gap:8px;font-size:15px}
   .chip-cla .cla-dot{flex:0 0 auto;width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.85)}
@@ -308,7 +311,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v78</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v79</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -318,7 +321,7 @@
 <div id="carregando" role="status" aria-label="Carregando 365 Ilhas">
 <canvas id="capa-arte" width="480" height="360" aria-hidden="true"></canvas>
 <div id="capa-conteudo">
- <div id="capa-selo">Angra dos Reis · Baía da Ilha Grande · v78</div>
+ <div id="capa-selo">Angra dos Reis · Baía da Ilha Grande · v79</div>
  <h1><span>365</span> ILHAS</h1>
  <p id="capa-sub">Um simulador de deus tropical: funde povos, veja vilas virarem cidades e atravesse as eras sem apagar a história.</p>
  <div class="barra-load"><i id="load-fill"></i></div><p id="load-txt">Gerando a baía...</p>
@@ -330,6 +333,7 @@
 <button id="btn-vilas" class="btn-guardado" aria-label="Mostrar ou esconder status das vilas">🏘 Vilas</button>
 <button id="btn-historia" class="btn-guardado" aria-label="Abrir a História das ilhas">📜 História</button>
 <button id="btn-fe" class="btn-guardado" aria-label="Abrir o painel de fé, orações e mandamentos">🙏 Fé 0</button>
+<button id="btn-conflitos-aba" class="btn-guardado" aria-label="Abrir a aba de conflitos: quais clãs estão em guerra e quais estão em paz">⚔ Conflitos</button>
 <div id="poderes">
 <h3>CRIAR</h3>
 <button data-poder="humano">🧍 Humano</button><button data-poder="cla">🏕 Clã (9 pessoas)</button>
@@ -1018,10 +1022,37 @@ function corSegura(v,fallback){
 // Antes profeta usava tempoSim+55 e crime ano+2.5/6, e cada lugar comparava
 // com um relógio diferente: profeta preso por séculos e imortal.
 function estaPreso(p){return !!(p&&typeof p._presoAte==='number'&&isFinite(p._presoAte)&&ano<p._presoAte)}
-function prenderPessoa(p,anos,estado){
+function cadeiaDoCla(cla){return obras.find(o=>o.cla===cla&&o.tipo==='cadeia'&&obraFuncionando(o))||null}
+function prenderPessoa(p,anos,estado,guarda){
   p._presoAte=ano+Math.max(0.1,Math.min(6,anos)); // pena máxima legítima: 6 anos
-  p.estado=estado||'preso na cadeia ⛓';p.tarefa=null;p.tx=p.x;p.ty=p.y;p.espera=2;
+  p.tarefa=null;p.carregando=null;p.espera=0;
+  // v79: NADA de teletransporte — preso ANDA até a cadeia, escoltado.
+  const cad=cadeiaDoCla(p.cla);
+  if(cad){
+    p._escolta={fase:'indo',cadX:cad.x,cadY:cad.y,guardaId:guarda?guarda.id:null};
+    p.estado='sendo levado pra cadeia ⛓';p.tx=cad.x;p.ty=cad.y+0.8;
+    if(guarda&&guarda.vivo&&guarda!==p){guarda._escoltando=p.id;guarda.tarefa=null;guarda.espera=0;
+      guarda.estado='escoltando '+p.nome+' pra cadeia 🚨';guarda.tx=p.x;guarda.ty=p.y}
+  }else{
+    p._escolta={fase:'preso',cadX:p.x,cadY:p.y,guardaId:null,semCadeia:true}; // sem cadeia: fica onde foi preso
+    p.estado=estado||'preso ⛓';p.tx=p.x;p.ty=p.y;
+  }
   return p;
+}
+function andarAte(p,alvoX,alvoY,passo,vel){
+  // passo de caminhada real: desliza pela costa, embarca se o destino é
+  // do outro lado da água — nunca anda sobre o mar, nunca teleporta.
+  const dx=alvoX-p.x,dy=alvoY-p.y,dist=Math.hypot(dx,dy);
+  if(dist<0.55)return true;
+  const nx=p.x+dx/dist*Math.min(dist,vel*passo),ny=p.y+dy/dist*Math.min(dist,vel*passo);
+  p.dir=dx>=0?1:-1;
+  if(p.embarcado){p.x=nx;p.y=ny;p.passo+=passo*4;
+    if(terraEm(p.x,p.y))p.embarcado=false;}
+  else if(terraEm(nx,ny)){p.x=nx;p.y=ny;p.passo+=passo*9}
+  else if(terraEm(nx,p.y)){p.x=nx;p.passo+=passo*9}
+  else if(terraEm(p.x,ny)){p.y=ny;p.passo+=passo*9}
+  else if(dist>5&&terraEm(alvoX,alvoY)){p.embarcado=true;p.x=nx;p.y=ny}
+  return Math.hypot(alvoX-p.x,alvoY-p.y)<0.55;
 }
 const CLAS_BASE=[
  {nome:'Clã do Centro',cor:'#e74c3c',u:0.47,v:0.26},
@@ -2893,7 +2924,7 @@ function julgarProfeta(cla){
     return;
   }
   if(sorte<0.62){
-    prenderPessoa(p,3.5,'preso, achado doido pelo povo');p.espera=8; // ~55s de simulação, no relógio do ano
+    prenderPessoa(p,3.5,'preso, achado doido pelo povo',pessoas.find(q=>q.vivo&&q.cla===cla&&q!==p&&!estaPreso(q)&&!q._voo&&!q.embarcado&&(profissaoDaEra(q.cla,q)==='policial'||profissaoDaEra(q.cla,q)==='guarda'))||null); // ~55s de simulação, no relógio do ano
     f.nivel=Math.max(0,f.nivel-8);
     const txt='⛓ O profeta '+p.nome+' do '+cla.nome+' foi PRESO, achado doido. A pregação parou e a fé balançou.';
     mostrarEvento(txt,8000,{x:p.x,y:p.y});registrarHistoria(txt);
@@ -3156,7 +3187,9 @@ function mostrarDicaFe(txt,alvo,tipo,cooldown){
 function decidirFe(p){
   if(p._voo){p.tx=p.x;p.ty=p.y;p.espera=2;return true} // passageiro não decide no avião
   if(estaPreso(p)){
-    p.estado='preso, achado doido pelo povo';p.tx=p.x;p.ty=p.y;p.espera=2;return true;
+    if(p._escolta&&p._escolta.fase==='indo'){p.tx=p._escolta.cadX;p.ty=p._escolta.cadY+0.8}
+    else{p.tx=p.x;p.ty=p.y}
+    p.espera=2;return true;
   }
   if(p._reacaoAte&&p._reacaoAte>tempoSim&&(p._reacaoTipo==='espanto'||p._reacaoTipo==='ajoelhar')
      &&Math.hypot(p.tx-p.x,p.ty-p.y)<1.2){
@@ -4038,7 +4071,26 @@ function desenharMinimapa(){
   {const vx=Math.max(0,-camX/t),vy=Math.max(0,-camY/t);
    g.strokeRect(vx,vy,Math.min(LARG,-camX/t+larguraTela()/t)-vx,Math.min(ALT,-camY/t+alturaTela()/t)-vy);}
 }
+function contarGuerras(){
+  const vivos=clas.filter(c=>pessoas.some(p=>p.vivo&&p.cla===c));let n=0;
+  for(let i=0;i<vivos.length;i++)for(let j=i+1;j<vivos.length;j++)
+    if(relacaoEntre(vivos[i],vivos[j]).classe==='estado-guerra')n++;
+  return n;
+}
+function atualizarBotaoConflitos(){
+  const b=document.getElementById('btn-conflitos-aba');if(!b)return;
+  const n=contarGuerras();
+  const html='⚔ Conflitos'+(n?' <span class="badge-guerra">'+n+'</span>':'');
+  if(b.dataset.html!==html){b.dataset.html=html;b.innerHTML=html;
+    b.setAttribute('aria-label',n?('Abrir conflitos: '+n+' guerra(s) acontecendo agora'):'Abrir conflitos: nenhum clã em guerra agora');}
+  const modal=document.getElementById('conflitos');
+  if(modal&&modal.style.display==='flex'&&!atualizarBotaoConflitos._dentro){
+    atualizarBotaoConflitos._dentro=true;
+    try{abrirConflitos()}finally{atualizarBotaoConflitos._dentro=false}
+  }
+}
 function atualizarHud(){
+  atualizarBotaoConflitos(); // v79: badge de guerras + aba de conflitos em tempo real
   const a=document.getElementById('hud-ano'),e=document.getElementById('hud-era'),p=document.getElementById('hud-pop');
   if(a)a.textContent='Ano '+Math.floor(ano);
   if(e)e.textContent=clas.length?ERAS[eraAtual].nome:'Sem povo ainda';
@@ -4258,6 +4310,9 @@ function aposentarRocaPertoCasa(casa){
   }
   return n;
 }
+function naFaixaPista(x,y){ // v79: pista do aeroporto é faixa reservada
+  return obras.some(o=>o.tipo==='aeroporto'&&!o.ruina&&Math.abs(x-o.x)<5.4&&Math.abs(y-(o.y+0.45))<1.9);
+}
 function loteLivre(cla,foco){
   const popL=popDoCla(cla); // v74
   // quem vai morar manda no lote: família de colônia/bairro distante constrói
@@ -4291,6 +4346,7 @@ function loteLivre(cla,foco){
     garantirGrades();
     if(gradeCasas.algumEmRaio(x,y,2.9))continue;
     if(gradeObras.algumEmRaio(x,y,4.2))continue;
+    if(naFaixaPista(x,y))continue; // casa/obra não nasce em cima da pista
     return{x:x,y:y};
   }
   return null;
@@ -5088,6 +5144,11 @@ function planejarObraEspecialBusca(cla,centro){
     if(def.tipo==='mina'){pos=jazidaPertoPonto(centro.x,centro.y,42);if(!pos)continue;pos={x:pos.x,y:pos.y,dirx:1,diry:0}}
     else if(def.tipo==='porto'||def.tipo==='farol'){pos=costaPertoPonto(cla,centro.x,centro.y);if(!pos)continue}
     else{pos=loteLivre(cla,centro);if(!pos)continue;pos.dirx=1;pos.diry=0}
+    if(def.tipo==='aeroporto'){garantirGrades(); // pista nova não nasce sobre casa/obra existente
+      let ocupada=false;
+      gradeCasas.emRaio(pos.x,pos.y,6,c=>{if(Math.abs(c.x-pos.x)<5.4&&Math.abs(c.y-(pos.y+0.45))<1.9)ocupada=true});
+      gradeObras.emRaio(pos.x,pos.y,6,o=>{if(Math.abs(o.x-pos.x)<5.4&&Math.abs(o.y-(pos.y+0.45))<1.9)ocupada=true});
+      if(ocupada)continue;}
     if(Math.hypot(pos.x-centro.x,pos.y-centro.y)>(def.tipo==='porto'||def.tipo==='farol'?44:27))continue; // porto/farol ficam na costa real, mesmo longe do centro; o resto fica no centro
     if(!mesmoComponenteTerra(centro.x,centro.y,pos.x,pos.y))continue;
     const obra={tipo:def.tipo,x:pos.x,y:pos.y,dirx:pos.dirx,diry:pos.diry,cla:cla,era:cla.era,
@@ -5942,12 +6003,14 @@ function atualizarViaturasBombeiro(passo){
   viaturas=viaturas.filter(v=>!v.morta);
 }
 let relogioCrime=0;
-function prenderProcurado(procurado,quemPrende){
+function prenderProcurado(procurado,quemPrende,guarda){
   const cla=procurado.cla;
   const cadeia=obras.find(o=>o.cla===cla&&o.tipo==='cadeia'&&obraFuncionando(o));
   procurado._procurado=false;
   if(cadeia){
-    prenderPessoa(procurado,procurado._crimeGrave?6:2.5,'preso na cadeia ⛓');
+    if(!guarda)guarda=pessoas.find(q=>q.vivo&&q.cla===cla&&q!==procurado&&!estaPreso(q)&&!q._voo&&!q.embarcado&&!q.desmaiado
+      &&(profissaoDaEra(q.cla,q)==='policial'||profissaoDaEra(q.cla,q)==='guarda'))||null;
+    prenderPessoa(procurado,procurado._crimeGrave?6:2.5,'preso na cadeia ⛓',guarda);
     mostrarEvento('🚨 '+quemPrende+' do '+cla.nome+' prendeu '+procurado.nome+'! Vai cumprir pena na cadeia.',6500,{x:cadeia.x,y:cadeia.y});
     registrarHistoria('🚨 '+procurado.nome+' foi preso no '+cla.nome+' ('+(procurado._crimeGrave?'crime grave':'furto')+').');
   }else{
@@ -5977,7 +6040,7 @@ function atualizarCrime(passo){
       perseguidor._perseguindo=procurado.id;perseguidor.tx=procurado.x;perseguidor.ty=procurado.y;perseguidor.espera=0;
       if(Math.hypot(perseguidor.x-procurado.x,perseguidor.y-procurado.y)<2.3||cansou){
         delete perseguidor._perseguindo;
-        prenderProcurado(procurado,prof==='policial'?'A polícia':'A guarda');
+        prenderProcurado(procurado,prof==='policial'?'A polícia':'A guarda',perseguidor);
       }
     }else if(cansou){
       prenderProcurado(procurado,'O povo');
@@ -7782,6 +7845,133 @@ function textoGestacao(p){
   }
   return '';
 }
+// ===== v79: voo de verdade — decola da pista, alinha, desce, toca,
+// desacelera, taxia até o terminal, desembarca e volta. Sem teletransporte.
+function desembarcarVoo(v){
+  mostrarEvento('🛬 '+(v.externo?'Chegou o voo de fora':('Chegou o voo do '+(v.de?v.de.nome:'')))+': '+v.passageiros+' visitantes desembarcaram no '+v.para.nome+'.',5500);
+  if(v.para){v.para.renda=(v.para.renda||0)+v.passageiros*1.6;creditarComida(v.para,v.tx,v.ty,Math.round(v.passageiros*0.8));v.para.progresso+=v.passageiros*0.05}
+  for(const id of (v.viajantesIds||[])){const p=pessoaPorId(id);
+    if(p&&p.vivo){p._voo=false;p.embarcado=false;p.x=v.x+(Math.random()-0.5)*2;p.y=v.y-1.4+(Math.random()-0.5)*1.4;
+      if(!terraEm(p.x,p.y)){const _t=tilePerto(p.x/LARG,p.y/ALT,16);p.x=_t.x;p.y=_t.y}
+      p.tx=p.x;p.ty=p.y;p.estado='chegou de avião, visitando o '+v.para.nome+' ✈';p.social=100;
+      if(Math.random()<0.35&&v.de&&v.para&&v.de!==v.para){p.cla=v.para;p.casaId=null;
+        registrarHistoria('✈ '+p.nome+' veio de avião do '+v.de.nome+' e ficou morando no '+v.para.nome+'.')}}}
+  v.viajantesIds=[];
+  if(v.para)for(const p of pessoas)if(p.vivo&&p.cla===v.para&&Math.random()<0.3)p.social=Math.min(100,p.social+25);
+}
+function bombardearVoo(v){
+  garantirGrades();const _alvo=gradeCasas.maisPerto(v.tx,v.ty,16,c=>c.cla===v.para&&c.pronta&&!c.ruina);
+  if(_alvo){const casa=_alvo.obj;casa.ruina=true;casa.pronta=false;casa.progresso=0;casa._ruinaDesde=ano;
+    acenderFogo(casa.x,casa.y,1);acenderFogo(casa.x+1,casa.y,1);
+    efeitos.push({tipo:'explosao',x:casa.x,y:casa.y,tempo:0,dur:1.4});
+    mostrarEvento('💥 Bombardeio do '+v.de.nome+' destruiu uma casa do '+v.para.nome+' e botou fogo no bairro!',8000,{x:casa.x,y:casa.y});
+    registrarHistoria('💥 Bombardeiro do '+v.de.nome+' destruiu casa do '+v.para.nome+'.');
+    for(const p of pessoas)if(p.vivo&&p.cla===v.para&&Math.hypot(p.x-casa.x,p.y-casa.y)<4)ferir(p,26,'bombardeio');
+  }else mostrarEvento('🛩 O bombardeiro do '+v.de.nome+' sobrevoou o '+v.para.nome+' e voltou sem alvo.',5500);
+}
+function moverVooAte(v,alvoX,alvoY,vel,passo){
+  const dx=alvoX-v.x,dy=alvoY-v.y,d=Math.hypot(dx,dy);
+  if(d<0.01)return 0;
+  const anda=Math.min(d,vel*passo);
+  v.x+=dx/d*anda;v.y+=dy/d*anda;v.ang=Math.atan2(dy,dx);v.dir=dx>=0?1:-1;
+  return Math.hypot(alvoX-v.x,alvoY-v.y);
+}
+function prepararVoltaVoo(v){
+  v.etapa='volta';v.passageiros=0;
+  if(v.externo){ // decola e some no horizonte, de onde veio
+    v.tx=v.x<LARG/2?-8:LARG+8;v.ty=v.y;v.destinoObra=null;v.para=null;
+  }else{
+    const volta=v.origemObra;v.destinoObra=volta;
+    v.tx=volta?volta.x:v.x;v.ty=volta?volta.y:v.y;
+    const tmp=v.de;v.de=v.para;v.para=tmp;
+  }
+  v.dirPista=v.tx>=v.x?1:-1;v.fase='taxiando-pista';
+}
+function atualizarVoo(v,passo){
+  v.tempo+=passo;
+  if(v.fase==null){v.fase='voando';v.alt=1;v.vel=24;v.etapa='ida'} // save antigo
+  const sincronizarPassageiros=()=>{for(const id of (v.viajantesIds||[])){const p=pessoaPorId(id);if(p&&p.vivo){p.x=v.x;p.y=v.y}}};
+  if(v.fase==='decolando'){
+    v.vel=Math.min(25,v.vel+11*passo); // acelera na pista
+    v.x+=v.dirPista*v.vel*passo;v.ang=v.dirPista>0?0:Math.PI;v.dir=v.dirPista;
+    const _altDec=Math.max(0,Math.min(1,(v.vel-10)/13));
+    v.alt+=Math.max(-0.5*passo,Math.min(0.5*passo,_altDec-v.alt)); // sai do chão aos poucos
+    if(v.vel>=24)v.fase='voando'; // alt continua subindo suave na fase voando
+  }
+  else if(v.fase==='voando'){
+    if(v.etapa==='volta'&&v.externo){
+      moverVooAte(v,v.tx,v.ty,25,passo);
+      if(v.x<-6||v.x>LARG+6)v.chegou=true;
+    }else if(v.bombardeiro&&v.etapa==='ida'){
+      v.alt=Math.min(1,v.alt+0.5*passo);
+      if(moverVooAte(v,v.tx,v.ty,25,passo)<7){bombardearVoo(v);prepararVoltaVoo(v);
+        v.fase='voando';v.vel=24} // bombardeiro não pousa no inimigo: volta
+    }else if(v.etapa==='ida'&&!v.bombardeiro&&((guerra&&v.de&&v.para&&
+        ((guerra.a===v.de&&guerra.b===v.para)||(guerra.b===v.de&&guerra.a===v.para)))
+        ||(v.destinoObra&&v.destinoObra.ruina))){
+      // guerra estourou (ou o aeroporto caiu) com o avião no ar: não pousa
+      // no inimigo nem na ruína — volta pra casa com os passageiros
+      mostrarEvento('✈ O voo do '+(v.de?v.de.nome:'exterior')+' deu meia-volta no ar: '+(v.destinoObra&&v.destinoObra.ruina?'o aeroporto de destino foi destruído.':'a guerra começou.'),6000);
+      if(v.externo){v.etapa='volta';v.tx=v.x<LARG/2?-8:LARG+8;v.ty=v.y;v.destinoObra=null;v.para=null}
+      else{const volta=v.origemObra;v.etapa='volta';v.destinoObra=volta;
+        v.tx=volta?volta.x:v.x;v.ty=volta?volta.y:v.y;v.para=v.de}
+    }else{
+      const dirFinal=v.tx>=v.x?1:-1;
+      const aproxX=v.tx-dirFinal*21,aproxY=v.ty+0.45; // reta final alinhada com a pista
+      const d=moverVooAte(v,aproxX,aproxY,25,passo);
+      const altAlvo=Math.max(0.42,Math.min(1,0.42+d/55)); // já vem descendo de longe
+      v.alt+=Math.max(-0.30*passo,Math.min(0.8*passo,altAlvo-v.alt));
+      if(d<3.2){v.fase='aproximando';v.dirPista=dirFinal;v.vel=15}
+    }
+  }
+  else if(v.fase==='aproximando'){ // desce na reta final, trem de pouso fora
+    v.vel=Math.max(10.5,v.vel-4.5*passo);
+    const toqueX=v.tx-v.dirPista*2.7,toqueY=v.ty+0.45;
+    const d=moverVooAte(v,toqueX,toqueY,v.vel,passo);
+    const altAlvo=Math.max(0,Math.min(0.42,d/46));
+    v.alt+=Math.max(-0.34*passo,Math.min(0.34*passo,altAlvo-v.alt)); // desce suave, sem despencar
+    if(d<0.7){v.fase='rolando';v.vel=9.5;
+      efeitos.push({tipo:'fumaca-pouso',x:v.x,y:v.y,tempo:0,dur:0.9})} // fumacinha do toque
+  }
+  else if(v.fase==='rolando'){ // toca e desacelera na pista
+    v.vel=Math.max(2.4,v.vel-6.5*passo);
+    v.x+=v.dirPista*v.vel*passo;v.y+=(v.ty+0.45-v.y)*Math.min(1,passo*3);
+    v.ang=v.dirPista>0?0:Math.PI;v.dir=v.dirPista;v.alt=Math.max(0,v.alt-0.5*passo); // assenta no toque
+    if((v.x-v.tx)*v.dirPista>=1.6)v.fase='taxiando-terminal';
+  }
+  else if(v.fase==='taxiando-terminal'){ // devagarinho até o terminal
+    if(moverVooAte(v,v.tx+v.dirPista*0.6,v.ty-1.7,1.7,passo)<0.35){
+      v.fase='parado';v.paradoTempo=0;v.alt=0;
+      if(!v.bombardeiro&&(v.etapa==='ida'||(v.viajantesIds||[]).length))desembarcarVoo(v); // volta abortada desembarca em casa
+    }
+  }
+  else if(v.fase==='parado'){
+    v.paradoTempo=(v.paradoTempo||0)+passo;
+    if(v.paradoTempo>2.8){
+      if(v.etapa==='ida')prepararVoltaVoo(v);
+      else v.chegou=true; // pousou em casa: fim do voo, ninguém órfão
+    }
+  }
+  else if(v.fase==='taxiando-pista'){ // volta pra cabeceira pra decolar de novo
+    const cabX=(v.destinoObra?v.x:v.x),pistaY=(v.etapa==='volta'&&!v.externo&&v.origemObra)?v.y:v.y;
+    const alvoX=v.x-v.dirPista*0; // taxia reto até alinhar: usa a pista atual
+    const obraAtual=v.etapa==='volta'?(v.externo?v.destinoObra:null):null;
+    const baseX=v._pistaAtualX!=null?v._pistaAtualX:v.x;
+    if(moverVooAte(v,baseX-v.dirPista*3.4,(v._pistaAtualY!=null?v._pistaAtualY:v.y)+0.45,1.9,passo)<0.4){
+      v.fase='decolando';v.vel=1.6;v.alt=0;
+    }
+  }
+  if(v.fase==='taxiando-terminal'||v.fase==='parado'){
+    // guarda onde pousou pra taxiar de volta pra mesma pista
+    const obra=v.etapa==='ida'?v.destinoObra:v.origemObra;
+    if(obra){v._pistaAtualX=obra.x;v._pistaAtualY=obra.y}
+  }
+  sincronizarPassageiros();
+  if(v.tempo>420){ // trava de segurança: nunca deixa passageiro órfão no céu
+    if(v.etapa==='ida'&&!v.bombardeiro&&(v.viajantesIds||[]).length)desembarcarVoo(v);
+    v.chegou=true;
+  }
+}
 function atualizarSim(dt){
   // efeitos avançam mesmo pausado (nuvem não congela na tela)
   if(velocidade===0){
@@ -8072,12 +8262,44 @@ function atualizarSim(dt){
         p.passo+=passo*7;p.dir=dxE>=0?1:-1}
       continue;
     }
-    if(estaPreso(p)){ // preso: fica na cadeia (ou onde foi preso), sem decidir nada
-      const cad=obras.find(o=>o.cla===p.cla&&o.tipo==='cadeia'&&obraFuncionando(o));
-      if(cad&&p.estado.includes('cadeia')){p.x+=(cad.x-p.x)*Math.min(1,passo*1.6);p.y+=(cad.y+0.8-p.y)*Math.min(1,passo*1.6)}
-      if(!p.estado.startsWith('preso'))p.estado='preso na cadeia ⛓';
-      p.tx=p.x;p.ty=p.y;p.fome=Math.max(p.fome,55);continue;
-    }else if(p._presoAte){delete p._presoAte;p.estado='saiu da cadeia, vida nova';registrarHistoria('⛓ '+p.nome+' cumpriu a pena e saiu da cadeia do '+p.cla.nome+'.')}
+    if(p._escoltando){ // v79: guarda acompanha o preso até a porta da cadeia, colado
+      const _preso=pessoaPorId(p._escoltando);
+      if(!_preso||!_preso.vivo||!estaPreso(_preso)||!_preso._escolta||_preso._escolta.fase!=='indo'){
+        delete p._escoltando;p.estado='voltando da cadeia';p.espera=0;
+      }else{p.estado='escoltando '+_preso.nome+' pra cadeia 🚨';
+        andarAte(p,_preso.x-(_preso.dir||1)*1.1,_preso.y+0.4,passo,2.7);
+        continue;}
+    }
+    if(estaPreso(p)){ // v79: preso ANDA até a cadeia escoltado; dentro, fica na cela
+      if(!p._escolta){const _cad=cadeiaDoCla(p.cla); // save antigo: anda da onde está
+        p._escolta=_cad?{fase:'indo',cadX:_cad.x,cadY:_cad.y,guardaId:null}:{fase:'preso',cadX:p.x,cadY:p.y,guardaId:null,semCadeia:true}}
+      const esc=p._escolta;
+      if(esc.fase==='indo'){
+        p.estado='sendo levado pra cadeia ⛓';
+        if(andarAte(p,esc.cadX,esc.cadY+0.8,passo,1.85)){
+          esc.fase='preso';p.embarcado=false;p.estado='preso na cadeia ⛓';
+          const g=esc.guardaId?pessoaPorId(esc.guardaId):null;
+          if(g&&g._escoltando===p.id){delete g._escoltando;g.estado='voltando da cadeia';g.espera=0}
+        }
+      }else{
+        p.estado=esc.semCadeia?'preso ⛓':'preso na cadeia ⛓';
+        p.tx=p.x;p.ty=p.y;
+      }
+      p.fome=Math.max(p.fome,55);continue;
+    }else if(p._presoAte){ // pena cumprida: sai ANDANDO pela porta, sem teletransporte
+      delete p._presoAte;
+      const esc=p._escolta;delete p._escolta;
+      const c=centroLocal(p.cla,p.x,p.y);
+      p._saindoCadeia={x:c.x+(Math.random()-0.5)*4,y:c.y+(Math.random()-0.5)*3};
+      if(!terraEm(p._saindoCadeia.x,p._saindoCadeia.y))p._saindoCadeia={x:p.cla.cx,y:p.cla.cy};
+      p.estado='saiu da cadeia, vida nova';p.espera=0;
+      registrarHistoria('⛓ '+p.nome+' cumpriu a pena e saiu da cadeia do '+p.cla.nome+'.');
+    }
+    if(p._saindoCadeia){
+      p.estado='saiu da cadeia, vida nova';
+      if(andarAte(p,p._saindoCadeia.x,p._saindoCadeia.y,passo,2.0)){delete p._saindoCadeia;p.espera=0}
+      continue;
+    }
     if(p._viagemId)continue; // em expedição: quem move é o barco/marcha da viagem
     if(p._campanha){ // reunindo exército: marcha pro estandarte e fica em formação
       const dxC=p.tx-p.x,dyC=p.ty-p.y,distC=Math.hypot(dxC,dyC);
@@ -8480,47 +8702,26 @@ function atualizarSim(dt){
             const viajantes=emGuerra?[]:pessoas.filter(p=>p.vivo&&p.cla===de.cla&&p.idade>=16&&!p.lider&&!p.gestacao&&!p._campanha&&!p._viagemId&&!p._voo&&!p.embarcado&&!p.desmaiado&&!estaPreso(p)&&!p._procurado)
               .sort(()=>Math.random()-0.5).slice(0,1+Math.floor(Math.random()*3));
             for(const p of viajantes){p._voo=true;p.embarcado=true;p.estado='voando pra visitar o '+para.cla.nome+' ✈'}
-            voos.push({x:de.x,y:de.y,tx:para.x,ty:para.y,de:de.cla,para:para.cla,passageiros:passageiros,tempo:0,
-              bombardeiro:podeBombardear,viajantesIds:viajantes.map(p=>p.id)});
+            const _dirP=para.x>=de.x?1:-1;
+            voos.push({x:de.x-_dirP*3.4,y:de.y+0.45,tx:para.x,ty:para.y,de:de.cla,para:para.cla,passageiros:passageiros,tempo:0,
+              bombardeiro:podeBombardear,viajantesIds:viajantes.map(p=>p.id),
+              fase:'decolando',etapa:'ida',alt:0,vel:1.6,dirPista:_dirP,ang:_dirP>0?0:Math.PI,
+              origemObra:de,destinoObra:para}); // v79: decola da pista, pousa na pista
             mostrarEvento(podeBombardear?'🛩 Bombardeiro do '+de.cla.nome+' decolou rumo ao '+para.cla.nome+'!':'✈ Voo decolando: '+passageiros+' passageiros do '+de.cla.nome+' visitando o '+para.cla.nome+'.',5500);
           }
         }else{
           // v75: um aeroporto só também trabalha — voo externo traz turista,
           // comércio e notícia do mundo lá fora
           const bordaX=de.x<LARG/2?-6:LARG+6;
-          voos.push({x:bordaX,y:Math.max(6,Math.min(ALT-6,de.y+(Math.random()-0.5)*30)),tx:de.x,ty:de.y,de:null,para:de.cla,passageiros:passageiros,tempo:0,externo:true});
+          voos.push({x:bordaX,y:Math.max(6,Math.min(ALT-6,de.y+(Math.random()-0.5)*30)),tx:de.x,ty:de.y,de:null,para:de.cla,passageiros:passageiros,tempo:0,externo:true,
+            fase:'voando',etapa:'ida',alt:1,vel:24,dirPista:de.x>=bordaX?1:-1,ang:de.x>=bordaX?0:Math.PI,
+            origemObra:null,destinoObra:de}); // v79: vem de fora e pousa na pista
           mostrarEvento('✈ Voo de fora chegando ao aeroporto do '+de.cla.nome+': '+passageiros+' visitantes a caminho.',5500);
         }
       }
     }
   }
-  for(const v of voos){
-    v.tempo+=passo;const dx=v.tx-v.x,dy=v.ty-v.y,d=Math.hypot(dx,dy);
-    if(d<8){v.chegou=true;
-      if(v.bombardeiro&&v.para){ // v77 bombardeio: destrói casa e bota fogo
-        garantirGrades();const _alvo=gradeCasas.maisPerto(v.tx,v.ty,16,c=>c.cla===v.para&&c.pronta&&!c.ruina);
-        if(_alvo){const casa=_alvo.obj;casa.ruina=true;casa.pronta=false;casa.progresso=0;casa._ruinaDesde=ano;
-          acenderFogo(casa.x,casa.y,1);acenderFogo(casa.x+1,casa.y,1);
-          efeitos.push({tipo:'explosao',x:casa.x,y:casa.y,tempo:0,dur:1.4});
-          mostrarEvento('💥 Bombardeio do '+v.de.nome+' destruiu uma casa do '+v.para.nome+' e botou fogo no bairro!',8000,{x:casa.x,y:casa.y});
-          registrarHistoria('💥 Bombardeiro do '+v.de.nome+' destruiu casa do '+v.para.nome+'.');
-          for(const p of pessoas)if(p.vivo&&p.cla===v.para&&Math.hypot(p.x-casa.x,p.y-casa.y)<4)ferir(p,26,'bombardeio');
-        }else mostrarEvento('🛩 O bombardeiro do '+v.de.nome+' sobrevoou o '+v.para.nome+' e voltou sem alvo.',5500);
-      }else{
-        mostrarEvento('🛬 '+(v.externo?'Chegou o voo de fora':('Chegou o voo do '+(v.de?v.de.nome:'')))+': '+v.passageiros+' visitantes desembarcaram no '+v.para.nome+'.',5500);
-        if(v.para){v.para.renda=(v.para.renda||0)+v.passageiros*1.6;creditarComida(v.para,v.tx,v.ty,Math.round(v.passageiros*0.8));v.para.progresso+=v.passageiros*0.05}
-        // v77: viajante desembarca de verdade no outro clã (visita/migração)
-        for(const id of (v.viajantesIds||[])){const p=pessoaPorId(id);
-          if(p&&p.vivo){p._voo=false;p.embarcado=false;p.x=v.tx+(Math.random()-0.5)*3;p.y=v.ty+2+(Math.random()-0.5)*2;
-            if(!terraEm(p.x,p.y)){const _t=tilePerto(p.x/LARG,p.y/ALT,16);p.x=_t.x;p.y=_t.y}
-            p.tx=p.x;p.ty=p.y;p.estado='chegou de avião, visitando o '+v.para.nome+' ✈';p.social=100;
-            if(Math.random()<0.35&&v.de&&v.para&&v.de!==v.para){p.cla=v.para;p.casaId=null;
-              registrarHistoria('✈ '+p.nome+' veio de avião do '+v.de.nome+' e ficou morando no '+v.para.nome+'.')}}}
-        for(const p of pessoas)if(p.vivo&&p.cla===v.para&&Math.random()<0.3)p.social=Math.min(100,p.social+25);
-      }}
-    else{v.x+=dx/d*26*passo;v.y+=dy/d*26*passo;v.dir=dx>=0?1:-1;
-      for(const id of (v.viajantesIds||[])){const p=pessoaPorId(id);if(p&&p.vivo){p.x=v.x;p.y=v.y}}} // v77 passageiro vai dentro
-  }
+  for(const v of voos)atualizarVoo(v,passo);
   voos=voos.filter(v=>!v.chegou);
   // barcos navegam pela baía, desviando da terra
   if(barcos.length>64)barcos=barcos.filter((b,i)=>b.cla||i>barcos.length-24); // v77 poda
@@ -8734,17 +8935,37 @@ function desenharObra(o,t){
     }
   }
   else if(o.tipo==='aeroporto'){
-    // pista longa no chão + terminal + torre; avião/drone circulando
-    ctx.fillStyle=era>=7?'#5a6b8a':'#455a64';ctx.fillRect(px-30*s,py-3*s,60*s,7*s);
-    ctx.fillStyle='#ffffff';for(let k=0;k<7;k++)ctx.fillRect(px+(-27+k*8.6)*s,py-0.2*s,4.6*s,1.1*s);
-    if(era===6){r(-12,-18,20,15,'#dfe7ec');r(-12,-21,20,3.4,'#2471a3');for(let k=0;k<3;k++)r(-9.6+k*6.2,-14,4.4,6,jan);
-      r(11,-30,4.4,27,'#eceff1');r(9.4,-34,7.6,4.6,'#54b9d9');
-      const a=tempo*0.55+o.x,ax=px+Math.cos(a)*34*s,ay=py-30*s+Math.sin(a)*9*s,dir=Math.cos(a+1.57)>=0?1:-1;
-      ctx.fillStyle='#ffffff';ctx.fillRect(ax-9*s,ay-1.6*s,18*s,3.2*s);ctx.fillRect(ax-2*s,ay-6*s,5*s,5*s);ctx.fillStyle=o.cla.cor;ctx.fillRect(ax+(dir>0?-10:7)*s,ay-5*s,3*s,4*s);
-    }else{r(-12,-16,22,13,'#cfd8ff');r(-12,-16,22,3,'#54e0ff');for(let k=0;k<3;k++)r(-9.6+k*6.6,-11,4.6,6,'#54e0ff');
-      r(12,-26,4,23,'#8e44ad');r(10.4,-29,7.2,3.6,'#54e0ff');
-      for(let k=0;k<3;k++){const a=tempo*1.1+k*2.09,ax=px+Math.cos(a)*26*s,ay=py-24*s+Math.sin(a)*7*s;
-        ctx.fillStyle='#54e0ff';ctx.fillRect(ax-3.4*s,ay-1.2*s,6.8*s,2.4*s);ctx.fillRect(ax-0.8*s,ay-3*s,1.6*s,1.8*s)}}
+    // v79: aeroporto de verdade na escala do jogo — pista de ~9,5 tiles
+    // (bem maior que uma rua), pátio, terminal grande e torre alta.
+    // Desenho maior, pegada lógica igual: não engole a cidade nem o zoneamento.
+    const pistaY=py+7*s;
+    ctx.fillStyle='rgba(90,110,80,0.5)';ctx.fillRect(px-78*s,pistaY-16*s,156*s,30*s); // gramado do aeroporto
+    ctx.fillStyle=era>=7?'#4a5a75':'#3d4a52';ctx.fillRect(px-76*s,pistaY-6*s,152*s,12*s); // pista
+    ctx.fillStyle='#ffffff';for(let k=0;k<9;k++)ctx.fillRect(px+(-68+k*16)*s,pistaY-0.8*s,9*s,1.6*s); // eixo tracejado
+    for(const lado of[-1,1])for(let k=0;k<4;k++) // cabeceiras listradas
+      ctx.fillRect(px+(lado*70-2)*s,pistaY+(-4.6+k*2.6)*s,4*s,1.5*s);
+    ctx.fillStyle=era>=7?'#5a6b8a':'#55666e';ctx.fillRect(px-30*s,pistaY-20*s,60*s,14*s); // pátio
+    ctx.fillStyle='rgba(255,209,102,0.9)';ctx.fillRect(px-30*s,pistaY-7.4*s,60*s,1.4*s); // linha do pátio
+    for(let k=0;k<7;k++){ctx.fillStyle=(Math.floor(tempo*1.4)+k)%2?'#FFD166':'#8a6a1f'; // luzes da pista
+      ctx.fillRect(px+(-72+k*24)*s,pistaY-8.6*s,2.2*s,2.2*s);ctx.fillRect(px+(-72+k*24)*s,pistaY+6.6*s,2.2*s,2.2*s)}
+    if(era===6){
+      r(-26,-38,44,18,'#dfe7ec');r(-26,-42,44,4.4,'#2471a3'); // terminal grande
+      for(let k=0;k<6;k++)r(-22.4+k*7,-33,5,9,jan);
+      r(-4,-48,8,6,'#2471a3');ctx.fillStyle='#ffffff';ctx.font='bold '+Math.max(7,7*s)+'px sans-serif';
+      ctx.textAlign='center';ctx.fillText('✈',px,pistaY-40*s);ctx.textAlign='left';
+      r(24,-52,5.4,32,'#eceff1');r(21.6,-58,10.4,7,'#54b9d9');r(25.4,-64,2.6,6,'#37474f'); // torre alta
+      // avião estacionado no pátio
+      ctx.fillStyle='#ffffff';ctx.fillRect(px-20*s,pistaY-15*s,26*s,4.4*s);
+      ctx.fillStyle=o.cla.cor;ctx.fillRect(px-21*s,pistaY-20*s,4.4*s,7*s);
+      ctx.fillStyle='#bfe6f5';for(let k=0;k<5;k++)ctx.fillRect(px+(-15+k*4.6)*s,pistaY-13.8*s,2.8*s,2*s);
+      ctx.fillStyle='#dfe7ec';ctx.fillRect(px-9*s,pistaY-21*s,9*s,7*s);
+    }else{
+      r(-26,-36,44,16,'#cfd8ff');r(-26,-36,44,3.6,'#54e0ff');
+      for(let k=0;k<6;k++)r(-22.4+k*7,-29,5,8,'#54e0ff');
+      r(24,-48,5,28,'#8e44ad');r(21.8,-53,9.6,6,'#54e0ff');
+      for(let k=0;k<3;k++){const a=tempo*1.1+k*2.09,ax=px+Math.cos(a)*40*s,ay=pistaY-34*s+Math.sin(a)*9*s;
+        ctx.fillStyle='#54e0ff';ctx.fillRect(ax-4.4*s,ay-1.5*s,8.8*s,3*s);ctx.fillRect(ax-1*s,ay-3.8*s,2*s,2.4*s)}
+    }
   }
   else if(o.tipo==='cemiterio'){ // v77: terreno cercado, cruzes enfileiradas enchendo com os mortos
     ctx.fillStyle='rgba(90,110,70,0.55)';ctx.fillRect(px-15*s,py-4*s,30*s,8*s);
@@ -9656,12 +9877,29 @@ function desenharSim(t){
   let noite=0.36;
   for(let k=0;k<chaveNoite.length-1;k++){const [h0,v0]=chaveNoite[k],[h1,v1]=chaveNoite[k+1];
     if(horaDia>=h0&&horaDia<=h1){noite=v0+(v1-v0)*(horaDia-h0)/(h1-h0);break}}
-  for(const v of voos){const px=camX+v.x*t,py=camY+v.y*t-t*6,dir=v.dir||1,sv=Math.max(0.7,t/16);
-    ctx.fillStyle='rgba(20,40,25,0.22)';ctx.fillRect(px-9*sv,py+t*6,18*sv,2*sv);
-    ctx.fillStyle=v.bombardeiro?'#5a6b5a':'#ffffff';ctx.fillRect(px-13*sv,py-2.4*sv,26*sv,4.8*sv);
-    ctx.fillStyle=(v.de&&v.de.cor)||'#c0392b'; // v77: voo externo não tem clã de origemctx.fillRect(px+(dir>0?-14:10)*sv,py-7*sv,4*sv,6*sv);
-    ctx.fillStyle='#bfe6f5';for(let k=0;k<5;k++)ctx.fillRect(px+(-8+k*4.4)*sv,py-1.4*sv,2.6*sv,2*sv);
-    ctx.fillStyle='#dfe7ec';ctx.fillRect(px-2*sv,py-8*sv,7*sv,6*sv)}
+  for(const v of voos){ // v79: avião com altitude, sombra e trem de pouso
+    const alt=v.alt==null?1:v.alt;
+    const px=camX+v.x*t,pyChao=camY+v.y*t,py=pyChao-t*(0.4+5.6*alt);
+    const sv=Math.max(0.7,t/16)*(0.82+0.34*alt);
+    ctx.fillStyle='rgba(20,40,25,'+(0.30-0.16*alt).toFixed(2)+')';
+    ctx.beginPath();ctx.ellipse(px+alt*t*1.6,pyChao+2*sv,(15-5*alt)*sv,3.2*sv,0,0,6.29);ctx.fill(); // sombra no chão
+    ctx.save();ctx.translate(px,py);ctx.rotate(Math.max(-0.5,Math.min(0.5,Math.sin(v.ang||0)*0.55))*((v.dir||1)>0?1:-1));
+    ctx.scale(v.dir||1,1);
+    if(alt<0.35){ctx.strokeStyle='#263238';ctx.lineWidth=Math.max(1.2,1.6*sv); // trem de pouso
+      for(const gx of[-7,6]){ctx.beginPath();ctx.moveTo(gx*sv,3*sv);ctx.lineTo(gx*sv,7*sv);ctx.stroke();
+        ctx.fillStyle='#111';ctx.beginPath();ctx.arc(gx*sv,8*sv,2.2*sv,0,6.29);ctx.fill()}}
+    ctx.fillStyle=v.bombardeiro?'#5a6b5a':'#ffffff';
+    ctx.beginPath();ctx.ellipse(0,0,16*sv,4.6*sv,0,0,6.29);ctx.fill(); // fuselagem
+    ctx.fillStyle=(v.de&&v.de.cor)||'#c0392b';
+    ctx.beginPath();ctx.moveTo(-13*sv,-2*sv);ctx.lineTo(-18*sv,-11*sv);ctx.lineTo(-11*sv,-11*sv);ctx.lineTo(-8*sv,-2*sv);ctx.closePath();ctx.fill(); // cauda
+    ctx.fillStyle=v.bombardeiro?'#46543f':'#dfe7ec';
+    ctx.beginPath();ctx.moveTo(-3*sv,1*sv);ctx.lineTo(3*sv,13*sv);ctx.lineTo(8*sv,13*sv);ctx.lineTo(5*sv,0);ctx.closePath();ctx.fill(); // asa
+    ctx.fillStyle='#54b9d9';ctx.beginPath();ctx.ellipse(11*sv,-1.6*sv,4*sv,2.4*sv,0,0,6.29);ctx.fill(); // cabine
+    ctx.fillStyle='#bfe6f5';for(let k=0;k<6;k++)ctx.fillRect((-9+k*3.6)*sv,-1.8*sv,2.2*sv,2*sv); // janelinhas
+    ctx.fillStyle=(v.de&&v.de.cor)||'#c0392b';ctx.fillRect(-2*sv,2.6*sv,14*sv,1.8*sv); // faixa da companhia/clã
+    if(Math.floor(tempo*2)%2===0){ctx.fillStyle='#ff3b30';ctx.beginPath();ctx.arc(-17*sv,-11*sv,1.8*sv,0,6.29);ctx.fill()} // luz piscando
+    ctx.restore();
+  }
   if(noite>0.01){ctx.fillStyle='rgba(10,18,52,'+noite.toFixed(3)+')';ctx.fillRect(0,0,larguraTela(),alturaTela())}
   if(horaDia>17&&horaDia<19.5){ctx.fillStyle='rgba(255,140,50,0.10)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // entardecer dourado
   if(horaDia>5&&horaDia<7.5){ctx.fillStyle='rgba(255,190,90,0.08)';ctx.fillRect(0,0,larguraTela(),alturaTela())} // amanhecer
@@ -10646,6 +10884,7 @@ function montarAlmanaque(){
     +'<h3>🔔 Aviso só do que importa (v75)</h3><p>Na tela só aparece o <b>principal</b> — era nova, guerra, conquista, golpe, surto, desastre — um de cada vez, tempo suficiente pra ler. Doente, nascimento, voo, caravana e festa vão pra <b>📜 História</b> sem pipocar. E o mundo salvo ficou mais seguro: <b>save fragmentado em dois slots com conferência</b> — se algo falhar no meio de salvar, o mundo anterior continua íntegro.</p>'
     +'<h3>🔥 Mundo vivo (v77)</h3><p>Fogo se propaga conforme combustível, vento e umidade — mata seca pega, areia não; o povo apaga com balde, a carroça de bombeiros vem na era industrial e o <b>carro de bombeiro vermelho de sirene</b> na moderna. Tornado é funil de verdade: puxa gente pro alto, quebra árvore e destrói casa. Quem morre ganha <b>cruzinha</b> e, da Era de Roma em diante, o povo constrói <b>cemitério</b> e leva o corpo em procissão — as cruzes enchem com os anos. Crime surge sozinho: ladrão rouba celeiro, guarda/polícia persegue e a <b>cadeia</b> prende. Exército marcha em <b>formação</b>, junto; atentado solitário é raridade. Arsenal varia dentro da era: clã moderno pode ter só pistola (3 tiros), adquirir fuzil depois (2) e laser no futuro (1) — aeroporto de passeio não bombardeia ninguém, mas com arsenal e quartel o bombardeiro sai em guerra. Casa vazia por anos vira ruína aos poucos, com mato tomando conta. Urso, onça, lobo e jacaré têm refúgio de mata e não somem do mundo. Sem usina, janela e poste apagam; ferido grave o médico leva ao hospital. Território nasce pequenininho em volta da fogueira, bandeira da cor do clã marca lugar novo, nome do clã é do lugar (Vila do Abraão, Japuíba, Verolme...) sem repetir e sem verde que some no mato.</p>'
     +'<h3>Tela e controles (v77)</h3><p>O tempo a <b>1x ficou mais calmo</b> (1 ano = 16 segundos) e agora tem <b>pausa, 1x, 2x, 4x, 8x e 16x</b>. Toque numa pessoa e aperte <b>Seguir</b>: a câmera acompanha ela suavemente — arrastar o mapa ou fechar a ficha solta. Em <b>Ferramentas</b> você abre <b>Estatísticas</b> legíveis, <b>Conflitos entre clãs</b> (quem está em guerra, em paz ou aliado) e o <b>Mapa de temperatura</b>, com °C por lugar conforme a estação — calor manda o povo procurar água e sombra, friozinho manda estocar comida, e neve em Angra não existe. Poderes de área e quantidade (minério, mata, biomas, chuva...) ganharam <b>tamanho de pincel</b>: pequeno, médio, grande e enorme. E nas <b>Leis do mundo</b> você escolhe: <b>eu decido</b> o foco da era e as decisões do Narrador, ou <b>eles decidem</b> sozinhos e só avisam — o cardume, as canoas e a festa acontecem de verdade na tela, não só no texto.</p>'
+    +'<h3>✈ Aeroporto, cadeia e conflitos (v79)</h3><p>O <b>aeroporto</b> cresceu: pista bem maior que uma rua, pátio, terminal e torre — e o avião agora <b>decola da pista, alinha na reta final, desce, toca com fumacinha, desacelera e taxia até o terminal</b> antes de desembarcar, e depois volta pra casa. Quem é preso <b>anda até a cadeia escoltado</b> pelo guarda/polícia, sem teletransporte — e sai andando quando cumpre a pena. E a aba <b>⚔ Conflitos</b>, no botão da esquerda, mostra quem está em guerra e quem está em paz, atualizando em tempo real, com número vermelho quando tem guerra acontecendo.</p>'
     +'<h3>🙏 Fé com as suas mãos (v78)</h3><p>Oração não tem botão de aceitar: o povo pede, o anel dourado marca a vila no mapa e <b>você faz o milagre</b> — chuva na seca, cardume na costa, cura sobre o povo, raio perto sem ferir. A fé sobe pelo que eles <b>viram</b>, e repetir o mesmo sinal no mesmo povo rende cada vez menos. A <b>fronteira</b> agora fecha o território inteiro com linha contínua arredondada na cor do clã. E o <b>profeta</b> tem auréola dourada permanente sobre a cabeça, visível de longe: quando surge um novo, o jogo avisa nome e clã.</p>'
     +'<h3>Guerra e evolução sem fim</h3><p>Da Era Industrial em diante a tensão entre clãs cresce e pode virar guerra e conquista — mas nada apaga o mundo. Depois da Era do Futuro vêm a Era Espacial e a Era Interestelar, e depois dela níveis de civilização sem limite: a história das ilhas só anda pra frente.</p>';
 }
@@ -10808,11 +11047,21 @@ function abrirConflitos(){
   const ordem={'Em guerra':0,'Em conflito':1,'Tensão':2,'Aliança':3,'Trégua':4,'Em paz':5};
   linhas.sort((x,y)=>ordem[x.r.estado]-ordem[y.r.estado]);
   const emConflito=linhas.filter(l=>l.r.classe==='estado-guerra').length;
-  corpo.innerHTML='<p>'+(emConflito?('<b>'+emConflito+' conflito(s) acontecendo agora.</b>'):'<b>Nenhuma guerra agora.</b>')
-    +' Tensão geral: <b>'+Math.round(tensao)+'/100</b>'+(leis.guerra?'':' · lei da Guerra DESLIGADA')+'</p>'
-    +linhas.map((l,idx)=>'<button class="conflito-linha" data-conflito="'+idx+'" style="width:100%;text-align:left;border:none;color:#fff;font-family:inherit;cursor:pointer">'
+  const emPaz=linhas.filter(l=>l.r.classe!=='estado-guerra').length;
+  const linhaHtml=(l,idx)=>'<button class="conflito-linha" data-conflito="'+idx+'" style="width:100%;text-align:left;border:none;color:#fff;font-family:inherit;cursor:pointer">'
       +'<span class="cla-dot" style="background:'+corSegura(l.a.cor)+'"></span><span><b>'+escHtml(l.a.nome)+'</b> × <b>'+escHtml(l.b.nome)+'</b><br><small style="opacity:.82">'+escHtml(l.r.detalhe)+' · toque pra ver no mapa</small></span>'
-      +'<span class="conflito-estado '+l.r.classe+'">'+l.r.estado+'</span></button>').join('');
+      +'<span class="cla-dot" style="background:'+corSegura(l.b.cor)+'"></span>'
+      +'<span class="conflito-estado '+l.r.classe+'">'+l.r.estado+'</span></button>';
+  const htmlNovo='<p>'+(emConflito?('<b>'+emConflito+' conflito(s) acontecendo agora.</b>'):'<b>Nenhuma guerra agora.</b>')
+    +' Tensão geral: <b>'+Math.round(tensao)+'/100</b>'+(leis.guerra?'':' · lei da Guerra DESLIGADA')
+    +' · atualiza sozinho, em tempo real.</p>'
+    +(emConflito?'<h3 style="margin:12px 0 2px;color:#FFB3A0">⚔ Em guerra / conflito ('+emConflito+')</h3>'
+      +linhas.map((l,idx)=>l.r.classe==='estado-guerra'?linhaHtml(l,idx):'').join(''):'')
+    +'<h3 style="margin:12px 0 2px;color:#B9FFD2">🕊 Em paz ('+emPaz+')</h3>'
+    +(emPaz?linhas.map((l,idx)=>l.r.classe!=='estado-guerra'?linhaHtml(l,idx):'').join('')
+      :'<p>Todo mundo brigando com todo mundo.</p>');
+  if(corpo.dataset.html===htmlNovo)return; // tempo real sem engolir o toque
+  corpo.dataset.html=htmlNovo;corpo.innerHTML=htmlNovo;
   corpo.querySelectorAll('[data-conflito]').forEach(btn=>{
     btn.onclick=()=>{
       const l=linhas[Number(btn.dataset.conflito)];if(!l)return;
@@ -10827,6 +11076,7 @@ document.getElementById('btn-stats').onclick=abrirStats;
 document.getElementById('stats-fechar').onclick=()=>document.getElementById('stats').style.display='none';
 document.getElementById('stats').addEventListener('click',e=>{if(e.target.id==='stats')e.target.style.display='none'});
 document.getElementById('btn-conflitos').onclick=abrirConflitos;
+document.getElementById('btn-conflitos-aba').onclick=abrirConflitos; // v79: aba óbvia, sem caçar em Ferramentas
 document.getElementById('conflitos-fechar').onclick=()=>document.getElementById('conflitos').style.display='none';
 document.getElementById('conflitos').addEventListener('click',e=>{if(e.target.id==='conflitos')e.target.style.display='none'});
 document.getElementById('btn-temperatura').onclick=function(){
