@@ -3,7 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>365 Ilhas v79</title>
+<meta name="theme-color" content="#0b2a3f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>365 Ilhas v80</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -311,7 +318,7 @@
 </head>
 <body>
 <canvas id="jogo"></canvas>
-<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v79</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
+<div id="titulo"><h1>365 Ilhas <span style="font-size:14px;opacity:.75">v80</span></h1><p>Angra dos Reis · pinça pra zoom, arraste pra navegar, toque numa pessoa pra conhecer ela</p></div>
 <div id="acoes">
   <button class="acao" id="btn-angra">Mapa de Angra</button>
   <button class="acao" id="btn-aleatorio">Aleatório</button>
@@ -321,7 +328,7 @@
 <div id="carregando" role="status" aria-label="Carregando 365 Ilhas">
 <canvas id="capa-arte" width="480" height="360" aria-hidden="true"></canvas>
 <div id="capa-conteudo">
- <div id="capa-selo">Angra dos Reis · Baía da Ilha Grande · v79</div>
+ <div id="capa-selo">Angra dos Reis · Baía da Ilha Grande · v80</div>
  <h1><span>365</span> ILHAS</h1>
  <p id="capa-sub">Um simulador de deus tropical: funde povos, veja vilas virarem cidades e atravesse as eras sem apagar a história.</p>
  <div class="barra-load"><i id="load-fill"></i></div><p id="load-txt">Gerando a baía...</p>
@@ -11500,6 +11507,12 @@ try{
 try{atualizarBotoesFe();atualizarBadgeFe()}catch(e){} // v77 fé: botão/badge após boot vigiado do mundo
 try{desenhar()}catch(e){requestAnimationFrame(desenhar)}
 carregamento();
+</script>
+<script>
+// v80: instalável igual aplicativo (PWA) + abre offline depois da 1ª vez.
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
 </script>
 </body>
 </html>
